@@ -2,9 +2,15 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:medcin_app/core/theme/app_tokens.dart';
+import 'package:medcin_app/presentation/widgets/primary_button.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/data/repositories/document_repository.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 Future<bool?> showDocumentUploadSheet(
   BuildContext context, {
@@ -12,6 +18,8 @@ Future<bool?> showDocumentUploadSheet(
 }) {
   return showModalBottomSheet<bool>(
     context: context,
+    // Nassreddin — root navigator: the scrim must also cover the bottom menu bar.
+    useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(
@@ -101,6 +109,8 @@ class _DocumentUploadSheetState extends State<DocumentUploadSheet> {
         bytes: _bytes!,
         fileName: _fileName ?? 'document',
       );
+      // Nassreddin — saved: a firm tick before the sheet closes.
+      HapticFeedback.mediumImpact();
       if (mounted) Navigator.of(context).pop(true);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -126,7 +136,10 @@ class _DocumentUploadSheetState extends State<DocumentUploadSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text('Ajouter un document',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF2C2B22))),
+                style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary)),
             const SizedBox(height: 16),
             Row(
               children: [
@@ -136,9 +149,10 @@ class _DocumentUploadSheetState extends State<DocumentUploadSheet> {
                     icon: const Icon(Icons.photo_library_rounded),
                     label: const Text('Photo'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFBD7F66),
+                      foregroundColor: AppColors.sageText,
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14)),
                     ),
                   ),
                 ),
@@ -149,9 +163,10 @@ class _DocumentUploadSheetState extends State<DocumentUploadSheet> {
                     icon: const Icon(Icons.attach_file_rounded),
                     label: const Text('Fichier'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFBD7F66),
+                      foregroundColor: AppColors.sageText,
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14)),
                     ),
                   ),
                 ),
@@ -160,20 +175,25 @@ class _DocumentUploadSheetState extends State<DocumentUploadSheet> {
             const SizedBox(height: 12),
             if (_bytes != null)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD1FAE5),
+                  color: AppColors.successTint,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.check_circle_rounded, size: 18, color: Color(0xFFBD7F66)),
+                    const Icon(Icons.check_circle_rounded,
+                        size: 18, color: AppColors.sage),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         '$_source · ${_fileName ?? ''}',
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Color(0xFFBD7F66), fontSize: 12.5, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                            color: AppColors.sageText,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],
@@ -184,7 +204,8 @@ class _DocumentUploadSheetState extends State<DocumentUploadSheet> {
               initialValue: _type,
               decoration: _dec('Type de document'),
               items: ['ordonnance', 'analyse', 'guide', 'autre']
-                  .map((t) => DropdownMenuItem(value: t, child: Text(_typeLabel(t))))
+                  .map((t) =>
+                      DropdownMenuItem(value: t, child: Text(_typeLabel(t))))
                   .toList(),
               onChanged: (v) => setState(() => _type = v ?? 'autre'),
             ),
@@ -196,7 +217,8 @@ class _DocumentUploadSheetState extends State<DocumentUploadSheet> {
             if (_error != null) ...[
               const SizedBox(height: 12),
               Text(_error!,
-                  style: const TextStyle(color: Color(0xFFEF4444), fontWeight: FontWeight.w600)),
+                  style: const TextStyle(
+                      color: AppColors.danger, fontWeight: FontWeight.w600)),
             ],
             const SizedBox(height: 20),
             SizedBox(
@@ -207,14 +229,14 @@ class _DocumentUploadSheetState extends State<DocumentUploadSheet> {
                     ? const SizedBox(
                         height: 18,
                         width: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2.5, color: Colors.white))
                     : const Icon(Icons.cloud_upload_rounded, size: 20),
                 label: Text(_uploading ? 'Envoi…' : 'Envoyer'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFBD7F66),
-                  foregroundColor: Colors.white,
+                style: primaryButtonStyle(
                   padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
                 ),
               ),
             ),
@@ -228,13 +250,14 @@ class _DocumentUploadSheetState extends State<DocumentUploadSheet> {
     return InputDecoration(
       labelText: label,
       filled: true,
-      fillColor: const Color(0xFFF8F6F3).withValues(alpha: 0.8),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-      enabledBorder:
-          OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+      fillColor: AppColors.recess.withValues(alpha: 0.8),
+      border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+      enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
       focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFFBD7F66), width: 1.5)),
+          borderSide: const BorderSide(color: AppColors.sage, width: 1.5)),
     );
   }
 }

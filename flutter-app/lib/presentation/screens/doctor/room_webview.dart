@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/core/network/api_service.dart';
+import 'package:medcin_app/data/services/call_permissions.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 class RoomWebviewScreen extends StatefulWidget {
@@ -47,6 +48,14 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
   @override
   void initState() {
     super.initState();
+    _init();
+  }
+
+  Future<void> _init() async {
+    if (!kIsWeb && !widget.viewOnly && mounted) {
+      await CallPermissions.ensure(context);
+    }
+
     const params = PlatformWebViewControllerCreationParams();
     _controller = WebViewController.fromPlatformCreationParams(params);
     if (!kIsWeb) {
@@ -56,8 +65,8 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
         ..setUserAgent(
             'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36 Medcin')
         ..setNavigationDelegate(NavigationDelegate(
-          onPageStarted: (_) => setState(() => _loading = true),
-          onPageFinished: (_) => setState(() => _loading = false),
+          onPageStarted: (_) { if (mounted) setState(() => _loading = true); },
+          onPageFinished: (_) { if (mounted) setState(() => _loading = false); },
           onWebResourceError: (err) {
             if (err.errorCode == -102 || err.errorCode == -2) return;
             debugPrint('webview error: ${err.errorCode} ${err.description}');
@@ -68,13 +77,13 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
     } else {
       _loading = false;
     }
-    _controller.loadRequest(Uri.parse(widget.url));
+    await _controller.loadRequest(Uri.parse(widget.url));
 
     final sid = widget.sessionId;
     if (sid != null) {
       _refreshPolls();
-      _pollsTimer = Timer.periodic(const Duration(seconds: 8), (_) {
-        _refreshPolls(silent: true);
+      _pollsTimer = Timer.periodic(ApiService.pollInterval(), (_) {
+        if (ApiService.isAppActive) _refreshPolls(silent: true);
       });
     }
   }
@@ -85,16 +94,30 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
     super.dispose();
   }
 
+  Future<void> _leave() async {
+    // Leaving the screen should not end the call/session.
+    // Calls remain joinable until explicitly ended or timed out server-side.
+    if (mounted) Navigator.of(context).pop(true);
+  }
+
   Future<void> _endCall() async {
     final room = widget.roomName;
     if (room == null || room.isEmpty) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text("Terminer l'appel ?"),
+        content: const Text("L'appel sera terminé pour tous les participants."),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Terminer')),
+        ],
+      ),
+    );
+    if (ok != true) return;
     try {
       await ApiService.post('${ApiConfig.callJoinEndpoint}/$room/end', body: {});
     } catch (_) {}
-  }
-
-  Future<void> _leave() async {
-    await _endCall();
     if (mounted) Navigator.of(context).pop(true);
   }
 
@@ -614,11 +637,18 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
                 onPressed: _togglePollPanel,
               ),
             ),
-          TextButton(
-            onPressed: _leave,
-            child: const Text('Quitter',
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-          ),
+          if (widget.roomName != null && widget.roomName!.isNotEmpty && widget.isOwner)
+            TextButton(
+              onPressed: _endCall,
+              child: const Text("Terminer l'appel",
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+            )
+          else
+            TextButton(
+              onPressed: _leave,
+              child: const Text('Quitter',
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+            ),
         ],
       ),
       body: _hasPolls && _showPolls

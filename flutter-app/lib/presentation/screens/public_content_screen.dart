@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/theme/app_theme.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/core/network/api_client.dart';
 import 'package:medcin_app/core/network/api_service.dart';
@@ -8,7 +10,16 @@ import 'package:medcin_app/domain/models/guide.dart';
 import 'package:medcin_app/domain/models/video.dart';
 import 'package:medcin_app/presentation/screens/pdf_view_screen.dart';
 import 'package:medcin_app/presentation/screens/video_player_screen.dart';
+// Nassreddin — shared dome header.
+import 'package:medcin_app/presentation/widgets/dome_header.dart';
+import 'package:medcin_app/presentation/widgets/primary_button.dart';
+import 'package:medcin_app/presentation/widgets/video_thumb.dart';
+import 'package:medcin_app/presentation/widgets/pressable.dart';
+import 'package:medcin_app/presentation/widgets/skeleton.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+// Nassreddin — restyled 2026-11-28 (owner): DomeHeader + pill tabs, token cards,
+// forest poster, skeletons, whole-card tap. Data logic unchanged; file formatted.
 
 class PublicContentScreen extends StatefulWidget {
   const PublicContentScreen({super.key});
@@ -18,8 +29,6 @@ class PublicContentScreen extends StatefulWidget {
 }
 
 class _PublicContentScreenState extends State<PublicContentScreen> {
-  static const Color _accent = Color(0xFF8E7F68);
-
   List<Video> _videos = [];
   List<Guide> _guides = [];
   bool _loading = true;
@@ -107,7 +116,8 @@ class _PublicContentScreenState extends State<PublicContentScreen> {
       final bytes = Uint8List.fromList(response.data ?? const []);
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => PdfViewScreen(title: guide.title, loader: () async => bytes),
+          builder: (_) =>
+              PdfViewScreen(title: guide.title, loader: () async => bytes),
         ),
       );
     } on Exception {
@@ -122,39 +132,43 @@ class _PublicContentScreenState extends State<PublicContentScreen> {
       ..showSnackBar(SnackBar(
         content: Text(msg),
         behavior: SnackBarBehavior.floating,
-        backgroundColor: error ? const Color(0xFFDC2626) : _accent,
+        backgroundColor: error ? AppColors.danger : AppColors.forest,
       ));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F1EA),
-      appBar: AppBar(
-        backgroundColor: _accent,
-        foregroundColor: Colors.white,
-        centerTitle: true,
-        title: const Text('Contenu public',
-            style: TextStyle(fontWeight: FontWeight.w700)),
-      ),
-      body: RefreshIndicator(
-        color: _accent,
-        onRefresh: _load,
-        child: _buildBody(),
+      backgroundColor: AppColors.canvas,
+      // Nassreddin — dome header + pill tabs like the rest of the app; the tan
+      // AppBar did not fit the overall style (owner, 2026-11-28).
+      body: Column(
+        children: [
+          DomeHeader(
+            title: 'Contenu public',
+            subtitle: 'Vidéos et ressources gratuites',
+            showBack: true,
+            bottom: _tabSelector(),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              color: AppColors.sage,
+              onRefresh: _load,
+              child: _buildBody(),
+            ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildBody() {
     if (_loading) {
+      // Nassreddin — card-shaped placeholders instead of a spinner.
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        children: const [
-          Padding(
-            padding: EdgeInsets.only(top: 120),
-            child: Center(child: CircularProgressIndicator(color: _accent)),
-          ),
-        ],
+        padding: const EdgeInsets.all(16),
+        children: const [SkeletonVideoGrid(count: 4, extent: 244)],
       );
     }
     if (_error != null) {
@@ -165,21 +179,18 @@ class _PublicContentScreenState extends State<PublicContentScreen> {
           const SizedBox(height: 80),
           const Center(
               child: Icon(Icons.cloud_off_rounded,
-                  color: Color(0xFFA69D8F), size: 44)),
+                  color: AppColors.textMuted, size: 44)),
           const SizedBox(height: 12),
           Center(
               child: Text(_error!,
-                  style: const TextStyle(color: Color(0xFF8B8173)))),
+                  style: const TextStyle(color: AppColors.textSecondary))),
           const SizedBox(height: 16),
           Center(
             child: ElevatedButton.icon(
               onPressed: _load,
               icon: const Icon(Icons.refresh_rounded, size: 18),
               label: const Text('Réessayer'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _accent,
-                foregroundColor: Colors.white,
-              ),
+              style: primaryButtonStyle(),
             ),
           ),
         ],
@@ -188,19 +199,18 @@ class _PublicContentScreenState extends State<PublicContentScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        _tabSelector(),
-        const SizedBox(height: 12),
         if (_tab == 0) ..._buildVideoList() else ..._buildGuideList(),
       ],
     );
   }
 
+  // Nassreddin — pill tabs inside the dome: white pill = selected.
   Widget _tabSelector() {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: _accent.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(16),
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: AppRadius.pillAll,
       ),
       child: Row(
         children: [
@@ -220,20 +230,24 @@ class _PublicContentScreenState extends State<PublicContentScreen> {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? _accent : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
+            color: selected ? Colors.white : Colors.transparent,
+            borderRadius: AppRadius.pillAll,
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icon,
-                  size: 17, color: selected ? Colors.white : _accent),
+                  size: 17,
+                  color: selected
+                      ? AppColors.forest
+                      : Colors.white.withValues(alpha: 0.8)),
               const SizedBox(width: 6),
               Text(label,
-                  style: TextStyle(
-                      color: selected ? Colors.white : _accent,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13)),
+                  style: AppTypography.sans(13,
+                      weight: FontWeight.w800,
+                      color: selected
+                          ? AppColors.forest
+                          : Colors.white.withValues(alpha: 0.8))),
             ],
           ),
         ),
@@ -248,22 +262,30 @@ class _PublicContentScreenState extends State<PublicContentScreen> {
           padding: EdgeInsets.symmetric(vertical: 90),
           child: Center(
               child: Text('Aucune vidéo disponible',
-                  style: TextStyle(color: Color(0xFFA69D8F)))),
+                  style: TextStyle(color: AppColors.textMuted))),
         ),
       ];
     }
     return [
-      GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: _videos.length,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          mainAxisExtent: 270,
-        ),
-        itemBuilder: (context, index) => _videoCard(_videos[index]),
+      // Nassreddin — card height follows the column width: the 16:9 thumb grows
+      // with it, and a fixed extent overflowed by ~186 px on wide screens.
+      LayoutBuilder(
+        builder: (context, constraints) {
+          final column = (constraints.maxWidth - 12) / 2;
+          final extent = column * 9 / 16 + 152;
+          return GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _videos.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              mainAxisExtent: extent,
+            ),
+            itemBuilder: (context, index) => _videoCard(_videos[index]),
+          );
+        },
       ),
     ];
   }
@@ -275,120 +297,122 @@ class _PublicContentScreenState extends State<PublicContentScreen> {
           padding: EdgeInsets.symmetric(vertical: 90),
           child: Center(
               child: Text('Aucune ressource disponible',
-                  style: TextStyle(color: Color(0xFFA69D8F)))),
+                  style: TextStyle(color: AppColors.textMuted))),
         ),
       ];
     }
     return _guides.map(_guideCard).toList();
   }
 
+  // Nassreddin — card radius/shadow from the tokens, amber play disc, sage CTA.
   Widget _videoCard(Video video) {
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-              color: _accent.withValues(alpha: 0.06),
-              blurRadius: 20,
-              offset: const Offset(0, 6)),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AspectRatio(
-            aspectRatio: 16 / 9,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                if (video.thumbnailUrl != null)
-                  Image.network(
-                    video.thumbnailUrl!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stack) => _thumbPlaceholder(),
-                  )
-                else
-                  _thumbPlaceholder(),
-                Container(
-                  alignment: Alignment.bottomRight,
-                  padding: const EdgeInsets.all(10),
-                  child: const Icon(Icons.play_circle_fill_rounded,
-                      color: Colors.white, size: 32),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(video.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        color: Color(0xFF2C2B22),
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14.5)),
-                const SizedBox(height: 8),
-                if (video.category != null || video.ageRange != null) ...[
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                      if (video.category != null) _chip(video.category!),
-                      if (video.ageRange != null) _chip(video.ageRange!),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () => _watchVideo(video),
-                    icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                    label: const Text('Regarder'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: _accent,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14)),
+    // Nassreddin — the whole card opens the video, as on Home (owner).
+    return Pressable(
+        child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _watchVideo(video),
+            child: Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                gradient: AppGradients.tile,
+                borderRadius: AppRadius.lgAll,
+                boxShadow: AppShadows.card,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (video.posterUrl != null)
+                          Image.network(
+                            video.posterUrl!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stack) =>
+                                _thumbPlaceholder(video),
+                          )
+                        else
+                          _thumbPlaceholder(video),
+                        Container(
+                          alignment: Alignment.bottomRight,
+                          padding: const EdgeInsets.all(10),
+                          child: Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: AppGradients.amber,
+                                boxShadow: AppShadows.disc),
+                            child: const Icon(Icons.play_arrow_rounded,
+                                color: AppColors.forest, size: 22),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+                  Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(video.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.display(14.5, height: 1.2)),
+                        const SizedBox(height: 8),
+                        if (video.category != null ||
+                            video.ageRange != null) ...[
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: [
+                              if (video.category != null)
+                                _chip(video.category!),
+                              if (video.ageRange != null)
+                                _chip(video.ageRange!),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                        ],
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: () => _watchVideo(video),
+                            icon:
+                                const Icon(Icons.play_arrow_rounded, size: 18),
+                            label: const Text('Regarder'),
+                            style: primaryButtonStyle(
+                              textStyle: AppTypography.sans(13,
+                                  weight: FontWeight.w800),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: const RoundedRectangleBorder(
+                                  borderRadius: AppRadius.pillAll),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            )));
   }
 
-  Widget _thumbPlaceholder() {
-    return Container(
-      decoration: const BoxDecoration(color: _accent),
-      child: const Icon(Icons.play_circle_outline_rounded,
-          color: Colors.white, size: 44),
-    );
-  }
+  // Nassreddin — shared forest poster (widgets/video_thumb.dart).
+  Widget _thumbPlaceholder(Video video) => VideoThumbFallback(video: video);
 
   Widget _guideCard(Guide guide) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-              color: _accent.withValues(alpha: 0.06),
-              blurRadius: 20,
-              offset: const Offset(0, 6)),
-        ],
+        gradient: AppGradients.tile,
+        borderRadius: AppRadius.lgAll,
+        boxShadow: AppShadows.card,
       ),
       child: ListTile(
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.lgAll),
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         onTap: () => _openGuide(guide),
         leading: ClipRRect(
@@ -408,10 +432,7 @@ class _PublicContentScreenState extends State<PublicContentScreen> {
         title: Text(guide.title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-                color: Color(0xFF2C2B22),
-                fontWeight: FontWeight.w700,
-                fontSize: 14.5)),
+            style: AppTypography.display(14.5, height: 1.2)),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text(
@@ -420,32 +441,33 @@ class _PublicContentScreenState extends State<PublicContentScreen> {
               if (guide.ageRange != null) guide.ageRange!,
               guide.sizeDisplay,
             ].join(' · '),
-            style: const TextStyle(color: Color(0xFFA69D8F), fontSize: 11.5),
+            style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5),
           ),
         ),
-        trailing: const Icon(Icons.chevron_right_rounded, color: _accent),
+        trailing:
+            const Icon(Icons.chevron_right_rounded, color: AppColors.border),
       ),
     );
   }
 
   Widget _guideIcon() {
     return Container(
-      decoration: const BoxDecoration(color: _accent),
+      decoration: const BoxDecoration(gradient: AppGradients.tan),
       child: const Icon(Icons.picture_as_pdf_rounded,
-          color: Colors.white, size: 26),
+          color: AppColors.forest, size: 26),
     );
   }
 
   Widget _chip(String label) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: _accent.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(999),
+      decoration: const BoxDecoration(
+        color: AppColors.stage,
+        borderRadius: AppRadius.pillAll,
       ),
       child: Text(label,
-          style: const TextStyle(
-              color: _accent, fontSize: 10.5, fontWeight: FontWeight.w600)),
+          style: AppTypography.sans(10.5,
+              weight: FontWeight.w800, color: AppColors.sageText)),
     );
   }
 }

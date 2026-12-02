@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
+// Nassreddin — empty state + add sheet.
+import 'package:medcin_app/presentation/screens/children/vaccination_edit_sheet.dart';
+import 'package:medcin_app/presentation/widgets/empty_state.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/data/repositories/vaccination_repository.dart';
 import 'package:medcin_app/domain/models/vaccination.dart';
 import 'package:medcin_app/utils/formatters.dart';
 import 'package:table_calendar/table_calendar.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 class VaccinationsScreen extends StatefulWidget {
   final int childId;
@@ -67,20 +74,36 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
     final done = _schedule.where((s) => s.isDone).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F1EA),
+      backgroundColor: AppColors.canvas,
+      // Nassreddin — owner: the add action must stay once entries exist (they
+      // are added many times a year); the empty state keeps its own button.
+      floatingActionButton: !_loading && (_schedule.isNotEmpty || _vaccinations.isNotEmpty)
+          ? FloatingActionButton.extended(
+              onPressed: () async {
+                final saved = await showVaccinationSheet(context, childId: widget.childId);
+                if (saved == true) _load();
+              },
+              backgroundColor: AppColors.amber,
+              foregroundColor: AppColors.forest,
+              shape: const RoundedRectangleBorder(borderRadius: AppRadius.pillAll),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Ajouter un vaccin', style: TextStyle(fontWeight: FontWeight.w800)),
+            )
+          : null,
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFFBD7F66)))
+          ? const Center(child: CircularProgressIndicator(color: AppColors.sage))
           : RefreshIndicator(
               onRefresh: _load,
-              color: const Color(0xFFBD7F66),
+              color: AppColors.sage,
               child: ListView(
-                padding: const EdgeInsets.only(bottom: 40),
+                // Nassreddin — room for the add button over the last card.
+                padding: const EdgeInsets.only(bottom: 90),
                 children: [
                   if (_error != null)
                     Padding(
                       padding: const EdgeInsets.all(16),
                       child: Text(_error!,
-                          style: const TextStyle(color: Color(0xFFEF4444))),
+                          style: const TextStyle(color: AppColors.danger)),
                     ),
                   Container(
                     margin: const EdgeInsets.all(16),
@@ -89,7 +112,7 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
                       borderRadius: BorderRadius.circular(22),
                       boxShadow: [
                         BoxShadow(
-                            color: const Color(0xFFBD7F66).withValues(alpha: 0.06),
+                            color: AppColors.forest.withValues(alpha: 0.06),
                             blurRadius: 20,
                             offset: const Offset(0, 6)),
                       ],
@@ -111,6 +134,14 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
                       availableCalendarFormats: const {CalendarFormat.month: 'Mois'},
                       calendarFormat: CalendarFormat.month,
                       startingDayOfWeek: StartingDayOfWeek.monday,
+                      // Nassreddin — palette colours for today/selected; the
+                      // package default was a lavender disc.
+                      calendarStyle: const CalendarStyle(
+                        todayDecoration: BoxDecoration(color: AppColors.sage, shape: BoxShape.circle),
+                        todayTextStyle: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                        selectedDecoration: BoxDecoration(color: AppColors.forest, shape: BoxShape.circle),
+                        selectedTextStyle: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                      ),
                       headerStyle: const HeaderStyle(
                         formatButtonVisible: false,
                         titleCentered: true,
@@ -124,7 +155,7 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
                               width: 6,
                               height: 6,
                               decoration: const BoxDecoration(
-                                color: Color(0xFFBD7F66),
+                                color: AppColors.sage,
                                 shape: BoxShape.circle,
                               ),
                             ),
@@ -139,15 +170,19 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
                         style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFFBD7F66))),
+                            color: AppColors.sageText)),
                   ),
+                  // Nassreddin — empty state with the next step.
                   if (due.isEmpty && done.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Center(
-                        child: Text('Aucun vaccin recommandé.',
-                            style: TextStyle(color: Color(0xFFA69D8F))),
-                      ),
+                    EmptyState(
+                      icon: Icons.vaccines_rounded,
+                      title: 'Aucun vaccin enregistré',
+                      body: 'Notez les vaccins faits et à venir : vous recevrez un rappel avant chaque échéance.',
+                      actionLabel: 'Ajouter un vaccin',
+                      onAction: () async {
+                        final saved = await showVaccinationSheet(context, childId: widget.childId);
+                        if (saved == true) _load();
+                      },
                     ),
                   ...due.map((s) => _scheduleCard(s)),
                   if (due.isNotEmpty && done.isNotEmpty)
@@ -157,7 +192,7 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
                           style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFFBD7F66))),
+                              color: AppColors.sageText)),
                     ),
                   ...done.map((s) => _scheduleCard(s)),
                   if (_vaccinations.isNotEmpty) ...[
@@ -167,7 +202,7 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
                           style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFFBD7F66))),
+                              color: AppColors.sageText)),
                     ),
                     ..._vaccinations.map((v) => _vaccineCard(v)),
                   ],
@@ -179,10 +214,10 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
 
   Widget _scheduleCard(VaccineScheduleItem s) {
     final color = s.isDone
-        ? const Color(0xFFBD7F66)
+        ? AppColors.sage
         : (s.isOverdue
-            ? const Color(0xFFEF4444)
-            : (s.isDue ? const Color(0xFFC4953A) : const Color(0xFF8B8173)));
+            ? AppColors.danger
+            : (s.isDue ? AppColors.amber : AppColors.textSecondary));
     final dueAt = s.dueDate;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
@@ -192,7 +227,7 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-              color: const Color(0xFFBD7F66).withValues(alpha: 0.05),
+              color: AppColors.forest.withValues(alpha: 0.05),
               blurRadius: 14,
               offset: const Offset(0, 4)),
         ],
@@ -218,7 +253,7 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
               children: [
                 Text('${s.vaccine} · ${s.dose}',
                     style: const TextStyle(
-                        color: Color(0xFF2C2B22),
+                        color: AppColors.textPrimary,
                         fontWeight: FontWeight.w700,
                         fontSize: 15)),
                 const SizedBox(height: 2),
@@ -226,7 +261,7 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
                   dueAt != null
                       ? '${s.age} · dû le ${Formatters.date(dueAt)}'
                       : s.age,
-                  style: const TextStyle(color: Color(0xFF8B8173), fontSize: 12.5),
+                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
                 ),
               ],
             ),
@@ -256,7 +291,7 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-              color: const Color(0xFFBD7F66).withValues(alpha: 0.05),
+              color: AppColors.forest.withValues(alpha: 0.05),
               blurRadius: 14,
               offset: const Offset(0, 4)),
         ],
@@ -279,12 +314,12 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
               children: [
                 Text(v.vaccineName,
                     style: const TextStyle(
-                        color: Color(0xFF2C2B22),
+                        color: AppColors.textPrimary,
                         fontWeight: FontWeight.w700,
                         fontSize: 15)),
                 const SizedBox(height: 2),
                 Text('${v.statusLabel} · ${Formatters.date(date)}',
-                    style: const TextStyle(color: Color(0xFF8B8173), fontSize: 12.5)),
+                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
               ],
             ),
           ),
@@ -304,9 +339,9 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
   }
 
   Color _statusColor(Vaccination v) {
-    if (v.isAdministered) return const Color(0xFFBD7F66);
-    if (v.isMissed) return const Color(0xFFEF4444);
-    return const Color(0xFFC4953A);
+    if (v.isAdministered) return AppColors.sage;
+    if (v.isMissed) return AppColors.danger;
+    return AppColors.amber;
   }
 
   IconData _statusIcon(Vaccination v) {

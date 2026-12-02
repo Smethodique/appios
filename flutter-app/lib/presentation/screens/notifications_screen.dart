@@ -1,7 +1,16 @@
+// Nassreddin — notifications screen reshaped to the DrImane design: forest
+// header with back and "Tout lire", one bubble-row card per notification with
+// an icon bubble coloured by type, unread rows highlighted. Loading and
+// mark-as-read logic are unchanged.
+
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/theme/app_theme.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/core/network/api_service.dart';
 import 'package:medcin_app/presentation/screens/main_shell.dart';
+import 'package:medcin_app/presentation/widgets/bubble_tile.dart';
+import 'package:medcin_app/presentation/widgets/dome_header.dart';
 
 class AppNotification {
   final int id;
@@ -81,40 +90,91 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return Icons.notifications;
   }
 
+  /// Each notification family gets one gradient, so the list scans by colour.
+  Gradient _gradient(String type) {
+    if (type.contains('vaccine')) return AppGradients.sage;
+    if (type.contains('appointment')) return AppGradients.amber;
+    if (type.contains('live')) return AppGradients.tan;
+    if (type.contains('subscription')) return AppGradients.amber;
+    return AppGradients.sage;
+  }
+
+  Color _iconColor(String type) =>
+      (type.contains('appointment') || type.contains('subscription') || type.contains('live'))
+          ? AppColors.forest
+          : Colors.white;
+
   @override
   Widget build(BuildContext context) {
+    final unread = _items.where((n) => !n.read).length;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Notifications'),
-        actions: [
-          TextButton(
-            onPressed: _markAll,
-            child: const Text('Tout lire', style: TextStyle(color: Color(0xFFBD7F66))),
+      backgroundColor: AppColors.canvas,
+      body: Column(
+        children: [
+          DomeHeader(
+            title: 'Notifications',
+            subtitle: unread == 0 ? 'Tout est lu' : '$unread non lue${unread > 1 ? 's' : ''}',
+            showBack: true,
+            actions: [
+              if (unread > 0)
+                RoundHeaderButton(icon: Icons.done_all_rounded, onTap: _markAll),
+            ],
+          ),
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator(color: AppColors.sage))
+                : _items.isEmpty
+                    ? _empty()
+                    : RefreshIndicator(
+                        color: AppColors.sage,
+                        onRefresh: _load,
+                        child: ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, 18, AppSpacing.gutter, 28),
+                          itemCount: _items.length,
+                          separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.xs),
+                          itemBuilder: (context, i) => _row(_items[i]),
+                        ),
+                      ),
           ),
         ],
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _items.isEmpty
-              ? const Center(child: Text('Aucune notification'))
-              : ListView.separated(
-                  itemCount: _items.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
-                  itemBuilder: (context, i) {
-                    final n = _items[i];
-                    return ListTile(
-                      leading: Icon(_icon(n.type), color: n.read ? Colors.grey : const Color(0xFFBD7F66)),
-                      title: Text(n.title, style: TextStyle(fontWeight: n.read ? FontWeight.normal : FontWeight.bold)),
-                      subtitle: Text(n.body.isEmpty ? n.createdAt : n.body),
-                      trailing: n.read ? null : Container(
-                        width: 10,
-                        height: 10,
-                        decoration: const BoxDecoration(color: Color(0xFFBD7F66), shape: BoxShape.circle),
-                      ),
-                      onTap: () => _markRead(n),
-                    );
-                  },
-                ),
+    );
+  }
+
+  Widget _empty() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const IconBubble(icon: Icons.notifications_none_rounded, size: 64),
+            const SizedBox(height: 16),
+            Text('Aucune notification', style: AppTypography.display(18)),
+            const SizedBox(height: 6),
+            Text('Rappels de rendez-vous, vaccins et documents arriveront ici.',
+                textAlign: TextAlign.center,
+                style: AppTypography.sans(13, color: AppColors.textSecondary, height: 1.5)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _row(AppNotification n) {
+    return BubbleTile(
+      leading: IconBubble(icon: _icon(n.type), gradient: _gradient(n.type), iconColor: _iconColor(n.type)),
+      title: n.title,
+      subtitle: n.body.isEmpty ? n.createdAt : n.body,
+      highlighted: !n.read,
+      trailing: n.read
+          ? null
+          : Container(
+              width: 9,
+              height: 9,
+              decoration: const BoxDecoration(color: AppColors.amber, shape: BoxShape.circle),
+            ),
+      onTap: () => _markRead(n),
     );
   }
 }

@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
+// Nassreddin — shared forest logo mark.
+import 'package:medcin_app/presentation/widgets/app_logo.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/presentation/providers/auth_provider.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -24,7 +30,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F5F2),
+      backgroundColor: AppColors.canvas,
       body: Stack(
         children: [
           Positioned(
@@ -36,7 +42,7 @@ class _SplashScreenState extends State<SplashScreen> {
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
-                  colors: [Color(0x33FFD4B8), Color(0x00000000)],
+                  colors: [AppColors.glowSageSoft, Colors.transparent],
                 ),
               ),
             ),
@@ -50,40 +56,25 @@ class _SplashScreenState extends State<SplashScreen> {
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
-                  colors: [Color(0x33D5E8F5), Color(0x00000000)],
+                  colors: [AppColors.glowAmberSoft, Colors.transparent],
                 ),
               ),
             ),
           ),
-          Center(
+          // Nassreddin — const: the whole block is compile-time now.
+          const Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 120,
-                  height: 120,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(28),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFBD7F66).withValues(alpha: 0.25),
-                        blurRadius: 30,
-                        offset: const Offset(0, 12),
-                      ),
-                    ],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(28),
-                    child: Image.asset('assets/images/logo.png'),
-                  ),
-                ),
-                const SizedBox(height: 40),
-                const SizedBox(
+                // Nassreddin — forest mark instead of the brown logo square.
+                AppLogoMark(size: 120, radius: 28),
+                SizedBox(height: 40),
+                SizedBox(
                   width: 22,
                   height: 22,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.5,
-                    color: Color(0xFFBD7F66),
+                    color: AppColors.sage,
                   ),
                 ),
               ],

@@ -46,6 +46,7 @@ class ApiConfig {
   static const String coachingEndpoint = '/coaching/book';
   static const String appointmentsEndpoint = '/appointments';
   static const String notificationsEndpoint = '/notifications';
+  static const String pulseEndpoint = '/pulse';
   static const String newsletterEndpoint = '/newsletter';
   static const String emailVerify = '/email/verify';
   static const String emailResend = '/email/resend-verification';

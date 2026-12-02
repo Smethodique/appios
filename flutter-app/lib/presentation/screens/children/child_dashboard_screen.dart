@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/domain/models/child.dart';
 import 'package:medcin_app/presentation/screens/children/child_form_screen.dart';
 import 'package:medcin_app/presentation/screens/children/dossier_medical_editable_screen.dart';
@@ -7,9 +8,16 @@ import 'package:medcin_app/presentation/screens/children/growth_screen.dart';
 import 'package:medcin_app/presentation/screens/children/medical_history_screen.dart';
 import 'package:medcin_app/presentation/screens/children/vaccinations_screen.dart';
 
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
+
 class ChildDashboardScreen extends StatefulWidget {
   final Child child;
-  const ChildDashboardScreen({super.key, required this.child});
+
+  /// Nassreddin — tab to open first (0 vaccins, 1 croissance, 2 documents,
+  /// 3 antécédents); the Home family strip deep-links here.
+  final int initialTab;
+  const ChildDashboardScreen({super.key, required this.child, this.initialTab = 0});
 
   @override
   State<ChildDashboardScreen> createState() => _ChildDashboardScreenState();
@@ -40,10 +48,11 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen> {
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: 4,
+      initialIndex: widget.initialTab,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF5F1EA),
+        backgroundColor: AppColors.canvas,
         appBar: AppBar(
-          backgroundColor: const Color(0xFFBD7F66),
+          backgroundColor: AppColors.forest,
           foregroundColor: Colors.white,
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

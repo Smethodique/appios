@@ -1,7 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+// Nassreddin — shared dome header.
+import 'package:medcin_app/presentation/widgets/dome_header.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/data/services/document_downloader.dart';
 import 'package:printing/printing.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 class PdfViewScreen extends StatefulWidget {
   final String title;
@@ -25,19 +31,16 @@ class _PdfViewScreenState extends State<PdfViewScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F1EA),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFFBD7F66),
-        elevation: 0,
-        title: Text(widget.title, overflow: TextOverflow.ellipsis),
-      ),
-      body: FutureBuilder<Uint8List>(
+      backgroundColor: AppColors.canvas,
+      // Nassreddin — dome header; viewer below unchanged.
+      body: Column(children: [
+        DomeHeader(title: widget.title, showBack: true),
+        Expanded(child: FutureBuilder<Uint8List>(
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
             return const Center(
-              child: CircularProgressIndicator(color: Color(0xFFBD7F66)),
+              child: CircularProgressIndicator(color: AppColors.sage),
             );
           }
           if (snapshot.hasError) {
@@ -87,6 +90,8 @@ class _PdfViewScreenState extends State<PdfViewScreen> {
           );
         },
       ),
+        ),
+      ]),
     );
   }
 
@@ -98,18 +103,18 @@ class _PdfViewScreenState extends State<PdfViewScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(Icons.picture_as_pdf_rounded,
-                color: Color(0xFFBD7F66), size: 44),
+                color: AppColors.sage, size: 44),
             const SizedBox(height: 12),
             Text(title,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                    color: Color(0xFF2C2B22),
+                    color: AppColors.textPrimary,
                     fontSize: 15,
                     fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             Text(detail,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFF8B8173), fontSize: 12)),
+                style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
             const SizedBox(height: 20),
             if (reopen != null)
               OutlinedButton.icon(
@@ -117,7 +122,7 @@ class _PdfViewScreenState extends State<PdfViewScreen> {
                 icon: const Icon(Icons.open_in_new_rounded),
                 label: const Text('Rouvrir le PDF'),
                 style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFFBD7F66)),
+                    foregroundColor: AppColors.sageText),
               ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
@@ -125,7 +130,7 @@ class _PdfViewScreenState extends State<PdfViewScreen> {
               icon: const Icon(Icons.arrow_back_rounded),
               label: const Text('Retour'),
               style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFBD7F66)),
+                  foregroundColor: AppColors.sageText),
             ),
           ],
         ),

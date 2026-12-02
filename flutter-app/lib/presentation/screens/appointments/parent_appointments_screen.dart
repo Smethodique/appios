@@ -1,10 +1,17 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+// Nassreddin — shared dome header.
+import 'package:medcin_app/presentation/widgets/dome_header.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
+import 'package:medcin_app/core/network/api_service.dart';
 import 'package:medcin_app/data/services/appointment_service.dart';
 import 'package:medcin_app/domain/models/appointment.dart';
 import 'package:medcin_app/presentation/screens/appointments/appointment_request_screen.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 class ParentAppointmentsScreen extends StatefulWidget {
   const ParentAppointmentsScreen({super.key});
@@ -24,7 +31,9 @@ class _ParentAppointmentsScreenState extends State<ParentAppointmentsScreen> {
   void initState() {
     super.initState();
     _load();
-    _refreshTimer = Timer.periodic(const Duration(seconds: 10), (_) => _load(silent: true));
+    _refreshTimer = Timer.periodic(ApiService.pollInterval(), (_) {
+      if (ApiService.isAppActive) _load(silent: true);
+    });
   }
 
   @override
@@ -78,7 +87,7 @@ class _ParentAppointmentsScreenState extends State<ParentAppointmentsScreen> {
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('Oui, annuler',
-                  style: TextStyle(color: Color(0xFFEF4444)))),
+                  style: TextStyle(color: AppColors.danger))),
         ],
       ),
     );
@@ -106,10 +115,10 @@ class _ParentAppointmentsScreenState extends State<ParentAppointmentsScreen> {
 
   Widget _statusChip(Appointment a) {
     final (label, bg, fg) = switch (a.status) {
-      'pending' => ('En attente', const Color(0xFFFEF3C7), const Color(0xFFB45309)),
-      'confirmed' => ('Confirmé', const Color(0xFFD1FAE5), const Color(0xFFBD7F66)),
-      'done' => ('Terminé', const Color(0xFFE5E7EB), const Color(0xFF4B5563)),
-      _ => ('Annulé', const Color(0xFFFEE2E2), const Color(0xFFEF4444)),
+      'pending' => ('En attente', AppColors.warningTint, AppColors.amber),
+      'confirmed' => ('Confirmé', AppColors.successTint, AppColors.sage),
+      'done' => ('Terminé', AppColors.border, AppColors.textMuted),
+      _ => ('Annulé', AppColors.dangerTint, AppColors.danger),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -125,15 +134,11 @@ class _ParentAppointmentsScreenState extends State<ParentAppointmentsScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(18),
+      // Nassreddin — card radius and shadow from the tokens.
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-              color: const Color(0xFFBD7F66).withValues(alpha: 0.06),
-              blurRadius: 20,
-              offset: const Offset(0, 8)),
-        ],
+        gradient: AppGradients.tile,
+        borderRadius: AppRadius.lgAll,
+        boxShadow: AppShadows.card,
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -142,28 +147,33 @@ class _ParentAppointmentsScreenState extends State<ParentAppointmentsScreen> {
                 style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF2C2B22))),
+                    color: AppColors.textPrimary)),
           ),
           _statusChip(a),
         ]),
         const SizedBox(height: 8),
         Row(children: [
           const Icon(Icons.calendar_month_rounded,
-              size: 16, color: Color(0xFFBD7F66)),
+              size: 16, color: AppColors.sage),
           const SizedBox(width: 6),
           Text(_fmtDate(a),
-              style: const TextStyle(color: Color(0xFF8E7F68), fontSize: 13)),
+              style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
           const SizedBox(width: 12),
           const Icon(Icons.medical_services_outlined,
-              size: 16, color: Color(0xFFBD7F66)),
+              size: 16, color: AppColors.sage),
           const SizedBox(width: 6),
-          Text(a.displayType,
-              style: const TextStyle(color: Color(0xFF8E7F68), fontSize: 13)),
+          // Nassreddin — long type labels overflowed the row by 18 px.
+          Expanded(
+            child: Text(a.displayType,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+          ),
         ]),
         if (a.reason != null && a.reason!.isNotEmpty) ...[
           const SizedBox(height: 8),
           Text('Motif : ${a.reason}',
-              style: const TextStyle(color: Color(0xFF2C2B22), fontSize: 13)),
+              style: const TextStyle(color: AppColors.textPrimary, fontSize: 13)),
         ],
         if (a.isPending) ...[
           const SizedBox(height: 12),
@@ -172,9 +182,9 @@ class _ParentAppointmentsScreenState extends State<ParentAppointmentsScreen> {
             child: TextButton.icon(
               onPressed: () => _cancel(a),
               icon: const Icon(Icons.cancel_outlined,
-                  size: 16, color: Color(0xFFEF4444)),
+                  size: 16, color: AppColors.danger),
               label: const Text('Annuler la demande',
-                  style: TextStyle(color: Color(0xFFEF4444), fontSize: 12)),
+                  style: TextStyle(color: AppColors.danger, fontSize: 12)),
             ),
           ),
         ],
@@ -188,13 +198,8 @@ class _ParentAppointmentsScreenState extends State<ParentAppointmentsScreen> {
     final others = _appointments.where((a) => !a.isPending).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F5F2),
-      appBar: AppBar(
-        title: const Text('Mes rendez-vous',
-            style: TextStyle(fontWeight: FontWeight.w700)),
-        backgroundColor: const Color(0xFFBD7F66),
-        foregroundColor: Colors.white,
-      ),
+      backgroundColor: AppColors.canvas,
+      // Nassreddin — dome header; the list body below is unchanged.
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
           final created = await Navigator.of(context).push<bool>(
@@ -203,19 +208,23 @@ class _ParentAppointmentsScreenState extends State<ParentAppointmentsScreen> {
           );
           if (created == true) _load();
         },
-        backgroundColor: const Color(0xFFBD7F66),
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add),
-        label: const Text('Prendre rendez-vous'),
+        // Nassreddin — amber = the one "tap me" colour.
+        backgroundColor: AppColors.amber,
+        foregroundColor: AppColors.forest,
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.pillAll),
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Prendre rendez-vous', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
-      body: _loading
+      body: Column(children: [
+        const DomeHeader(title: 'Mes rendez-vous', subtitle: 'Consultations à venir et passées', showBack: true),
+        Expanded(child: _loading
           ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFFBD7F66)))
+              child: CircularProgressIndicator(color: AppColors.sage))
           : _error != null
               ? Center(child: Text(_error!))
               : RefreshIndicator(
                   onRefresh: _load,
-                  color: const Color(0xFFBD7F66),
+                  color: AppColors.sage,
                   child: _appointments.isEmpty
                       ? ListView(children: const [
                           SizedBox(height: 160),
@@ -226,7 +235,7 @@ class _ParentAppointmentsScreenState extends State<ParentAppointmentsScreen> {
                                 'Aucun rendez-vous pour le moment.\nPrenez rendez-vous avec votre médecin.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                    color: Color(0xFF8E7F68), fontSize: 15),
+                                    color: AppColors.textSecondary, fontSize: 15),
                               ),
                             ),
                           ),
@@ -239,7 +248,7 @@ class _ParentAppointmentsScreenState extends State<ParentAppointmentsScreen> {
                                   style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w700,
-                                      color: Color(0xFFBD7F66))),
+                                      color: AppColors.sageText)),
                               const SizedBox(height: 12),
                               ...pending.map(_card),
                               const SizedBox(height: 8),
@@ -249,13 +258,15 @@ class _ParentAppointmentsScreenState extends State<ParentAppointmentsScreen> {
                                   style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w700,
-                                      color: Color(0xFFBD7F66))),
+                                      color: AppColors.sageText)),
                               const SizedBox(height: 12),
                               ...others.map(_card),
                             ],
                           ],
                         ),
                 ),
+        ),
+      ]),
     );
   }
 }

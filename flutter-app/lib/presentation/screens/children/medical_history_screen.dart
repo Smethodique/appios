@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/data/repositories/child_repository.dart';
 import 'package:medcin_app/domain/models/medical_history.dart';
 import 'package:medcin_app/utils/formatters.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 class MedicalHistoryScreen extends StatefulWidget {
   final int childId;
@@ -40,12 +44,12 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F1EA),
+      backgroundColor: AppColors.canvas,
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFFBD7F66)))
+          ? const Center(child: CircularProgressIndicator(color: AppColors.sage))
           : RefreshIndicator(
               onRefresh: _load,
-              color: const Color(0xFFBD7F66),
+              color: AppColors.sage,
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                 children: [
@@ -53,7 +57,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                     Padding(
                       padding: const EdgeInsets.all(12),
                       child: Text(_error!,
-                          style: const TextStyle(color: Color(0xFFEF4444))),
+                          style: const TextStyle(color: AppColors.danger)),
                     ),
                   if (_history?.isEmpty ?? true)
                     const Padding(
@@ -62,7 +66,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                         child: Text(
                           'Aucun antécédent médical pour le moment.\nLes consultations, ordonnances et allergies apparaîtront ici.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Color(0xFFA69D8F)),
+                          style: TextStyle(color: AppColors.textMuted),
                         ),
                       ),
                     ),
@@ -73,7 +77,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                       _history!.consultations
                           .map((c) => _EventTile(
                                 icon: Icons.favorite_rounded,
-                                color: const Color(0xFFBD7F66),
+                                color: AppColors.sage,
                                 date: Formatters.date(c.date),
                                 title: _doctor(c.doctorName) ?? 'Consultation',
                                 lines: _consultLines(c),
@@ -87,7 +91,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                       _history!.prescriptions
                           .map((p) => _EventTile(
                                 icon: Icons.medication_rounded,
-                                color: const Color(0xFF2563EB),
+                                color: AppColors.sage,
                                 date: Formatters.date(p.date),
                                 title: 'Prescription${p.itemsText.isNotEmpty ? '' : ''}',
                                 lines: [
@@ -105,7 +109,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                       _history!.treatments
                           .map((t) => _EventTile(
                                 icon: Icons.healing_rounded,
-                                color: const Color(0xFFC4953A),
+                                color: AppColors.amber,
                                 date: Formatters.date(t.date),
                                 title: t.type ?? 'Traitement',
                                 lines: [
@@ -123,7 +127,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                       _history!.allergies
                           .map((a) => _EventTile(
                                 icon: Icons.warning_amber_rounded,
-                                color: const Color(0xFFDC2626),
+                                color: AppColors.danger,
                                 date: null,
                                 title: a.name ?? 'Allergie',
                                 lines: [
@@ -163,11 +167,11 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
         children: [
           Row(
             children: [
-              Icon(headerIcon, color: const Color(0xFFBD7F66), size: 20),
+              Icon(headerIcon, color: AppColors.sage, size: 20),
               const SizedBox(width: 8),
               Text(title,
                   style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFFBD7F66))),
+                      fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.sageText)),
             ],
           ),
           const SizedBox(height: 10),
@@ -210,7 +214,7 @@ class _Timeline extends StatelessWidget {
                   height: 12,
                   margin: const EdgeInsets.only(top: 18),
                   decoration: const BoxDecoration(
-                    color: Color(0xFFBD7F66),
+                    color: AppColors.sage,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -219,7 +223,7 @@ class _Timeline extends StatelessWidget {
                     child: Container(
                       width: 2,
                       margin: const EdgeInsets.symmetric(vertical: 4),
-                      decoration: const BoxDecoration(color: Color(0xFFBD7F66)),
+                      decoration: const BoxDecoration(color: AppColors.sage),
                     ),
                   ),
               ],
@@ -258,7 +262,7 @@ class _EventTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-              color: const Color(0xFFBD7F66).withValues(alpha: 0.05),
+              color: AppColors.forest.withValues(alpha: 0.05),
               blurRadius: 14,
               offset: const Offset(0, 4)),
         ],
@@ -283,11 +287,11 @@ class _EventTile extends StatelessWidget {
                 if (date != null && date!.isNotEmpty)
                   Text(date!,
                       style: const TextStyle(
-                          color: Color(0xFFA69D8F), fontSize: 11.5)),
+                          color: AppColors.textMuted, fontSize: 11.5)),
                 if (date != null && date!.isNotEmpty) const SizedBox(height: 2),
                 Text(title,
                     style: const TextStyle(
-                        color: Color(0xFF2C2B22),
+                        color: AppColors.textPrimary,
                         fontWeight: FontWeight.w700,
                         fontSize: 14)),
                 if (lines.isNotEmpty) ...[
@@ -298,7 +302,7 @@ class _EventTile extends StatelessWidget {
                         padding: const EdgeInsets.only(top: 2),
                         child: Text(line,
                             style: const TextStyle(
-                                color: Color(0xFF8B8173), fontSize: 12.5)),
+                                color: AppColors.textSecondary, fontSize: 12.5)),
                       ),
                 ],
               ],

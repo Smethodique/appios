@@ -7,6 +7,14 @@
 
 # The following line activates a set of recommended lints for Flutter apps,
 # packages, and plugins designed to encourage good coding practices.
+# Nassreddin — block written by the Flutter 3.50 tool on first pub get; kept as is.
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - linux/**
 include: package:flutter_lints/flutter.yaml
 
 linter:

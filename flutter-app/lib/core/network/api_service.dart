@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -7,6 +9,13 @@ import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/core/network/api_client.dart';
 import 'package:medcin_app/core/storage/token_storage.dart';
 
+class _CachedJsonResponse {
+  final String etag;
+  final dynamic data;
+
+  const _CachedJsonResponse({required this.etag, required this.data});
+}
+
 class ApiService {
   static String? _token;
   static String? _roleSlug;
@@ -14,6 +23,20 @@ class ApiService {
   static int? _meId;
   static bool _initialized = false;
   static Future<void> Function()? _sessionExpiredHandler;
+
+  /// Timers should skip work while the app is not in the foreground.
+  static bool isAppActive = true;
+
+  /// 55–65s instead of exactly 60s, so devices do not poll in lockstep.
+  static Duration pollInterval() =>
+      Duration(seconds: 55 + Random().nextInt(11));
+
+  /// Conditional GET cache. The API sends ETags; the app reuses its last
+  /// successful body when the server answers 304 Not Modified.
+  static final Map<String, _CachedJsonResponse> _conditionalGetCache = {};
+
+  /// Coalesces identical GETs started by a timer and a manual refresh.
+  static final Map<String, Future<dynamic>> _inflightGets = {};
 
   static String? get token => _token;
   static String? get roleSlug => _roleSlug;
@@ -45,16 +68,19 @@ class ApiService {
 
   static Future<void> _applyToken(String token) async {
     _token = token;
+    _clearHttpCache();
     await TokenStorage.writeToken(token);
   }
 
   static Future<void> setToken(String token) async {
     _token = token;
+    _clearHttpCache();
     await TokenStorage.writeToken(token);
   }
 
   static Future<void> clearToken() async {
     _token = null;
+    _clearHttpCache();
     await TokenStorage.deleteToken();
   }
 
@@ -84,10 +110,33 @@ class ApiService {
 
   static Future<dynamic> get(String endpoint,
       {Map<String, String>? queryParams}) {
-    return _run(() => ApiClient.instance.dio.get<dynamic>(
-          endpoint,
-          queryParameters: queryParams,
-        ));
+    final key = _getCacheKey(endpoint, queryParams);
+
+    final inflight = _inflightGets[key];
+    if (inflight != null) return inflight;
+
+    final cached = _conditionalGetCache[key];
+    final options = Options(
+      headers: cached == null
+          ? <String, dynamic>{}
+          : <String, dynamic>{'If-None-Match': cached.etag},
+    );
+
+    final future = _runGet(
+      () => ApiClient.instance.dio.get<dynamic>(
+            endpoint,
+            queryParameters: queryParams,
+            options: options,
+          ),
+      cacheKey: key,
+      cached: cached,
+    );
+
+    final tracked = future.whenComplete(() {
+      _inflightGets.remove(key);
+    });
+    _inflightGets[key] = tracked;
+    return tracked;
   }
 
   static Future<dynamic> post(String endpoint,
@@ -142,46 +191,35 @@ class ApiService {
     );
   }
 
-  static Future<dynamic> _run(Future<Response<dynamic>> Function() call) async {
+  static Future<dynamic> _runGet(
+    Future<Response<dynamic>> Function() call, {
+    required String cacheKey,
+    required _CachedJsonResponse? cached,
+  }) async {
     try {
       final response = await call();
+
+      if (response.statusCode == 304) {
+        if (cached != null) return cached.data;
+        // Defensive: a 304 without a local copy is unusable. Repeat normally.
+        final retry = await call();
+        return retry.data;
+      }
+
+      final etag = response.headers.value('etag');
+      if (etag != null && etag.isNotEmpty) {
+        if (_conditionalGetCache.length >= 200) {
+          _conditionalGetCache.clear();
+        }
+        _conditionalGetCache[cacheKey] =
+            _CachedJsonResponse(etag: etag, data: response.data);
+      } else {
+        _conditionalGetCache.remove(cacheKey);
+      }
+
       return response.data;
     } on DioException catch (e) {
-      final data = e.response?.data;
-      String message = 'Une erreur est survenue';
-      Map<String, List<String>> errors = {};
-      if (data is Map) {
-        final rawErrors = data['errors'];
-        if (rawErrors is Map) {
-          rawErrors.forEach((key, value) {
-            final field = key.toString();
-            errors[field] = value is List
-                ? value.map((i) => i.toString()).toList()
-                : [value.toString()];
-          });
-        }
-        if (data['message'] is String && (data['message'] as String).isNotEmpty) {
-          message = data['message'] as String;
-        }
-      } else if (data is String && data.isNotEmpty) {
-        message = data;
-      }
-      if (errors.isNotEmpty && message == 'The given data was invalid.') {
-        message = errors.values.expand((v) => v).first;
-      }
-      switch (e.type) {
-        case DioExceptionType.connectionTimeout:
-        case DioExceptionType.sendTimeout:
-        case DioExceptionType.receiveTimeout:
-          message = 'Le serveur met trop de temps à répondre.';
-          break;
-        case DioExceptionType.connectionError:
-          message = 'Impossible de joindre le serveur.';
-          break;
-        default:
-          break;
-      }
-      throw ApiException(message: message, statusCode: e.response?.statusCode ?? 0, errors: errors);
+      throw _mapDioException(e);
     } on TimeoutException {
       throw ApiException(
           message: 'Le serveur met trop de temps à répondre.', statusCode: 0);
@@ -190,5 +228,73 @@ class ApiService {
     } catch (e) {
       throw ApiException(message: 'Erreur inattendue ($e)', statusCode: 0);
     }
+  }
+
+  static Future<dynamic> _run(Future<Response<dynamic>> Function() call) async {
+    try {
+      final response = await call();
+      return response.data;
+    } on DioException catch (e) {
+      throw _mapDioException(e);
+    } on TimeoutException {
+      throw ApiException(
+          message: 'Le serveur met trop de temps à répondre.', statusCode: 0);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: 'Erreur inattendue ($e)', statusCode: 0);
+    }
+  }
+
+  static ApiException _mapDioException(DioException e) {
+    final data = e.response?.data;
+    String message = 'Une erreur est survenue';
+    Map<String, List<String>> errors = {};
+    if (data is Map) {
+      final rawErrors = data['errors'];
+      if (rawErrors is Map) {
+        rawErrors.forEach((key, value) {
+          final field = key.toString();
+          errors[field] = value is List
+              ? value.map((i) => i.toString()).toList()
+              : [value.toString()];
+        });
+      }
+      if (data['message'] is String && (data['message'] as String).isNotEmpty) {
+        message = data['message'] as String;
+      }
+    } else if (data is String && data.isNotEmpty) {
+      message = data;
+    }
+    if (errors.isNotEmpty && message == 'The given data was invalid.') {
+      message = errors.values.expand((v) => v).first;
+    }
+    switch (e.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+        message = 'Le serveur met trop de temps à répondre.';
+        break;
+      case DioExceptionType.connectionError:
+        message = 'Impossible de joindre le serveur.';
+        break;
+      default:
+        break;
+    }
+    return ApiException(
+        message: message, statusCode: e.response?.statusCode ?? 0, errors: errors);
+  }
+
+  static String _getCacheKey(String endpoint, Map<String, String>? queryParams) {
+    final entries = queryParams?.entries.toList();
+    entries?.sort((a, b) => a.key.compareTo(b.key));
+    final encoded = jsonEncode(
+        entries?.map((e) => [e.key, e.value]).toList() ?? const <List<String>>[]);
+    return '$endpoint|$encoded|${_token ?? 'guest'}';
+  }
+
+  static void _clearHttpCache() {
+    _conditionalGetCache.clear();
+    _inflightGets.clear();
   }
 }

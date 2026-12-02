@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
+import 'package:medcin_app/presentation/widgets/primary_button.dart';
 import 'package:go_router/go_router.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/core/network/api_service.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 class ResetPasswordScreen extends StatefulWidget {
   final String email;
@@ -53,7 +58,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         const SnackBar(
           content: Text('Mot de passe réinitialisé. Connectez-vous.'),
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(12))),
         ),
       );
       await Future<void>.delayed(const Duration(milliseconds: 400));
@@ -64,7 +70,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           const SnackBar(
             content: Text('Code invalide ou expiré. Veuillez réessayer.'),
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(12))),
           ),
         );
       }
@@ -76,11 +83,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F1EA),
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFFBD7F66)),
+        iconTheme: const IconThemeData(color: AppColors.sage),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -92,11 +99,14 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               children: [
                 const Text('Nouveau mot de passe',
                     style: TextStyle(
-                        fontSize: 28, fontWeight: FontWeight.w700, color: Color(0xFFBD7F66))),
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.sageText)),
                 const SizedBox(height: 4),
                 const Text(
                   'Entrez le code reçu par email et définissez votre nouveau mot de passe.',
-                  style: TextStyle(color: Color(0xFF8B8173), fontSize: 14),
+                  style:
+                      TextStyle(color: AppColors.textSecondary, fontSize: 14),
                 ),
                 const SizedBox(height: 32),
                 Container(
@@ -106,7 +116,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     borderRadius: BorderRadius.circular(28),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFFBD7F66).withValues(alpha: 0.06),
+                        color: AppColors.forest.withValues(alpha: 0.06),
                         blurRadius: 30,
                         offset: const Offset(0, 10),
                       ),
@@ -117,22 +127,28 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       TextFormField(
                         controller: _email,
                         keyboardType: TextInputType.emailAddress,
-                        style: const TextStyle(color: Color(0xFF2C2B22)),
+                        style: const TextStyle(color: AppColors.textPrimary),
                         decoration: InputDecoration(
                           hintText: 'Email',
-                          hintStyle: const TextStyle(color: Color(0xFFA69D8F)),
-                          prefixIcon: const Icon(Icons.mail_outline_rounded, color: Color(0xFFBD7F66)),
+                          hintStyle:
+                              const TextStyle(color: AppColors.textMuted),
+                          prefixIcon: const Icon(Icons.mail_outline_rounded,
+                              color: AppColors.sage),
                           filled: true,
-                          fillColor: const Color(0xFFF8F6F3),
+                          fillColor: AppColors.recess,
                           border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+                              borderRadius: BorderRadius.circular(18),
+                              borderSide: BorderSide.none),
                           enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+                              borderRadius: BorderRadius.circular(18),
+                              borderSide: BorderSide.none),
                           focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(18),
-                              borderSide: const BorderSide(color: Color(0xFFBD7F66), width: 1.5)),
+                              borderSide: const BorderSide(
+                                  color: AppColors.sage, width: 1.5)),
                         ),
-                        validator: (v) => v?.isEmpty == true ? 'Email requis' : null,
+                        validator: (v) =>
+                            v?.isEmpty == true ? 'Email requis' : null,
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
@@ -141,93 +157,117 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                         maxLength: 4,
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                            color: Color(0xFF2C2B22),
+                            color: AppColors.textPrimary,
                             fontSize: 24,
                             letterSpacing: 12,
                             fontWeight: FontWeight.w700),
                         decoration: InputDecoration(
                           hintText: '• • • •',
-                          hintStyle: const TextStyle(color: Color(0xFFD2C9BC), letterSpacing: 12),
+                          hintStyle: const TextStyle(
+                              color: AppColors.border, letterSpacing: 12),
                           counterText: '',
                           filled: true,
-                          fillColor: const Color(0xFFF8F6F3),
+                          fillColor: AppColors.recess,
                           border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+                              borderRadius: BorderRadius.circular(18),
+                              borderSide: BorderSide.none),
                           enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+                              borderRadius: BorderRadius.circular(18),
+                              borderSide: BorderSide.none),
                           focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(18),
-                              borderSide: const BorderSide(color: Color(0xFFBD7F66), width: 1.5)),
+                              borderSide: const BorderSide(
+                                  color: AppColors.sage, width: 1.5)),
                         ),
-                        validator: (v) =>
-                            (v?.trim().length ?? 0) != 4 ? 'Code à 4 chiffres requis' : null,
+                        validator: (v) => (v?.trim().length ?? 0) != 4
+                            ? 'Code à 4 chiffres requis'
+                            : null,
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
                         controller: _password,
                         obscureText: _obscure,
-                        style: const TextStyle(color: Color(0xFF2C2B22)),
+                        style: const TextStyle(color: AppColors.textPrimary),
                         decoration: InputDecoration(
                           hintText: 'Nouveau mot de passe',
-                          hintStyle: const TextStyle(color: Color(0xFFA69D8F)),
-                          prefixIcon: const Icon(Icons.lock_outline_rounded, color: Color(0xFFBD7F66)),
+                          hintStyle:
+                              const TextStyle(color: AppColors.textMuted),
+                          prefixIcon: const Icon(Icons.lock_outline_rounded,
+                              color: AppColors.sage),
                           suffixIcon: IconButton(
-                            icon: Icon(_obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                                color: const Color(0xFFA69D8F)),
-                            onPressed: () => setState(() => _obscure = !_obscure),
+                            icon: Icon(
+                                _obscure
+                                    ? Icons.visibility_off_outlined
+                                    : Icons.visibility_outlined,
+                                color: AppColors.textMuted),
+                            onPressed: () =>
+                                setState(() => _obscure = !_obscure),
                           ),
                           filled: true,
-                          fillColor: const Color(0xFFF8F6F3),
+                          fillColor: AppColors.recess,
                           border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+                              borderRadius: BorderRadius.circular(18),
+                              borderSide: BorderSide.none),
                           enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+                              borderRadius: BorderRadius.circular(18),
+                              borderSide: BorderSide.none),
                           focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(18),
-                              borderSide: const BorderSide(color: Color(0xFFBD7F66), width: 1.5)),
+                              borderSide: const BorderSide(
+                                  color: AppColors.sage, width: 1.5)),
                         ),
-                        validator: (v) => (v?.length ?? 0) < 8 ? '8 caractères minimum' : null,
+                        validator: (v) => (v?.length ?? 0) < 8
+                            ? '8 caractères minimum'
+                            : null,
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
                         controller: _confirm,
                         obscureText: _obscure,
-                        style: const TextStyle(color: Color(0xFF2C2B22)),
+                        style: const TextStyle(color: AppColors.textPrimary),
                         decoration: InputDecoration(
                           hintText: 'Confirmer le mot de passe',
-                          hintStyle: const TextStyle(color: Color(0xFFA69D8F)),
-                          prefixIcon: const Icon(Icons.lock_outline_rounded, color: Color(0xFFBD7F66)),
+                          hintStyle:
+                              const TextStyle(color: AppColors.textMuted),
+                          prefixIcon: const Icon(Icons.lock_outline_rounded,
+                              color: AppColors.sage),
                           filled: true,
-                          fillColor: const Color(0xFFF8F6F3),
+                          fillColor: AppColors.recess,
                           border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+                              borderRadius: BorderRadius.circular(18),
+                              borderSide: BorderSide.none),
                           enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+                              borderRadius: BorderRadius.circular(18),
+                              borderSide: BorderSide.none),
                           focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(18),
-                              borderSide: const BorderSide(color: Color(0xFFBD7F66), width: 1.5)),
+                              borderSide: const BorderSide(
+                                  color: AppColors.sage, width: 1.5)),
                         ),
-                        validator: (v) => v != _password.text ? 'Les mots de passe ne correspondent pas' : null,
+                        validator: (v) => v != _password.text
+                            ? 'Les mots de passe ne correspondent pas'
+                            : null,
                       ),
                       const SizedBox(height: 24),
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
                           onPressed: _loading ? null : _submit,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFBD7F66),
-                            foregroundColor: Colors.white,
+                          style: primaryButtonStyle(
                             padding: const EdgeInsets.symmetric(vertical: 18),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(18)),
                           ),
                           child: _loading
                               ? const SizedBox(
                                   height: 20,
                                   width: 20,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2, color: Colors.white))
                               : const Text('Réinitialiser',
-                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                                  style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600)),
                         ),
                       ),
                     ],

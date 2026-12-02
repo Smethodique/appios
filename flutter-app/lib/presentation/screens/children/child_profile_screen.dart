@@ -1,8 +1,17 @@
+// Nassreddin — "Mes enfants" tab reshaped to the DrImane design: forest
+// header with the add action, one bubble-row card per child, dashed "add"
+// card at the end. Data loading, age computation, warnings and navigation are
+// unchanged from the original.
+
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/theme/app_theme.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/data/repositories/child_repository.dart';
 import 'package:medcin_app/domain/models/child.dart';
 import 'package:medcin_app/presentation/screens/children/child_dashboard_screen.dart';
 import 'package:medcin_app/presentation/screens/children/child_form_screen.dart';
+import 'package:medcin_app/presentation/widgets/bubble_tile.dart';
+import 'package:medcin_app/presentation/widgets/dome_header.dart';
 
 class ChildProfileScreen extends StatefulWidget {
   const ChildProfileScreen({super.key});
@@ -44,6 +53,13 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
     if (created == true) await _load();
   }
 
+  Future<void> _openChild(Child child) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => ChildDashboardScreen(child: child)),
+    );
+    if (changed == true) await _load();
+  }
+
   String _age(Child c) {
     final label = c.ageLabel;
     final days = c.ageDays;
@@ -70,26 +86,20 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
 
   Widget _warningChip(String label) {
     final allergy = label.toLowerCase().contains('allergie');
-    final color = allergy ? const Color(0xFFDC2626) : const Color(0xFFB45309);
+    final color = allergy ? AppColors.danger : AppColors.warning;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: AppRadius.pillAll,
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            allergy ? Icons.warning_amber_rounded : Icons.monitor_weight_rounded,
-            size: 12,
-            color: color,
-          ),
+          Icon(allergy ? Icons.warning_amber_rounded : Icons.monitor_weight_rounded, size: 12, color: color),
           const SizedBox(width: 4),
-          Text(label,
-              style: TextStyle(
-                  color: color, fontSize: 10, fontWeight: FontWeight.w700)),
+          Text(label, style: AppTypography.sans(10, weight: FontWeight.w800, color: color)),
         ],
       ),
     );
@@ -97,166 +107,122 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final subtitle = _children.isEmpty
+        ? 'Un carnet par enfant'
+        : '${_children.length} carnet${_children.length > 1 ? 's' : ''}';
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0F1D),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFBD7F66),
-        foregroundColor: Colors.white,
-        title: const Text('Mes enfants', style: TextStyle(fontWeight: FontWeight.w700)),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openAdd,
-        backgroundColor: const Color(0xFFBD7F66),
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.person_add_alt_1_rounded),
-        label: const Text('Nouvel enfant'),
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFFBD7F66)))
-          : RefreshIndicator(
-              color: const Color(0xFFBD7F66),
-              onRefresh: _load,
-              child: _children.isEmpty
-                  ? ListView(
+      backgroundColor: AppColors.canvas,
+      body: Column(
+        children: [
+          DomeHeader(
+            title: 'Mes enfants',
+            subtitle: subtitle,
+            actions: [RoundHeaderButton(icon: Icons.add_rounded, onTap: _openAdd, primary: true)],
+          ),
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator(color: AppColors.sage))
+                : RefreshIndicator(
+                    color: AppColors.sage,
+                    onRefresh: _load,
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, 18, AppSpacing.gutter, 110),
                       children: [
-                        const SizedBox(height: 120),
-                        const Icon(Icons.child_care_rounded, color: Color(0xFFBD7F66), size: 64),
-                        const SizedBox(height: 16),
-                        Center(
-                          child: Text(
-                            _error ?? 'Aucun enfant pour le moment.\nAjoutez votre premier profil enfant.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: _error != null ? const Color(0xFFEF4444) : const Color(0xFF8B8173)),
-                          ),
-                        ),
+                        if (_error != null) _message(_error!, error: true),
+                        if (_children.isEmpty && _error == null)
+                          _message('Aucun enfant pour le moment.\nAjoutez votre premier profil enfant.'),
+                        for (final child in _children) ...[
+                          _childCard(child),
+                          const SizedBox(height: AppSpacing.sm),
+                        ],
+                        _addCard(),
                       ],
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: _children.length,
-                      itemBuilder: (context, i) => _childCard(_children[i]),
                     ),
-            ),
+                  ),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _initialAvatar(Child child) {
-    return Center(
-      child: Text(
-        child.firstName.isNotEmpty ? child.firstName[0].toUpperCase() : '?',
-        style: const TextStyle(
-            color: Color(0xFFBD7F66), fontSize: 22, fontWeight: FontWeight.w800),
+  Widget _message(String text, {bool error = false}) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 40, 8, 28),
+      child: Column(
+        children: [
+          Icon(error ? Icons.error_outline_rounded : Icons.child_care_rounded,
+              color: error ? AppColors.danger : AppColors.sage, size: 56),
+          const SizedBox(height: 14),
+          Text(text,
+              textAlign: TextAlign.center,
+              style: AppTypography.sans(13.5, color: error ? AppColors.danger : AppColors.textSecondary, height: 1.5)),
+        ],
       ),
     );
+  }
+
+  Widget _avatar(Child child) {
+    final initial = child.firstName.isNotEmpty ? child.firstName[0].toUpperCase() : '?';
+    Widget fallback = InitialsAvatar(initial, size: 52);
+    Widget? photo;
+    if (child.photoBytes != null) {
+      photo = Image.memory(child.photoBytes!, width: 52, height: 52, fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => fallback);
+    } else if (child.hasPhoto) {
+      photo = Image.network(child.photo!, width: 52, height: 52, fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => fallback);
+    }
+    if (photo == null) return fallback;
+    return ClipRRect(borderRadius: BorderRadius.circular(18), child: SizedBox(width: 52, height: 52, child: photo));
   }
 
   Widget _childCard(Child child) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(22),
-          onTap: () async {
-            final changed = await Navigator.of(context).push<bool>(
-              MaterialPageRoute(
-                builder: (_) => ChildDashboardScreen(child: child),
+    final age = _age(child);
+    return BubbleTile(
+      leading: _avatar(child),
+      title: child.fullName,
+      subtitle: '${child.displayGender}${age.isEmpty ? '' : ' · $age'}',
+      trailing: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          child.validated ? const StatusPill.ok('Validé') : const StatusPill.warn('En attente'),
+          const SizedBox(height: 6),
+          const Icon(Icons.chevron_right_rounded, color: AppColors.border, size: 20),
+        ],
+      ),
+      below: child.dossierWarnings.isEmpty
+          ? null
+          : Wrap(spacing: 6, runSpacing: 4, children: child.dossierWarnings.map(_warningChip).toList()),
+      onTap: () => _openChild(child),
+    );
+  }
+
+  Widget _addCard() {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: _openAdd,
+        borderRadius: AppRadius.lgAll,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 14),
+          decoration: BoxDecoration(
+            borderRadius: AppRadius.lgAll,
+            border: Border.all(color: AppColors.border, width: 1.5),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const IconBubble(icon: Icons.add_rounded, size: 36, gradient: AppGradients.amber, iconColor: AppColors.forest),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Ajouter un enfant', style: AppTypography.sans(14, weight: FontWeight.w800)),
+                  Text('Créer un nouveau carnet', style: AppTypography.sans(11.5, color: AppColors.textMuted)),
+                ],
               ),
-            );
-            if (changed == true) await _load();
-          },
-          child: Ink(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(22),
-              boxShadow: [
-                BoxShadow(
-                    color: const Color(0xFFBD7F66).withValues(alpha: 0.08),
-                    blurRadius: 20,
-                    offset: const Offset(0, 6)),
-              ],
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFBD7F66).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: child.photoBytes != null
-                      ? Image.memory(
-                          child.photoBytes!,
-                          width: 52,
-                          height: 52,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stack) =>
-                              _initialAvatar(child),
-                        )
-                      : child.hasPhoto
-                          ? Image.network(
-                              child.photo!,
-                              width: 52,
-                              height: 52,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stack) =>
-                                  _initialAvatar(child),
-                            )
-                          : _initialAvatar(child),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(child.fullName,
-                          style: const TextStyle(
-                              color: Color(0xFF2C2B22),
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${child.displayGender}${_age(child).isEmpty ? '' : ' · ${_age(child)}'}',
-                        style: const TextStyle(color: Color(0xFF8B8173), fontSize: 13),
-                      ),
-                      if (child.dossierWarnings.isNotEmpty) ...[
-                        const SizedBox(height: 7),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          children: child.dossierWarnings
-                              .map((w) => _warningChip(w))
-                              .toList(),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (child.validated)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                        color: const Color(0xFFD1FAE5), borderRadius: BorderRadius.circular(12)),
-                    child: const Text('Validé',
-                        style: TextStyle(
-                            color: Color(0xFFBD7F66), fontSize: 11, fontWeight: FontWeight.w600)),
-                  )
-                else
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                        color: const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(12)),
-                    child: const Text('En attente',
-                        style: TextStyle(
-                            color: Color(0xFFB45309), fontSize: 11, fontWeight: FontWeight.w600)),
-                  ),
-                const SizedBox(width: 8),
-                const Icon(Icons.chevron_right_rounded, color: Color(0xFFA69D8F)),
-              ],
-            ),
+            ],
           ),
         ),
       ),

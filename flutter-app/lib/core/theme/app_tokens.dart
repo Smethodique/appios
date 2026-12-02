@@ -79,6 +79,13 @@ abstract final class AppColors {
   static const Color danger = Color(0xFFA8321F);
   static const Color dangerTint = Color(0xFFF7DAD4);
 
+  // ---------------------------------------------------------------- decorative glows
+  // Const so they can live inside const RadialGradients (login / splash orbs).
+  static const Color glowSage = Color(0x4D8BB391);
+  static const Color glowSageSoft = Color(0x338BB391);
+  static const Color glowAmber = Color(0x40FFD15A);
+  static const Color glowAmberSoft = Color(0x33FFD15A);
+
   // ---------------------------------------------------------------- doctor side
   // Nassreddin — the doctor screens keep their dark stage; untouched by the
   // redesign. These two exist so the dark theme has named values.
@@ -113,10 +120,18 @@ abstract final class AppGradients {
     end: Alignment.bottomRight,
     colors: [AppColors.tanLight, AppColors.tanDeep],
   );
+  /// Premium green action button (subscribe): the app's main forest colour,
+  /// deepened from light to dark for a rich, focused CTA.
   static const LinearGradient button = LinearGradient(
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-    colors: [Color(0xFF7FA886), Color(0xFF5F8966)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [AppColors.forestLight, AppColors.forestDeep],
+  );
+  /// Dark forest lead card (home "Contenu Premium", subscription status).
+  static const LinearGradient lead = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF1F6A52), Color(0xFF124234)],
   );
   static const LinearGradient tile = LinearGradient(
     begin: Alignment.topLeft,
@@ -174,6 +189,14 @@ abstract final class AppShadows {
       color: AppColors.forest.withValues(alpha: 0.12),
       blurRadius: 28,
       offset: const Offset(0, 10),
+    ),
+  ];
+  /// Soft forest shadow for the premium green button.
+  static final List<BoxShadow> button = [
+    BoxShadow(
+      color: AppColors.forest.withValues(alpha: 0.22),
+      blurRadius: 16,
+      offset: const Offset(0, 6),
     ),
   ];
 }

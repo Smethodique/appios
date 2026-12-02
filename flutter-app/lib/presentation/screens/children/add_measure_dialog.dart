@@ -1,9 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
+import 'package:medcin_app/presentation/widgets/primary_button.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/data/repositories/child_repository.dart';
 import 'package:medcin_app/domain/models/growth_measurement.dart';
 
-typedef MeasureLogResult = ({GrowthMeasurement measurement, List<String> warnings});
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
+
+typedef MeasureLogResult = ({
+  GrowthMeasurement measurement,
+  List<String> warnings
+});
 
 Future<MeasureLogResult?> showAddMeasureDialog(
   BuildContext context, {
@@ -11,6 +19,8 @@ Future<MeasureLogResult?> showAddMeasureDialog(
 }) {
   return showModalBottomSheet<MeasureLogResult>(
     context: context,
+    // Nassreddin — root navigator: the scrim must also cover the bottom menu bar.
+    useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(
@@ -37,12 +47,12 @@ class _AddMeasureDialogState extends State<AddMeasureDialog> {
   bool _saving = false;
   String? _error;
 
-  static const Color _brown = Color(0xFFBD7F66);
-  static const Color _ink = Color(0xFF2C2B22);
-  static const Color _muted = Color(0xFF8B8173);
-  static const Color _deepBrown = Color(0xFF9C5B3E);
-  static const TextStyle _inputStyle = TextStyle(
-      color: _ink, fontSize: 14, fontWeight: FontWeight.w600);
+  static const Color _brown = AppColors.sage;
+  static const Color _ink = AppColors.textPrimary;
+  static const Color _muted = AppColors.textSecondary;
+  static const Color _deepBrown = AppColors.forest;
+  static const TextStyle _inputStyle =
+      TextStyle(color: _ink, fontSize: 14, fontWeight: FontWeight.w600);
 
   @override
   void initState() {
@@ -123,11 +133,11 @@ class _AddMeasureDialogState extends State<AddMeasureDialog> {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFBD7F66).withValues(alpha: 0.1),
+                      color: AppColors.sage.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: const Icon(Icons.monitor_weight_rounded,
-                        color: Color(0xFFBD7F66)),
+                        color: AppColors.sage),
                   ),
                   const SizedBox(width: 12),
                   const Expanded(
@@ -135,7 +145,7 @@ class _AddMeasureDialogState extends State<AddMeasureDialog> {
                         style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF2C2B22))),
+                            color: AppColors.textPrimary)),
                   ),
                 ],
               ),
@@ -170,7 +180,8 @@ class _AddMeasureDialogState extends State<AddMeasureDialog> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _head,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 style: _inputStyle,
                 cursorColor: _brown,
                 decoration: _dec('Périmètre crânien (cm)'),
@@ -190,16 +201,14 @@ class _AddMeasureDialogState extends State<AddMeasureDialog> {
                 const SizedBox(height: 12),
                 Text(_error!,
                     style: const TextStyle(
-                        color: Color(0xFFEF4444), fontWeight: FontWeight.w600)),
+                        color: AppColors.danger, fontWeight: FontWeight.w600)),
               ],
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: _saving ? null : _save,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFBD7F66),
-                    foregroundColor: Colors.white,
+                  style: primaryButtonStyle(
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16)),
@@ -233,14 +242,14 @@ class _AddMeasureDialogState extends State<AddMeasureDialog> {
           color: _deepBrown, fontSize: 13, fontWeight: FontWeight.w700),
       hintStyle: const TextStyle(color: _muted, fontSize: 14),
       filled: true,
-      fillColor: const Color(0xFFF8F6F3).withValues(alpha: 0.8),
+      fillColor: AppColors.recess.withValues(alpha: 0.8),
       border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
       enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
       focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFFBD7F66), width: 1.5)),
+          borderSide: const BorderSide(color: AppColors.sage, width: 1.5)),
     );
   }
 }

@@ -70,7 +70,8 @@ class _CallScreenState extends State<CallScreen> {
           builder: (_) => RoomWebviewScreen(
               url: url,
               title: 'Appel — ${parent.name}',
-              roomName: call?['room_name'] as String?)));
+              roomName: call?['room_name'] as String?,
+              isOwner: true)));
     } on ApiException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
+import 'package:medcin_app/core/network/api_service.dart';
 import 'package:medcin_app/data/services/appointment_service.dart';
 import 'package:medcin_app/domain/models/appointment.dart';
 
@@ -23,7 +24,9 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
   void initState() {
     super.initState();
     _load();
-    _refreshTimer = Timer.periodic(const Duration(seconds: 10), (_) => _load(silent: true));
+    _refreshTimer = Timer.periodic(ApiService.pollInterval(), (_) {
+      if (ApiService.isAppActive) _load(silent: true);
+    });
   }
 
   @override

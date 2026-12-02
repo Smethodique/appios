@@ -2,12 +2,18 @@ import 'package:chewie/chewie.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+// Nassreddin — shared dome header.
+import 'package:medcin_app/presentation/widgets/dome_header.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/core/network/api_client.dart';
 import 'package:medcin_app/data/services/offline_file_service.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:video_player/video_player.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 class VideoPlayerScreen extends StatefulWidget {
   final int videoId;
@@ -104,9 +110,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.videocam_off_rounded, color: Color(0xFFA69D8F), size: 44),
+          const Icon(Icons.videocam_off_rounded, color: AppColors.textMuted, size: 44),
           const SizedBox(height: 12),
-          Text(message, style: const TextStyle(color: Color(0xFF8B8173))),
+          Text(message, style: const TextStyle(color: AppColors.textSecondary)),
         ],
       ),
     );
@@ -172,7 +178,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       ..showSnackBar(SnackBar(
         content: Text(msg),
         behavior: SnackBarBehavior.floating,
-        backgroundColor: error ? const Color(0xFFDC2626) : const Color(0xFFBD7F66),
+        backgroundColor: error ? AppColors.danger : AppColors.sage,
       ));
   }
 
@@ -180,48 +186,52 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F1EA),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFFBD7F66),
-        elevation: 0,
-        title: Text(widget.title, overflow: TextOverflow.ellipsis),
-        actions: [
-          if (widget.videoUrl != null && widget.videoUrl!.isNotEmpty) ...[
-            if (!kIsWeb)
-              if (_downloading)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: Center(
-                    child: SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: const Color(0xFFBD7F66),
-                        value:
-                            _downloadProgress == 0 ? null : _downloadProgress,
+      backgroundColor: AppColors.canvas,
+      // Nassreddin — dome header with round download/share actions; the
+      // player body is unchanged.
+      body: Column(
+        children: [
+          DomeHeader(
+            title: widget.title,
+            showBack: true,
+            actions: [
+              if (widget.videoUrl != null && widget.videoUrl!.isNotEmpty) ...[
+                if (!kIsWeb)
+                  if (_downloading)
+                    SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: Center(
+                        child: SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: Colors.white,
+                            value: _downloadProgress == 0 ? null : _downloadProgress,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                )
-              else
-                IconButton(
-                  tooltip: 'Télécharger',
-                  icon: const Icon(Icons.download_rounded),
-                  onPressed: _downloadVideo,
-                ),
-            IconButton(
-              tooltip: 'Partager',
-              icon: const Icon(Icons.share_rounded),
-              onPressed: _share,
+                    )
+                  else
+                    RoundHeaderButton(icon: Icons.download_rounded, onTap: _downloadVideo),
+                RoundHeaderButton(icon: Icons.share_rounded, onTap: _share),
+              ],
+            ],
+          ),
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 300),
+              // Nassreddin — top-aligned: the default layout centres a short body,
+              // which left a canvas gap between the dome and the player.
+              layoutBuilder: (current, previous) => Stack(
+                alignment: Alignment.topCenter,
+                children: [...previous, if (current != null) current],
+              ),
+              child: _buildBody(size),
             ),
-          ],
+          ),
         ],
-      ),
-      body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 300),
-        child: _buildBody(size),
       ),
     );
   }
@@ -229,7 +239,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   Widget _buildBody(Size size) {
     if (_loading) {
       return const Center(
-        child: CircularProgressIndicator(color: Color(0xFFBD7F66)),
+        child: CircularProgressIndicator(color: AppColors.sage),
       );
     }
     if (_error != null) {
@@ -258,7 +268,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                 Row(
                   children: [
                     const Icon(Icons.play_circle_fill_rounded,
-                        color: Color(0xFFBD7F66), size: 18),
+                        color: AppColors.sage, size: 18),
                     SizedBox(width: 8.w),
                     Expanded(
                       child: Text(
@@ -266,7 +276,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                         style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF2C2B22)),
+                            color: AppColors.textPrimary),
                       ),
                     ),
                   ],
@@ -307,19 +317,19 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.w),
       decoration: BoxDecoration(
-        color: const Color(0xFFBD7F66).withValues(alpha: 0.08),
+        color: AppColors.sage.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: const Color(0xFFBD7F66)),
+          Icon(icon, size: 13, color: AppColors.sage),
           SizedBox(width: 4.w),
           Text(label,
               style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFFBD7F66))),
+                  color: AppColors.sageText)),
         ],
       ),
     );

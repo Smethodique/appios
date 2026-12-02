@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:medcin_app/core/theme/app_tokens.dart';
+import 'package:medcin_app/presentation/widgets/primary_button.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/data/repositories/growth_repository.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 Future<bool?> showGrowthSheet(
   BuildContext context, {
@@ -8,6 +14,8 @@ Future<bool?> showGrowthSheet(
 }) {
   return showModalBottomSheet<bool>(
     context: context,
+    // Nassreddin — root navigator: the scrim must also cover the bottom menu bar.
+    useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(
@@ -81,6 +89,8 @@ class _GrowthEditSheetState extends State<GrowthEditSheet> {
         headCircumference: _parse(_head.text),
         measuredAt: _fmt(_date!),
       );
+      // Nassreddin — saved: a firm tick before the sheet closes.
+      HapticFeedback.mediumImpact();
       if (mounted) Navigator.of(context).pop(true);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -108,27 +118,36 @@ class _GrowthEditSheetState extends State<GrowthEditSheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text('Nouvelle mesure',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF2C2B22))),
+                  style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary)),
               const SizedBox(height: 16),
               Row(
                 children: [
                   Expanded(
                     child: TextFormField(
                       controller: _weight,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
                       decoration: _dec('Poids (kg)'),
                       validator: (v) =>
-                          ((v ?? '').trim().isEmpty || _parse(v) != null) ? null : 'Valeur invalide',
+                          ((v ?? '').trim().isEmpty || _parse(v) != null)
+                              ? null
+                              : 'Valeur invalide',
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: TextFormField(
                       controller: _height,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
                       decoration: _dec('Taille (cm)'),
                       validator: (v) =>
-                          ((v ?? '').trim().isEmpty || _parse(v) != null) ? null : 'Valeur invalide',
+                          ((v ?? '').trim().isEmpty || _parse(v) != null)
+                              ? null
+                              : 'Valeur invalide',
                     ),
                   ),
                 ],
@@ -136,10 +155,13 @@ class _GrowthEditSheetState extends State<GrowthEditSheet> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _head,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 decoration: _dec('Périmètre crânien (cm)'),
-validator: (v) =>
-                          ((v ?? '').trim().isEmpty || _parse(v) != null) ? null : 'Valeur invalide',
+                validator: (v) =>
+                    ((v ?? '').trim().isEmpty || _parse(v) != null)
+                        ? null
+                        : 'Valeur invalide',
               ),
               const SizedBox(height: 12),
               InkWell(
@@ -154,24 +176,24 @@ validator: (v) =>
                 const SizedBox(height: 12),
                 Text(_error!,
                     style: const TextStyle(
-                        color: Color(0xFFEF4444), fontWeight: FontWeight.w600)),
+                        color: AppColors.danger, fontWeight: FontWeight.w600)),
               ],
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: _saving ? null : _save,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFBD7F66),
-                    foregroundColor: Colors.white,
+                  style: primaryButtonStyle(
                     padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16)),
                   ),
                   child: _saving
                       ? const SizedBox(
                           height: 20,
                           width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2.5, color: Colors.white))
                       : const Text('Enregistrer'),
                 ),
               ),
@@ -186,13 +208,14 @@ validator: (v) =>
     return InputDecoration(
       labelText: label,
       filled: true,
-      fillColor: const Color(0xFFF8F6F3).withValues(alpha: 0.8),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-      enabledBorder:
-          OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+      fillColor: AppColors.recess.withValues(alpha: 0.8),
+      border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+      enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
       focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFFBD7F66), width: 1.5)),
+          borderSide: const BorderSide(color: AppColors.sage, width: 1.5)),
     );
   }
 }

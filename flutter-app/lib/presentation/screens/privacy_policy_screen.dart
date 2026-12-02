@@ -1,4 +1,10 @@
 import 'package:flutter/material.dart';
+// Nassreddin — shared dome header.
+import 'package:medcin_app/presentation/widgets/dome_header.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 class PrivacyPolicyScreen extends StatelessWidget {
   const PrivacyPolicyScreen({super.key});
@@ -6,15 +12,11 @@ class PrivacyPolicyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F1EA),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFBD7F66),
-        foregroundColor: Colors.white,
-        elevation: 0,
-        title: const Text('Politique de confidentialité',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
-      ),
-      body: ListView(
+      backgroundColor: AppColors.canvas,
+      // Nassreddin — dome header; content below unchanged.
+      body: Column(children: [
+        const DomeHeader(title: 'Confidentialité', subtitle: 'Politique de protection de vos données', showBack: true),
+        Expanded(child: ListView(
         padding: const EdgeInsets.all(24),
         children: [
           _section('1. Qui sommes-nous ?',
@@ -66,10 +68,12 @@ class PrivacyPolicyScreen extends StatelessWidget {
           const Text(
             'Dernière mise à jour : septembre 2026',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFFA69D8F), fontSize: 12),
+            style: TextStyle(color: AppColors.textMuted, fontSize: 12),
           ),
         ],
       ),
+        ),
+      ]),
     );
   }
 
@@ -82,7 +86,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-              color: const Color(0xFFBD7F66).withValues(alpha: 0.05),
+              color: AppColors.forest.withValues(alpha: 0.05),
               blurRadius: 14,
               offset: const Offset(0, 4)),
         ],
@@ -92,11 +96,11 @@ class PrivacyPolicyScreen extends StatelessWidget {
         children: [
           Text(title,
               style: const TextStyle(
-                  color: Color(0xFFBD7F66), fontSize: 15, fontWeight: FontWeight.w700)),
+                  color: AppColors.sageText, fontSize: 15, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           Text(body,
               style: const TextStyle(
-                  color: Color(0xFF4B443A), fontSize: 13, height: 1.55)),
+                  color: AppColors.textSecondary, fontSize: 13, height: 1.55)),
         ],
       ),
     );

@@ -45,5 +45,10 @@ void main() {
 
     expect(find.text('Nom complet'), findsOneWidget);
     expect(find.text('Politique de confidentialité'), findsWidgets);
+    // Nassreddin — bundled fonts load asynchronously; let the fonts-changed
+    // relayout frame run before the tree is torn down.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pump();
+    await tester.pump();
   });
 }

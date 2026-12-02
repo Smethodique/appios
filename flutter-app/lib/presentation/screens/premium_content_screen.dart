@@ -1,6 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/theme/app_theme.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
+import 'package:medcin_app/presentation/widgets/primary_button.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/core/network/api_client.dart';
 import 'package:medcin_app/core/network/api_service.dart';
@@ -9,7 +12,15 @@ import 'package:medcin_app/domain/models/video.dart';
 import 'package:medcin_app/presentation/screens/pdf_view_screen.dart';
 import 'package:medcin_app/presentation/screens/subscription_screen.dart';
 import 'package:medcin_app/presentation/screens/video_player_screen.dart';
+// Nassreddin — shared forest poster, skeleton loader, press feedback.
+import 'package:medcin_app/presentation/widgets/video_thumb.dart';
+import 'package:medcin_app/presentation/widgets/dome_header.dart';
+import 'package:medcin_app/presentation/widgets/skeleton.dart';
+import 'package:medcin_app/presentation/widgets/pressable.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 class PremiumContentScreen extends StatefulWidget {
   const PremiumContentScreen({super.key});
@@ -59,7 +70,7 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
       ..showSnackBar(const SnackBar(
         content: Text('Un abonnement actif est requis pour ce contenu.'),
         behavior: SnackBarBehavior.floating,
-        backgroundColor: Color(0xFFDC2626),
+        backgroundColor: AppColors.danger,
       ));
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
@@ -99,7 +110,8 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
 
   void _watchVideo(Video video) {
     if (video.locked || video.videoUrl == null || video.videoUrl!.isEmpty) {
-      _requireUpgrade(video.visibility == 'family_plus' ? 'Family Plus' : 'Family');
+      _requireUpgrade(
+          video.visibility == 'family_plus' ? 'Family Plus' : 'Family');
       return;
     }
     if (!mounted) return;
@@ -119,7 +131,8 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
 
   Future<void> _openGuide(Guide guide) async {
     if (guide.locked || guide.url == null) {
-      _requireUpgrade(guide.visibility == 'family_plus' ? 'Family Plus' : 'Family');
+      _requireUpgrade(
+          guide.visibility == 'family_plus' ? 'Family Plus' : 'Family');
       return;
     }
     final url = guide.url!;
@@ -141,7 +154,8 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
       final bytes = Uint8List.fromList(response.data ?? const []);
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => PdfViewScreen(title: guide.title, loader: () async => bytes),
+          builder: (_) =>
+              PdfViewScreen(title: guide.title, loader: () async => bytes),
         ),
       );
     } on Exception {
@@ -183,43 +197,45 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
       ..showSnackBar(SnackBar(
         content: Text(msg),
         behavior: SnackBarBehavior.floating,
-        backgroundColor: error ? const Color(0xFFDC2626) : const Color(0xFFBD7F66),
+        backgroundColor: error ? AppColors.danger : AppColors.sage,
       ));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F1EA),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFBD7F66),
-        foregroundColor: Colors.white,
-        centerTitle: true,
-        title: const Text('Contenu Premium',
-            style: TextStyle(fontWeight: FontWeight.w700)),
+      backgroundColor: AppColors.canvas,
+      // Nassreddin — dome header + pill tabs, same as Contenu public (owner).
+      body: Column(
+        children: [
+          DomeHeader(
+            title: 'Contenu Premium',
+            subtitle: 'Vidéos et guides réservés aux abonnés',
+            showBack: true,
+            bottom: _tabSelector(),
+          ),
+          Expanded(
+            child: _checking
+                ? const Center(
+                    child: CircularProgressIndicator(color: AppColors.sage))
+                : RefreshIndicator(
+                    color: AppColors.sage,
+                    onRefresh: _load,
+                    child: _buildBody(),
+                  ),
+          ),
+        ],
       ),
-      body: _checking
-          ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFFBD7F66)))
-          : RefreshIndicator(
-              color: const Color(0xFFBD7F66),
-              onRefresh: _load,
-              child: _buildBody(),
-            ),
     );
   }
 
   Widget _buildBody() {
     if (_loading) {
+      // Nassreddin — card-shaped placeholders instead of a spinner.
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        children: const [
-          Padding(
-            padding: EdgeInsets.only(top: 120),
-            child: Center(
-                child: CircularProgressIndicator(color: Color(0xFFBD7F66))),
-          ),
-        ],
+        padding: const EdgeInsets.all(16),
+        children: const [SkeletonVideoGrid(count: 4, extent: 244)],
       );
     }
     if (_error != null) {
@@ -230,21 +246,18 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
           const SizedBox(height: 80),
           const Center(
               child: Icon(Icons.lock_outline_rounded,
-                  color: Color(0xFFA69D8F), size: 44)),
+                  color: AppColors.textMuted, size: 44)),
           const SizedBox(height: 12),
           Center(
               child: Text(_error!,
-                  style: const TextStyle(color: Color(0xFF8B8173)))),
+                  style: const TextStyle(color: AppColors.textSecondary))),
           const SizedBox(height: 16),
           Center(
             child: ElevatedButton.icon(
               onPressed: _load,
               icon: const Icon(Icons.refresh_rounded, size: 18),
               label: const Text('Réessayer'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFBD7F66),
-                foregroundColor: Colors.white,
-              ),
+              style: primaryButtonStyle(),
             ),
           ),
         ],
@@ -253,19 +266,18 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        _tabSelector(),
-        const SizedBox(height: 12),
         if (_tab == 0) ..._buildVideoList() else ..._buildGuideList(),
       ],
     );
   }
 
+  // Nassreddin — pill tabs inside the dome: white pill = selected.
   Widget _tabSelector() {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFBD7F66).withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(16),
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: AppRadius.pillAll,
       ),
       child: Row(
         children: [
@@ -285,22 +297,24 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? const Color(0xFFBD7F66) : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
+            color: selected ? Colors.white : Colors.transparent,
+            borderRadius: AppRadius.pillAll,
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icon,
                   size: 17,
-                  color: selected ? Colors.white : const Color(0xFFBD7F66)),
+                  color: selected
+                      ? AppColors.forest
+                      : Colors.white.withValues(alpha: 0.8)),
               const SizedBox(width: 6),
               Text(label,
-                  style: TextStyle(
-                      color:
-                          selected ? Colors.white : const Color(0xFFBD7F66),
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13)),
+                  style: AppTypography.sans(13,
+                      weight: FontWeight.w800,
+                      color: selected
+                          ? AppColors.forest
+                          : Colors.white.withValues(alpha: 0.8))),
             ],
           ),
         ),
@@ -315,22 +329,30 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
           padding: EdgeInsets.symmetric(vertical: 90),
           child: Center(
               child: Text('Aucune vidéo premium disponible',
-                  style: TextStyle(color: Color(0xFFA69D8F)))),
+                  style: TextStyle(color: AppColors.textMuted))),
         ),
       ];
     }
     return [
-      GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: _videos.length,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          mainAxisExtent: 270,
-        ),
-        itemBuilder: (context, index) => _videoCard(_videos[index]),
+      // Nassreddin — card height follows the column width: the 16:9 thumb grows
+      // with it, and a fixed extent overflowed by ~186 px on wide screens.
+      LayoutBuilder(
+        builder: (context, constraints) {
+          final column = (constraints.maxWidth - 12) / 2;
+          final extent = column * 9 / 16 + 158;
+          return GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _videos.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              mainAxisExtent: extent,
+            ),
+            itemBuilder: (context, index) => _videoCard(_videos[index]),
+          );
+        },
       ),
     ];
   }
@@ -342,7 +364,7 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
           padding: EdgeInsets.symmetric(vertical: 90),
           child: Center(
               child: Text('Aucune ressource premium disponible',
-                  style: TextStyle(color: Color(0xFFA69D8F)))),
+                  style: TextStyle(color: AppColors.textMuted))),
         ),
       ];
     }
@@ -351,151 +373,146 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
 
   Widget _videoCard(Video video) {
     final locked = video.locked;
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-              color: const Color(0xFFBD7F66).withValues(alpha: 0.05),
-              blurRadius: 20,
-              offset: const Offset(0, 6)),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AspectRatio(
-            aspectRatio: 16 / 9,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                if (video.thumbnailUrl != null)
-                  Image.network(
-                    video.thumbnailUrl!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stack) =>
-                        _thumbPlaceholder(video),
-                  )
-                else
-                  _thumbPlaceholder(video),
-                if (locked)
-                  Container(
-                    color: Colors.black.withValues(alpha: 0.45),
-                    alignment: Alignment.center,
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.55),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.lock_rounded,
-                          color: Colors.white, size: 28),
+    // Nassreddin — the whole card opens the video (or the unlock prompt), as on Home.
+    return Pressable(
+        child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _watchVideo(video),
+            child: Container(
+              clipBehavior: Clip.antiAlias,
+              // Nassreddin — card radius and shadow from the tokens.
+              decoration: BoxDecoration(
+                gradient: AppGradients.tile,
+                borderRadius: AppRadius.lgAll,
+                boxShadow: AppShadows.card,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (video.posterUrl != null)
+                          Image.network(
+                            video.posterUrl!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stack) =>
+                                _thumbPlaceholder(video),
+                          )
+                        else
+                          _thumbPlaceholder(video),
+                        if (locked)
+                          Container(
+                            color: Colors.black.withValues(alpha: 0.45),
+                            alignment: Alignment.center,
+                            child: Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.55),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.lock_rounded,
+                                  color: Colors.white, size: 28),
+                            ),
+                          )
+                        else
+                          Container(
+                            alignment: Alignment.bottomRight,
+                            padding: const EdgeInsets.all(10),
+                            child: const Icon(Icons.play_circle_fill_rounded,
+                                color: Colors.white, size: 32),
+                          ),
+                      ],
                     ),
-                  )
-                else
-                  Container(
-                    alignment: Alignment.bottomRight,
-                    padding: const EdgeInsets.all(10),
-                    child: const Icon(Icons.play_circle_fill_rounded,
-                        color: Colors.white, size: 32),
                   ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(video.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        color: Color(0xFF2C2B22),
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14.5)),
-                const SizedBox(height: 8),
-                if (video.category != null || video.ageRange != null) ...[
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                      if (video.category != null) _chip(video.category!),
-                      if (video.ageRange != null) _chip(video.ageRange!),
-                      _chip(video.visibility == 'family_plus'
-                          ? 'Family Plus'
-                          : 'Family'),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                SizedBox(
-                  width: double.infinity,
-                  child: locked
-                      ? OutlinedButton.icon(
-                          onPressed: () => _watchVideo(video),
-                          icon: const Icon(Icons.lock_rounded, size: 16),
-                          label: const Text('Débloquer'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFFBD7F66),
-                            side: const BorderSide(color: Color(0xFFBD7F66)),
-                            padding:
-                                const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14)),
+                  Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(video.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14.5)),
+                        const SizedBox(height: 8),
+                        if (video.category != null ||
+                            video.ageRange != null) ...[
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: [
+                              if (video.category != null)
+                                _chip(video.category!),
+                              if (video.ageRange != null)
+                                _chip(video.ageRange!),
+                              _chip(video.visibility == 'family_plus'
+                                  ? 'Family Plus'
+                                  : 'Family'),
+                            ],
                           ),
-                        )
-                      : FilledButton.icon(
-                          onPressed: () => _watchVideo(video),
-                          icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                          label: const Text('Regarder'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFFBD7F66),
-                            foregroundColor: Colors.white,
-                            padding:
-                                const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14)),
-                          ),
+                          const SizedBox(height: 10),
+                        ],
+                        SizedBox(
+                          width: double.infinity,
+                          child: locked
+                              ? OutlinedButton.icon(
+                                  onPressed: () => _watchVideo(video),
+                                  icon:
+                                      const Icon(Icons.lock_rounded, size: 16),
+                                  label: const Text('Débloquer'),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppColors.sageText,
+                                    side:
+                                        const BorderSide(color: AppColors.sage),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 12),
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(14)),
+                                  ),
+                                )
+                              : FilledButton.icon(
+                                  onPressed: () => _watchVideo(video),
+                                  icon: const Icon(Icons.play_arrow_rounded,
+                                      size: 18),
+                                  label: const Text('Regarder'),
+                                  style: primaryButtonStyle(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 12),
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(14)),
+                                  ),
+                                ),
                         ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            )));
   }
 
-  Widget _thumbPlaceholder(Video video) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Color(0xFF9C5B3E),
-      ),
-      child: const Icon(Icons.play_circle_outline_rounded,
-          color: Colors.white, size: 44),
-    );
-  }
+  // Nassreddin — shared forest poster (widgets/video_thumb.dart).
+  Widget _thumbPlaceholder(Video video) => VideoThumbFallback(video: video);
 
   Widget _guideCard(Guide guide) {
     final locked = guide.locked;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
+      // Nassreddin — card radius and shadow from the tokens.
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-              color: const Color(0xFFBD7F66).withValues(alpha: 0.05),
-              blurRadius: 20,
-              offset: const Offset(0, 6)),
-        ],
+        gradient: AppGradients.tile,
+        borderRadius: AppRadius.lgAll,
+        boxShadow: AppShadows.card,
       ),
       child: ListTile(
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         onTap: () => _openGuide(guide),
         leading: SizedBox(
           width: 56,
@@ -520,8 +537,8 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: const Center(
-                    child: Icon(Icons.lock_rounded,
-                        color: Colors.white, size: 20),
+                    child:
+                        Icon(Icons.lock_rounded, color: Colors.white, size: 20),
                   ),
                 ),
             ],
@@ -531,7 +548,7 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-                color: Color(0xFF2C2B22),
+                color: AppColors.textPrimary,
                 fontWeight: FontWeight.w700,
                 fontSize: 14.5)),
         subtitle: Padding(
@@ -542,12 +559,12 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
               if (guide.ageRange != null) guide.ageRange!,
               guide.sizeDisplay,
             ].join(' · '),
-            style: const TextStyle(color: Color(0xFFA69D8F), fontSize: 11.5),
+            style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5),
           ),
         ),
         trailing: Icon(
           locked ? Icons.lock_rounded : Icons.chevron_right_rounded,
-          color: locked ? const Color(0xFFA69D8F) : const Color(0xFFBD7F66),
+          color: locked ? AppColors.textMuted : AppColors.sage,
         ),
       ),
     );
@@ -556,7 +573,7 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
   Widget _guideIcon() {
     return Container(
       decoration: const BoxDecoration(
-        color: Color(0xFF9C5B3E),
+        color: AppColors.forest,
       ),
       child: const Icon(Icons.picture_as_pdf_rounded,
           color: Colors.white, size: 26),
@@ -566,13 +583,13 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
   Widget _chip(String label) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: const Color(0xFFBD7F66).withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(999),
+      decoration: const BoxDecoration(
+        color: AppColors.stage,
+        borderRadius: AppRadius.pillAll,
       ),
       child: Text(label,
-          style: const TextStyle(
-              color: Color(0xFFBD7F66), fontSize: 10.5, fontWeight: FontWeight.w600)),
+          style: AppTypography.sans(10.5,
+              weight: FontWeight.w800, color: AppColors.sageText)),
     );
   }
 }

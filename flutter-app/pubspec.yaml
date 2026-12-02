@@ -50,7 +50,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/images/logo.png
-    - assets/images/logo_dark.png
-    - assets/images/logo_brown.png
-    - assets/images/logo_white.png
+    # Nassreddin — whole folder, so assets/images/doctor.jpg can be dropped in.
+    - assets/images/
+    # Nassreddin — bundled Fredoka/Nunito statics; google_fonts reads this folder
+    # first and never fetches (no font swap on a slow connection).
+    - assets/google_fonts/

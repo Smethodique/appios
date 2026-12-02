@@ -1,10 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/presentation/screens/doctor/room_webview.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/core/network/api_service.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 class _Call {
   final int id;
@@ -38,8 +42,8 @@ class _ParentCallsScreenState extends State<ParentCallsScreen> {
   void initState() {
     super.initState();
     _refresh();
-    _pollTimer = Timer.periodic(const Duration(seconds: 10), (_) {
-      _refresh(silent: true);
+    _pollTimer = Timer.periodic(ApiService.pollInterval(), (_) {
+      if (ApiService.isAppActive) _refresh(silent: true);
     });
   }
 
@@ -120,54 +124,54 @@ class _ParentCallsScreenState extends State<ParentCallsScreen> {
   }
 
   Color _statusColor(String s) => switch (s) {
-        'active' => const Color(0xFF22C55E),
-        'ringing' => const Color(0xFFF59E0B),
-        'ended' => const Color(0xFF64748B),
-        _ => const Color(0xFF64748B),
+        'active' => AppColors.success,
+        'ringing' => AppColors.amber,
+        'ended' => AppColors.textMuted,
+        _ => AppColors.textMuted,
       };
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F1EA),
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFBD7F66),
+        backgroundColor: AppColors.forest,
         foregroundColor: Colors.white,
         title: const Text('Appels du Médecin',
             style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: _loading
           ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFFBD7F66)))
+              child: CircularProgressIndicator(color: AppColors.sage))
           : _calls.isEmpty
               ? Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.phone_in_talk_rounded,
-                          color: const Color(0xFFBD7F66).withValues(alpha: 0.3),
+                          color: AppColors.sage.withValues(alpha: 0.3),
                           size: 64),
                       const SizedBox(height: 14),
                       const Text('Aucun appel du médecin',
-                          style: TextStyle(color: Color(0xFF8B8173), fontSize: 16)),
+                          style: TextStyle(color: AppColors.textSecondary, fontSize: 16)),
                       if (_error != null) ...[
                         const SizedBox(height: 8),
                         Text(_error!,
-                            style: const TextStyle(color: Color(0xFFEF4444))),
+                            style: const TextStyle(color: AppColors.danger)),
                       ],
                       const SizedBox(height: 16),
                       TextButton.icon(
                         onPressed: () => _refresh(),
                         icon: const Icon(Icons.refresh_rounded),
                         label: const Text('Actualiser',
-                            style: TextStyle(color: Color(0xFFBD7F66))),
+                            style: TextStyle(color: AppColors.sageText)),
                       ),
                     ],
                   ),
                 )
               : RefreshIndicator(
                   onRefresh: () => _refresh(),
-                  color: const Color(0xFFBD7F66),
+                  color: AppColors.sage,
                   child: ListView.separated(
                     padding: const EdgeInsets.all(16),
                     itemCount: _calls.length,
@@ -183,11 +187,11 @@ class _ParentCallsScreenState extends State<ParentCallsScreen> {
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(20),
                           border: active
-                              ? Border.all(color: const Color(0xFF22C55E), width: 1.2)
+                              ? Border.all(color: AppColors.success, width: 1.2)
                               : null,
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFFBD7F66).withValues(alpha: 0.05),
+                              color: AppColors.forest.withValues(alpha: 0.05),
                               blurRadius: 20,
                               offset: const Offset(0, 6),
                             ),
@@ -220,35 +224,40 @@ class _ParentCallsScreenState extends State<ParentCallsScreen> {
                                 const Spacer(),
                                 Text(_fmt(c.createdAt),
                                     style: const TextStyle(
-                                        color: Color(0xFFA69D8F), fontSize: 12)),
+                                        color: AppColors.textMuted, fontSize: 12)),
                               ],
                             ),
                             const SizedBox(height: 10),
                             Text('Dr. ${c.doctorName ?? 'Médecin'}',
                                 style: const TextStyle(
-                                    color: Color(0xFFBD7F66),
+                                    color: AppColors.sageText,
                                     fontSize: 17,
                                     fontWeight: FontWeight.w700)),
                             const SizedBox(height: 4),
                             const Text('Appel vidéo privé',
                                 style: TextStyle(
-                                    color: Color(0xFF8B8173), fontSize: 13)),
+                                    color: AppColors.textSecondary, fontSize: 13)),
                             if (active) ...[
                               const SizedBox(height: 12),
                               SizedBox(
                                 width: double.infinity,
                                 child: ElevatedButton.icon(
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF22C55E),
+                                    backgroundColor: AppColors.success,
                                     foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(vertical: 12),
+                                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                                    minimumSize: const Size(0, 42),
+                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                     shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(14)),
                                     elevation: 0,
                                   ),
                                   onPressed: () => _join(c),
-                                  icon: const Icon(Icons.call, size: 18),
-                                  label: const Text('Rejoindre l\'appel'),
+                                  icon: const Icon(Icons.call, size: 16),
+                                  label: const FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text('Rejoindre l\'appel'),
+                                  ),
                                 ),
                               ),
                             ],

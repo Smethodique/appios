@@ -130,7 +130,9 @@ class _NavSlot extends StatelessWidget {
           AnimatedContainer(
             duration: const Duration(milliseconds: 520),
             curve: Curves.easeOutBack,
-            transform: Matrix4.translationValues(0, active ? -38 : 0, 0)..scale(active ? 1.15 : 1.0),
+            // Nassreddin — scaleByDouble replaces the deprecated Matrix4.scale (vector_math 2.4).
+            transform: Matrix4.translationValues(0, active ? -38 : 0, 0)
+              ..scaleByDouble(active ? 1.15 : 1.0, active ? 1.15 : 1.0, 1.0, 1.0),
             transformAlignment: Alignment.center,
             child: Icon(item.icon, color: color, size: 22),
           ),

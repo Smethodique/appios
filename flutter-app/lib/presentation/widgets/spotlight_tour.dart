@@ -89,9 +89,30 @@ class _SpotlightTourState extends State<SpotlightTour> with SingleTickerProvider
     setState(() => _index++);
   }
 
+  // Nassreddin — a target below the fold (Contenu public behind the menu bar)
+  // was ringed at its off-screen position. Scroll it into view once per step,
+  // then measure again. Non-scrollable targets (menu bar, header) are a no-op.
+  int? _scrolledFor;
+  void _ensureVisible(TourStep step) {
+    if (_scrolledFor == _index) return;
+    _scrolledFor = _index;
+    final ctx = step.target.currentContext;
+    if (ctx == null) return;
+    final rect = _rectFor(step);
+    final h = MediaQuery.sizeOf(context).height;
+    final visible = rect != null && rect.top >= 0 && rect.bottom <= h - 120;
+    if (visible) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Scrollable.ensureVisible(ctx,
+          alignment: 0.3, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic);
+      if (mounted) setState(() {});
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final step = widget.steps[_index];
+    _ensureVisible(step);
     final rect = _rectFor(step);
     if (rect == null) {
       // Skip steps whose control is off-screen or not built yet.
@@ -192,10 +213,19 @@ class _SpotlightPainter extends CustomPainter {
         ..color = AppColors.amber.withValues(alpha: (1 - pulse) * 0.9),
     );
     // Tap marker at the centre: shrinks to 72% mid-cycle and back, like a press.
+    // Nassreddin — drawn as a hollow ring on a soft halo: the former solid white
+    // disc sat on top of the tile text and the nav icons (seen on web, 2026-11-28).
     final tapScale = 1 - 0.28 * (1 - (pulse * 2 - 1).abs());
     final c = target.center;
-    canvas.drawCircle(c, 11 * tapScale, Paint()..color = AppColors.amber.withValues(alpha: 0.45));
-    canvas.drawCircle(c, 8 * tapScale, Paint()..color = Colors.white.withValues(alpha: 0.95));
+    canvas.drawCircle(c, 13 * tapScale, Paint()..color = AppColors.amber.withValues(alpha: 0.28));
+    canvas.drawCircle(
+      c,
+      8 * tapScale,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = Colors.white.withValues(alpha: 0.95),
+    );
   }
 
   @override

@@ -30,6 +30,9 @@ class ApiClient {
         receiveTimeout: ApiConfig.timeout,
         sendTimeout: ApiConfig.timeout,
         headers: ApiConfig.baseHeaders,
+        // 304 is a successful conditional GET response, not an error.
+        validateStatus: (status) =>
+            status != null && ((status >= 200 && status < 300) || status == 304),
       ),
     );
 

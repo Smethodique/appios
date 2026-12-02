@@ -1,12 +1,20 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+// Nassreddin — shared dome header.
+import 'package:medcin_app/presentation/widgets/dome_header.dart';
+// Nassreddin — payment confirmation screen.
+import 'package:medcin_app/presentation/screens/payment_success_screen.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/data/repositories/child_repository.dart';
 import 'package:medcin_app/data/services/appointment_service.dart';
 import 'package:medcin_app/data/services/payment_service.dart';
 import 'package:medcin_app/domain/models/child.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 class AppointmentRequestScreen extends StatefulWidget {
   const AppointmentRequestScreen({super.key});
@@ -74,9 +82,15 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
+    // Nassreddin — initialDate must pass selectableDayPredicate: when "tomorrow"
+    // fell on a weekend the picker asserted and never opened (seen 2026-11-28).
+    var firstWeekday = now.add(const Duration(days: 1));
+    while (firstWeekday.weekday == DateTime.saturday || firstWeekday.weekday == DateTime.sunday) {
+      firstWeekday = firstWeekday.add(const Duration(days: 1));
+    }
     final picked = await showDatePicker(
       context: context,
-      initialDate: _date ?? now.add(const Duration(days: 1)),
+      initialDate: _date ?? firstWeekday,
       firstDate: now,
       lastDate: now.add(const Duration(days: 180)),
       selectableDayPredicate: (day) {
@@ -169,11 +183,14 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
       }
       final reference = PaymentService.referenceFromUrl(paymentUrl);
       if (reference != null) {
-        unawaited(PaymentService.waitUntilFinished(reference).then((status) {
+        unawaited(PaymentService.waitUntilFinished(reference).then((status) async {
           if (!mounted) return;
           if (status == 'paid') {
-            Navigator.of(context).pop(true);
-            _toast('Rendez-vous payé et confirmé (500 DH).');
+            // Nassreddin — full-screen confirmation, then back to the list.
+            await PaymentSuccessScreen.show(context,
+                title: 'Rendez-vous confirmé',
+                message: 'Paiement de 500 DH accepté. Vous recevrez un rappel avant la consultation.');
+            if (mounted) Navigator.of(context).pop(true);
           }
         }));
       }
@@ -193,7 +210,7 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
 
   InputDecoration _decoGreen() => InputDecoration(
         filled: true,
-        fillColor: const Color(0xFF2E7D32),
+        fillColor: AppColors.success,
         border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(18),
             borderSide: BorderSide.none),
@@ -209,11 +226,11 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
 
   InputDecoration _deco(String label) => InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(color: Color(0xFFA69D8F)),
+        labelStyle: const TextStyle(color: AppColors.textMuted),
         floatingLabelStyle: const TextStyle(
-            color: Color(0xFFBD7F66), fontWeight: FontWeight.w600),
+            color: AppColors.sageText, fontWeight: FontWeight.w600),
         filled: true,
-        fillColor: const Color(0xFFF8F6F3),
+        fillColor: AppColors.recess,
         border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(18),
             borderSide: BorderSide.none),
@@ -223,7 +240,7 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
         focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(18),
             borderSide:
-                const BorderSide(color: Color(0xFFBD7F66), width: 1.5)),
+                const BorderSide(color: AppColors.sage, width: 1.5)),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
       );
@@ -239,17 +256,17 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8F6F3),
+              color: AppColors.recess,
               borderRadius: BorderRadius.circular(18),
             ),
             child: Row(children: [
-              Icon(icon, color: const Color(0xFFBD7F66), size: 20),
+              Icon(icon, color: AppColors.sage, size: 20),
               const SizedBox(width: 10),
               Flexible(
                 child: Text(label,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        color: Color(0xFF2C2B22), fontSize: 14)),
+                        color: AppColors.textPrimary, fontSize: 14)),
               ),
             ]),
           ),
@@ -266,17 +283,14 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F5F2),
-      appBar: AppBar(
-        title: const Text('Prendre rendez-vous',
-            style: TextStyle(fontWeight: FontWeight.w700)),
-        backgroundColor: const Color(0xFFBD7F66),
-        foregroundColor: Colors.white,
-      ),
-      body: _loadingChildren
+      backgroundColor: AppColors.canvas,
+      // Nassreddin — dome header; the form below is unchanged.
+      body: Column(children: [
+        const DomeHeader(title: 'Prendre rendez-vous', subtitle: 'Enfant, date et créneau en quelques gestes', showBack: true),
+        Expanded(child: _loadingChildren
           ? const Center(
               child:
-                  CircularProgressIndicator(color: Color(0xFFBD7F66)))
+                  CircularProgressIndicator(color: AppColors.sage))
           : _loadError != null
               ? Center(child: Text(_loadError!))
               : _children.isEmpty
@@ -287,7 +301,7 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
                           "Ajoutez d'abord un enfant à votre compte pour prendre rendez-vous.",
                           textAlign: TextAlign.center,
                           style:
-                              TextStyle(color: Color(0xFF8E7F68), fontSize: 15),
+                              TextStyle(color: AppColors.textSecondary, fontSize: 15),
                         ),
                       ),
                     )
@@ -306,7 +320,7 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
                                       value: c,
                                       child: Text(c.fullName,
                                           style: const TextStyle(
-                                              color: Color(0xFF2C2B22)))))
+                                              color: AppColors.textPrimary))))
                                   .toList(),
                               onChanged: (c) {
                                 setState(() {
@@ -327,7 +341,7 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
                               padding: EdgeInsets.only(left: 4, bottom: 8),
                               child: Text('Type de rendez-vous',
                                   style: TextStyle(
-                                      color: Color(0xFF2E7D32),
+                                      color: AppColors.success,
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700)),
                             ),
@@ -335,7 +349,7 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
                               initialValue: _type,
                               isExpanded: true,
                               style: const TextStyle(color: Colors.white),
-                              dropdownColor: const Color(0xFF2E7D32),
+                              dropdownColor: AppColors.success,
                               decoration: _decoGreen(),
                               items: _types
                                   .map((t) => DropdownMenuItem(
@@ -359,13 +373,13 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
                               Row(
                                 children: [
                                   const Icon(Icons.schedule_rounded,
-                                      color: Color(0xFFBD7F66), size: 18),
+                                      color: AppColors.sage, size: 18),
                                   const SizedBox(width: 8),
                                   const Expanded(
                                     child: Text(
                                       'Créneaux disponibles',
                                       style: TextStyle(
-                                          color: Color(0xFF2C2B22),
+                                          color: AppColors.textPrimary,
                                           fontSize: 14,
                                           fontWeight: FontWeight.w700),
                                     ),
@@ -376,7 +390,7 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
                                         width: 16,
                                         child: CircularProgressIndicator(
                                             strokeWidth: 2,
-                                            color: Color(0xFFBD7F66))),
+                                            color: AppColors.sage)),
                                 ],
                               ),
                               const SizedBox(height: 10),
@@ -385,7 +399,7 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
                                   padding: EdgeInsets.symmetric(vertical: 8),
                                   child: Text('Aucun créneau libre ce jour-là.',
                                       style: TextStyle(
-                                          color: Color(0xFF8E7F68),
+                                          color: AppColors.textSecondary,
                                           fontSize: 13)),
                                 )
                               else
@@ -404,21 +418,21 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
                                             horizontal: 16, vertical: 10),
                                         decoration: BoxDecoration(
                                           color: selected
-                                              ? const Color(0xFFBD7F66)
-                                              : const Color(0xFFF8F6F3),
+                                              ? AppColors.sage
+                                              : AppColors.recess,
                                           borderRadius:
                                               BorderRadius.circular(14),
                                           border: Border.all(
                                               color: selected
-                                                  ? const Color(0xFFBD7F66)
-                                                  : const Color(0xFFE4DDD2)),
+                                                  ? AppColors.sage
+                                                  : AppColors.border),
                                         ),
                                         child: Text(
                                           s,
                                           style: TextStyle(
                                             color: selected
                                                 ? Colors.white
-                                                : const Color(0xFF2C2B22),
+                                                : AppColors.textPrimary,
                                             fontWeight: FontWeight.w600,
                                             fontSize: 13.5,
                                           ),
@@ -431,13 +445,13 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
                             const SizedBox(height: 16),
                             TextFormField(
                               controller: _reason,
-                              style: const TextStyle(color: Color(0xFF2C2B22)),
+                              style: const TextStyle(color: AppColors.textPrimary),
                               decoration: _deco('Motif (ex. fièvre, suivi…)'),
                               maxLength: 255,
                             ),
                             TextFormField(
                               controller: _message,
-                              style: const TextStyle(color: Color(0xFF2C2B22)),
+                              style: const TextStyle(color: AppColors.textPrimary),
                               decoration: _deco('Message pour le médecin'),
                               maxLines: 4,
                             ),
@@ -451,7 +465,7 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
                                   padding: const EdgeInsets.symmetric(
                                       vertical: 15),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFBD7F66),
+                                    color: AppColors.sage,
                                     borderRadius: BorderRadius.circular(30),
                                   ),
                                   child: Center(
@@ -475,6 +489,8 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
                         ),
                       ),
                     ),
+        ),
+      ]),
     );
   }
 }

@@ -6,7 +6,6 @@
 // a category filter rail and a new video card. The "?" button opens the guided
 // tour (spotlight_tour.dart), which also runs once on first launch.
 
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:medcin_app/config/api_config.dart';
@@ -15,6 +14,19 @@ import 'package:medcin_app/core/storage/intro_storage.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/data/repositories/child_repository.dart';
+// Nassreddin — upcoming workshops feed the Ateliers tile badge.
+import 'package:medcin_app/data/services/workshop_service.dart';
+// Nassreddin — family strip data sources.
+import 'package:medcin_app/data/repositories/vaccination_repository.dart';
+import 'package:medcin_app/data/services/appointment_service.dart';
+import 'package:medcin_app/domain/models/appointment.dart';
+import 'package:medcin_app/domain/models/child.dart';
+import 'package:medcin_app/domain/models/growth_measurement.dart';
+import 'package:medcin_app/presentation/screens/children/child_dashboard_screen.dart';
+import 'package:medcin_app/presentation/widgets/family_strip.dart';
+import 'package:medcin_app/presentation/widgets/pressable.dart';
+import 'package:medcin_app/presentation/widgets/primary_button.dart';
+import 'package:medcin_app/presentation/widgets/skeleton.dart';
 import 'package:medcin_app/domain/models/video.dart';
 import 'package:medcin_app/presentation/providers/auth_provider.dart';
 import 'package:medcin_app/presentation/screens/main_shell.dart';
@@ -26,6 +38,7 @@ import 'package:medcin_app/presentation/screens/public_content_screen.dart';
 import 'package:medcin_app/presentation/screens/premium_content_screen.dart';
 import 'package:medcin_app/presentation/screens/video_player_screen.dart';
 import 'package:medcin_app/presentation/widgets/spotlight_tour.dart';
+import 'package:medcin_app/presentation/widgets/video_thumb.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -38,37 +51,41 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Video> _videos = [];
   List<String> _categories = [];
   String? _selectedCategory;
-  Timer? _liveCheckTimer;
   bool _loading = true;
   bool _hasLiveSession = false;
   String? _error;
   final ScrollController _scrollController = ScrollController();
-  final ScrollController _categoryScrollController = ScrollController();
-  bool _categoryAtEnd = false;
-  bool _categoryHasOverflow = false;
-  bool _categoryScrollForward = true;
 
   // Nassreddin — the header greets the parent and asks after the children by
   // first name. Loaded once, fail-silent: the header simply shows the tagline
   // if the children list is unavailable.
   List<String> _childNames = const [];
+  // Nassreddin — children kept whole for the family strip deep-links.
+  List<Child> _children = const [];
+  FamilyGlance? _glance; // null while loading
 
   // Nassreddin — targets for the guided tour.
   final GlobalKey _bellKey = GlobalKey(debugLabel: 'home-bell');
   final GlobalKey _livesKey = GlobalKey(debugLabel: 'home-lives');
   final GlobalKey _rdvKey = GlobalKey(debugLabel: 'home-rdv');
   final GlobalKey _premiumKey = GlobalKey(debugLabel: 'home-premium');
+  // Nassreddin — the Ateliers tile has its own tour step now.
+  final GlobalKey _ateliersKey = GlobalKey(debugLabel: 'home-ateliers');
+  final GlobalKey _familyKey = GlobalKey(debugLabel: 'home-family');
+  final GlobalKey _publicKey = GlobalKey(debugLabel: 'home-public');
+  // Nassreddin — workshops not ended yet, soonest first; drives the tile badge.
+  List<WorkshopItem> _upcomingWorkshops = const [];
   final GlobalKey _chipsKey = GlobalKey(debugLabel: 'home-chips');
 
   @override
   void initState() {
     super.initState();
-    _categoryScrollController.addListener(_onCategoryScroll);
     MainShell.homeRefreshTick.addListener(_loadVideos);
+    MainShell.liveNotifier.addListener(_onLiveChanged);
     _loadVideos();
     _checkLiveSessions();
     _loadChildren();
-    _liveCheckTimer = Timer.periodic(const Duration(seconds: 15), (_) => _checkLiveSessions());
+    _loadWorkshops();
     // Nassreddin — first launch: open the guide once the first frame has laid
     // out the controls it points at.
     if (!IntroStorage.seen) {
@@ -80,66 +97,17 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  void _onCategoryScroll() {
-    if (!_categoryScrollController.hasClients || !mounted) return;
-    final position = _categoryScrollController.position;
-    final atEnd = position.pixels >= position.maxScrollExtent - 8;
-    final atStart = position.pixels <= 8;
-    bool? forward;
-    if (atEnd && _categoryScrollForward) forward = false;
-    if (atStart && !_categoryScrollForward) forward = true;
-    if (forward != null || atEnd != _categoryAtEnd) {
-      setState(() {
-        _categoryAtEnd = atEnd;
-        if (forward != null) _categoryScrollForward = forward;
-      });
-    }
-  }
-
-  void _syncCategoryOverflow() {
-    if (!mounted) return;
-    final overflow = _categoryScrollController.hasClients &&
-        _categoryScrollController.position.maxScrollExtent > 8;
-    if (overflow != _categoryHasOverflow ||
-        (!overflow && (_categoryAtEnd || !_categoryScrollForward))) {
-      setState(() {
-        _categoryHasOverflow = overflow;
-        if (!overflow) {
-          _categoryAtEnd = false;
-          _categoryScrollForward = true;
-        }
-      });
-    }
-  }
-
-  void _slideCategories() {
-    if (!_categoryScrollController.hasClients) return;
-    final position = _categoryScrollController.position;
-    // Small readable chunks in both directions: never jump to the opposite
-    // end in one tap, even when the overflow is short.
-    final viewportStep =
-        (position.viewportDimension * 0.6).clamp(140.0, 260.0).toDouble();
-    final third = position.maxScrollExtent / 3;
-    final step = third < viewportStep
-        ? (third < 80.0 ? 80.0 : third)
-        : viewportStep;
-    final target = (position.pixels + (_categoryScrollForward ? step : -step))
-        .clamp(0.0, position.maxScrollExtent)
-        .toDouble();
-    _categoryScrollController.animateTo(
-      target,
-      duration: const Duration(milliseconds: 320),
-      curve: Curves.easeOutCubic,
-    );
-  }
-
   @override
   void dispose() {
     MainShell.homeRefreshTick.removeListener(_loadVideos);
-    _liveCheckTimer?.cancel();
+    MainShell.liveNotifier.removeListener(_onLiveChanged);
     _scrollController.dispose();
-    _categoryScrollController.dispose();
     super.dispose();
+  }
+
+  void _onLiveChanged() {
+    if (!mounted) return;
+    setState(() => _hasLiveSession = MainShell.liveNotifier.value);
   }
 
   Future<void> _checkLiveSessions() async {
@@ -164,8 +132,9 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final response = await ApiService.get(ApiConfig.freeVideosEndpoint);
       final list = response['videos'] as List? ?? [];
-      final videos =
-          list.map((j) => Video.fromJson(Map<String, dynamic>.from(j as Map))).toList();
+      final videos = list
+          .map((j) => Video.fromJson(Map<String, dynamic>.from(j as Map)))
+          .toList();
       final categories = <String>{};
       // Show every category from the server, even when it has no videos yet.
       try {
@@ -179,7 +148,8 @@ class _HomeScreenState extends State<HomeScreen> {
         debugPrint('Failed to load video categories: $e');
       }
       for (final v in videos) {
-        if (v.category != null && v.category!.isNotEmpty) categories.add(v.category!);
+        if (v.category != null && v.category!.isNotEmpty)
+          categories.add(v.category!);
       }
       if (!mounted) return;
       setState(() {
@@ -191,7 +161,6 @@ class _HomeScreenState extends State<HomeScreen> {
         }
         _loading = false;
       });
-      WidgetsBinding.instance.addPostFrameCallback((_) => _syncCategoryOverflow());
     } catch (e) {
       debugPrint('Failed to load free videos: $e');
       if (mounted) {
@@ -203,25 +172,148 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _loadGlance() async {
+    final kids = _children.take(4).toList();
+    Appointment? nextRdv;
+    var vaccinesDue = 0;
+    Child? vaccinesChild;
+    GrowthMeasurement? lastMeasure;
+    Child? measureChild;
+    DateTime? lastAt;
+    final now = DateTime.now();
+
+    Future<void> rdv() async {
+      try {
+        final list = await AppointmentService.instance.fetchAppointments();
+        final coming = list
+            .where((a) =>
+                a.scheduledAt != null &&
+                a.scheduledAt!.isAfter(now) &&
+                (a.status == 'pending' || a.status == 'confirmed'))
+            .toList()
+          ..sort((a, b) => a.scheduledAt!.compareTo(b.scheduledAt!));
+        if (coming.isNotEmpty) nextRdv = coming.first;
+      } catch (_) {}
+    }
+
+    Future<void> perChild(Child c) async {
+      try {
+        final v = await VaccinationRepository.childData(c.id);
+        final due = v.schedule.where((s) => s.isDue || s.isOverdue).length;
+        // Only a child with a schedule counts as "à jour"; none → "Carnet à compléter".
+        if (v.schedule.isNotEmpty) vaccinesChild ??= c;
+        if (due > 0) {
+          if (vaccinesDue == 0) vaccinesChild = c;
+          vaccinesDue += due;
+        }
+      } catch (_) {}
+      try {
+        final g = await ChildRepository.growthData(c.id);
+        for (final m in g) {
+          final at = DateTime.tryParse(m.measuredAt);
+          if (at != null && (lastAt == null || at.isAfter(lastAt!))) {
+            lastAt = at;
+            lastMeasure = m;
+            measureChild = c;
+          }
+        }
+      } catch (_) {}
+    }
+
+    await Future.wait([rdv(), ...kids.map(perChild)]);
+    if (!mounted) return;
+    setState(() {
+      _glance = FamilyGlance(
+        nextAppointment: nextRdv,
+        vaccinesDue: vaccinesDue,
+        vaccinesChild: vaccinesChild,
+        lastMeasure: lastMeasure,
+        measureChild: measureChild,
+      );
+    });
+  }
+
+  void _openCarnet(Child? child, int tab) {
+    if (child == null) {
+      context.go('/children');
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => ChildDashboardScreen(child: child, initialTab: tab)));
+  }
+
+  // Nassreddin — same pattern as _loadChildren: silent on failure, the tile
+  // then shows its default subtitle.
+  Future<void> _loadWorkshops() async {
+    try {
+      final items = await WorkshopService.list();
+      if (!mounted) return;
+      final now = DateTime.now();
+      final upcoming = items.where((w) {
+        if (w.status == 'ended') return false;
+        final at = w.scheduledAt;
+        return at == null ||
+            at.add(Duration(minutes: w.durationMinutes)).isAfter(now);
+      }).toList()
+        ..sort((a, b) {
+          if (a.scheduledAt == null) return 1;
+          if (b.scheduledAt == null) return -1;
+          return a.scheduledAt!.compareTo(b.scheduledAt!);
+        });
+      setState(() => _upcomingWorkshops = upcoming);
+    } catch (_) {
+      // Tile keeps its default subtitle.
+    }
+  }
+
+  static const _frMonths = [
+    '',
+    'janv.',
+    'févr.',
+    'mars',
+    'avr.',
+    'mai',
+    'juin',
+    'juil.',
+    'août',
+    'sept.',
+    'oct.',
+    'nov.',
+    'déc.'
+  ];
+
+  String _workshopWhen(DateTime d) {
+    final l = d.toLocal();
+    final hh = l.hour.toString().padLeft(2, '0');
+    final mm = l.minute.toString().padLeft(2, '0');
+    return '${l.day} ${_frMonths[l.month]} · $hh:$mm';
+  }
+
   Future<void> _loadChildren() async {
     try {
       final children = await ChildRepository.list();
       if (!mounted) return;
       setState(() {
+        _children = children;
         _childNames = children
             .map((c) => c.firstName.trim())
             .where((n) => n.isNotEmpty)
+            // Nassreddin — names arrive as typed ("jihad"); show them capitalised.
+            .map((n) => n[0].toUpperCase() + n.substring(1))
             .toList();
       });
     } catch (_) {
       // Header falls back to the tagline.
     }
+    // Nassreddin — gather the strip once the children are known; every
+    // source fails on its own and the row then shows its empty text.
+    await _loadGlance();
   }
 
   List<Video> get _filtered {
     return _videos
-        .where((v) =>
-            _selectedCategory == null || v.category == _selectedCategory)
+        .where(
+            (v) => _selectedCategory == null || v.category == _selectedCategory)
         .toList();
   }
 
@@ -261,20 +353,66 @@ class _HomeScreenState extends State<HomeScreen> {
     SpotlightTour.show(
       context,
       steps: [
-        TourStep(target: _rdvKey, title: 'Prendre rendez-vous',
-            body: 'Touchez ce bouton pour choisir un créneau libre et réserver en quelques secondes.'),
-        TourStep(target: _livesKey, title: 'Lives et appels',
-            body: 'Le point lumineux signale un live en cours. Juste à côté, vos appels vidéo avec le médecin.'),
-        TourStep(target: _premiumKey, title: 'Contenu Premium', radius: AppRadius.lg + 8,
-            body: 'Vidéos exclusives et ressources pour votre famille. Public et Ateliers suivent juste en dessous.'),
-        TourStep(target: _chipsKey, title: 'Vidéos récentes', radius: 24,
-            body: 'Filtrez par thème : les vidéos se mettent à jour instantanément.'),
-        TourStep(target: MainShell.tabEnfantKey, title: 'Le carnet de vos enfants', radius: 20,
-            body: 'Croissance, vaccins, antécédents et documents — un carnet par enfant, toujours à jour.'),
-        TourStep(target: MainShell.tabAbonnementKey, title: 'Votre formule', radius: 20,
-            body: 'Gratuit, Family ou Family Plus : débloquez les lives et le contenu quand vous en avez besoin.'),
-        TourStep(target: _bellKey, title: 'Vos notifications',
-            body: 'Rappels de rendez-vous, vaccins à prévoir et nouveaux documents arrivent ici.'),
+        TourStep(
+            target: _rdvKey,
+            title: 'Prendre rendez-vous',
+            body:
+                'Touchez ce bouton pour choisir un créneau libre et réserver en quelques secondes.'),
+        TourStep(
+            target: _livesKey,
+            title: 'Lives et appels',
+            body:
+                'Le point lumineux signale un live en cours. Juste à côté, vos appels vidéo avec le médecin.'),
+        // Nassreddin — the family strip is the first thing under the discs.
+        TourStep(
+            target: _familyKey,
+            title: 'Votre famille',
+            radius: AppRadius.lg + 8,
+            body:
+                'Prochain rendez-vous, vaccins à prévoir et dernière mesure : l\'essentiel de vos enfants en un coup d\'œil. Touchez une ligne pour y aller.'),
+        // Nassreddin — owner: the workshops matter, they get their own step.
+        TourStep(
+            target: _ateliersKey,
+            title: 'Ateliers thématiques',
+            radius: AppRadius.lg + 8,
+            body:
+                'Des sessions en direct que votre médecin ajoute au fil de l\'année. Chaque atelier se réserve séparément, à la date annoncée.'),
+        TourStep(
+            target: _premiumKey,
+            title: 'Contenu Premium',
+            radius: AppRadius.lg + 8,
+            body:
+                'Vidéos exclusives et guides réservés aux familles abonnées, préparés par votre médecin.'),
+        // Nassreddin — owner: the free library gets its own step too.
+        TourStep(
+            target: _publicKey,
+            title: 'Contenu public',
+            radius: AppRadius.lg + 8,
+            body:
+                'Vidéos et ressources gratuites pour toute la famille, sans abonnement.'),
+        TourStep(
+            target: _chipsKey,
+            title: 'Vidéos récentes',
+            radius: 24,
+            body:
+                'Filtrez par thème : les vidéos se mettent à jour instantanément.'),
+        TourStep(
+            target: MainShell.tabEnfantKey,
+            title: 'Le carnet de vos enfants',
+            radius: 20,
+            body:
+                'Croissance, vaccins, antécédents et documents — un carnet par enfant, toujours à jour.'),
+        TourStep(
+            target: MainShell.tabAbonnementKey,
+            title: 'Votre formule',
+            radius: 20,
+            body:
+                'Gratuit, Family ou Family Plus : débloquez les lives et le contenu quand vous en avez besoin.'),
+        TourStep(
+            target: _bellKey,
+            title: 'Vos notifications',
+            body:
+                'Rappels de rendez-vous, vaccins à prévoir et nouveaux documents arrivent ici.'),
       ],
       onFinished: IntroStorage.markSeen,
     );
@@ -322,55 +460,82 @@ class _HomeScreenState extends State<HomeScreen> {
                 clipBehavior: Clip.none,
                 children: [
                   _buildDome(context),
-                  Positioned(left: 26, right: 26, bottom: -34, child: _buildDiscs()),
+                  Positioned(
+                      left: 26, right: 26, bottom: -34, child: _buildDiscs()),
                 ],
               ),
               const SizedBox(height: 34 + 18),
               Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, 0, AppSpacing.gutter, AppSpacing.xl),
+                padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.gutter, 0, AppSpacing.gutter, AppSpacing.xl),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Nassreddin — the family strip reacts to the parent's own data.
+                    FamilyStrip(
+                      key: _familyKey,
+                      data: _glance,
+                      onAppointments: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                            builder: (_) => const ParentAppointmentsScreen()),
+                      ),
+                      onVaccines: () => _openCarnet(
+                          _glance?.vaccinesChild ??
+                              (_children.isEmpty ? null : _children.first),
+                          0),
+                      onGrowth: () => _openCarnet(
+                          _glance?.measureChild ??
+                              (_children.isEmpty ? null : _children.first),
+                          1),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    // Nassreddin — owner: workshops first, above the content tiles;
+                    // an event, not a library, so the tile is green with a live badge.
+                    _workshopTile(
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                            builder: (_) => const ParentWorkshopsScreen()),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
                     _tile(
                       key: _premiumKey,
                       gradient: AppGradients.amber,
                       iconColor: AppColors.forest,
                       icon: Icons.workspace_premium_rounded,
                       title: 'Contenu Premium',
-                      subtitle: 'Vidéos exclusives et ressources pour votre famille',
+                      subtitle:
+                          'Vidéos exclusives et ressources pour votre famille',
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const PremiumContentScreen()),
+                        MaterialPageRoute(
+                            builder: (_) => const PremiumContentScreen()),
                       ),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     _tile(
+                      key: _publicKey,
                       gradient: AppGradients.tan,
                       iconColor: AppColors.forest,
                       icon: Icons.auto_stories_rounded,
                       title: 'Contenu public',
-                      subtitle: 'Vidéos et ressources gratuites pour votre famille',
+                      subtitle:
+                          'Vidéos et ressources gratuites pour votre famille',
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const PublicContentScreen()),
+                        MaterialPageRoute(
+                            builder: (_) => const PublicContentScreen()),
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    _tile(
-                      gradient: AppGradients.sage,
-                      iconColor: Colors.white,
-                      icon: Icons.school_rounded,
-                      title: 'Ateliers thématiques',
-                      subtitle: 'Formations en direct avec votre médecin',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const ParentWorkshopsScreen()),
-                      ),
-                    ),
+
                     const SizedBox(height: AppSpacing.lg),
                     Row(
                       children: [
-                        Expanded(child: Text('Vidéos récentes', style: AppTypography.display(19))),
+                        Expanded(
+                            child: Text('Vidéos récentes',
+                                style: AppTypography.display(19))),
                         if (_videos.isNotEmpty && _selectedCategory != null)
                           TextButton(
-                            onPressed: () => setState(() => _selectedCategory = null),
+                            onPressed: () =>
+                                setState(() => _selectedCategory = null),
                             style: TextButton.styleFrom(
                               padding: EdgeInsets.zero,
                               minimumSize: Size.zero,
@@ -403,7 +568,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final topInset = MediaQuery.paddingOf(context).top;
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(AppSpacing.gutter, topInset + 10, AppSpacing.gutter, 46 + 30),
+      padding: EdgeInsets.fromLTRB(
+          AppSpacing.gutter, topInset + 10, AppSpacing.gutter, 46 + 30),
       decoration: const BoxDecoration(
         gradient: AppGradients.header,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(40)),
@@ -411,9 +577,8 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // Soft decorative blobs behind the header content.
-          Positioned(right: -60, top: -80, child: _blob(190, AppColors.sage.withValues(alpha: 0.28))),
-          Positioned(left: -40, bottom: -60, child: _blob(120, AppColors.amber.withValues(alpha: 0.12))),
+          // Nassreddin — plain gradient: the decorative circles were removed on the
+          // owner's request (2026-11-28), no shapes overlapping the dome.
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -421,15 +586,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   InkWell(
                     onTap: _onLogoPressed,
-                    borderRadius: BorderRadius.circular(18),
-                    child: ColorFiltered(
-                      colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                    borderRadius: BorderRadius.circular(14),
+                    // Nassreddin — the real mark, tinted white, no box behind it
+                    // (owner's request 2026-11-28). logo_dark.png is the one with alpha.
+                    child: SizedBox(
+                      width: 44,
+                      height: 44,
                       child: Image.asset(
-                        'assets/images/logo_brown.png',
-                        width: 72,
-                        height: 72,
+                        'assets/images/logo_dark.png',
+                        color: Colors.white,
+                        colorBlendMode: BlendMode.srcIn,
                         fit: BoxFit.contain,
-                        semanticLabel: 'Logo DrImane',
                       ),
                     ),
                   ),
@@ -438,9 +605,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('DrImane', style: AppTypography.display(18, color: Colors.white, height: 1.1)),
+                        Text('DrImane',
+                            style: AppTypography.display(18,
+                                color: Colors.white, height: 1.1)),
                         Text('Espace médical familial',
-                            style: AppTypography.sans(11, color: Colors.white.withValues(alpha: 0.72))),
+                            style: AppTypography.sans(11,
+                                color: Colors.white.withValues(alpha: 0.72))),
                       ],
                     ),
                   ),
@@ -454,14 +624,17 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  _roundButton(icon: Icons.help_outline_rounded, onTap: _openTour),
+                  _roundButton(
+                      icon: Icons.help_outline_rounded, onTap: _openTour),
                 ],
               ),
               const SizedBox(height: 16),
-              Text(_greeting, style: AppTypography.display(23, color: Colors.white)),
+              Text(_greeting,
+                  style: AppTypography.display(23, color: Colors.white)),
               const SizedBox(height: 4),
               Text(_question,
-                  style: AppTypography.sans(14, color: Colors.white.withValues(alpha: 0.88))),
+                  style: AppTypography.sans(14,
+                      color: Colors.white.withValues(alpha: 0.88))),
             ],
           ),
         ],
@@ -469,15 +642,11 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _blob(double size, Color color) => IgnorePointer(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-        ),
-      );
-
-  Widget _roundButton({Key? key, required IconData icon, required VoidCallback onTap, int badge = 0}) {
+  Widget _roundButton(
+      {Key? key,
+      required IconData icon,
+      required VoidCallback onTap,
+      int badge = 0}) {
     return InkWell(
       key: key,
       onTap: onTap,
@@ -516,7 +685,8 @@ class _HomeScreenState extends State<HomeScreen> {
             label: 'Lives',
             live: _hasLiveSession,
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ParentLiveSessionsScreen()),
+              MaterialPageRoute(
+                  builder: (_) => const ParentLiveSessionsScreen()),
             ),
           ),
         ),
@@ -528,7 +698,8 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Icons.calendar_month_rounded,
             label: 'Rendez-vous',
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ParentAppointmentsScreen()),
+              MaterialPageRoute(
+                  builder: (_) => const ParentAppointmentsScreen()),
             ),
           ),
         ),
@@ -559,38 +730,47 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        InkWell(
-          onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: Container(
-            key: key,
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(shape: BoxShape.circle, gradient: gradient, boxShadow: AppShadows.disc),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Icon(icon, color: iconColor, size: 28),
-                if (live)
-                  Positioned(
-                    top: 4,
-                    right: 4,
-                    child: Container(
-                      width: 13,
-                      height: 13,
-                      decoration: BoxDecoration(
-                        color: AppColors.amber,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.forest, width: 2.5),
+        // Nassreddin — press feedback (sinks to 97%).
+        Pressable(
+          child: InkWell(
+            onTap: onTap,
+            customBorder: const CircleBorder(),
+            child: Container(
+              key: key,
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: gradient,
+                  boxShadow: AppShadows.disc),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Icon(icon, color: iconColor, size: 28),
+                  if (live)
+                    Positioned(
+                      top: 4,
+                      right: 4,
+                      child: Container(
+                        width: 13,
+                        height: 13,
+                        decoration: BoxDecoration(
+                          color: AppColors.amber,
+                          shape: BoxShape.circle,
+                          border:
+                              Border.all(color: AppColors.forest, width: 2.5),
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
         const SizedBox(height: 7),
-        Text(label, style: AppTypography.sans(12, weight: FontWeight.w800, color: AppColors.textSecondary)),
+        Text(label,
+            style: AppTypography.sans(12,
+                weight: FontWeight.w800, color: AppColors.textSecondary)),
       ],
     );
   }
@@ -608,40 +788,143 @@ class _HomeScreenState extends State<HomeScreen> {
     required String subtitle,
     required VoidCallback onTap,
   }) {
-    return Material(
-      key: key,
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppRadius.lgAll,
-        child: Ink(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            gradient: AppGradients.tile,
-            borderRadius: AppRadius.lgAll,
-            boxShadow: AppShadows.card,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(gradient: gradient, borderRadius: BorderRadius.circular(15)),
-                child: Icon(icon, color: iconColor, size: 22),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: AppTypography.display(15)),
-                    const SizedBox(height: 2),
-                    Text(subtitle, style: AppTypography.sans(11.5, color: AppColors.textMuted, height: 1.35)),
-                  ],
+    // Nassreddin — press feedback around the tile.
+    return Pressable(
+      child: Material(
+        key: key,
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: AppRadius.lgAll,
+          child: Ink(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              gradient: AppGradients.tile,
+              borderRadius: AppRadius.lgAll,
+              boxShadow: AppShadows.card,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                      gradient: gradient,
+                      borderRadius: BorderRadius.circular(15)),
+                  child: Icon(icon, color: iconColor, size: 22),
                 ),
-              ),
-              const Icon(Icons.chevron_right_rounded, color: AppColors.border, size: 22),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: AppTypography.display(15)),
+                      const SizedBox(height: 2),
+                      Text(subtitle,
+                          style: AppTypography.sans(11.5,
+                              color: AppColors.textMuted, height: 1.35)),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded,
+                    color: AppColors.border, size: 22),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Nassreddin — Ateliers tile: green card, amber badge only when a workshop is
+  // live or upcoming (owner: no price mention). Same height/radius as _tile.
+  Widget _workshopTile({required VoidCallback onTap}) {
+    final next = _upcomingWorkshops.isEmpty ? null : _upcomingWorkshops.first;
+    final live =
+        next != null && (next.doctorStartedAt != null || next.status == 'live');
+    final String? badge = next == null
+        ? null
+        : live
+            ? 'En direct'
+            : (_upcomingWorkshops.length == 1
+                ? '1 à venir'
+                : '${_upcomingWorkshops.length} à venir');
+    final subtitle = next == null
+        ? 'Sessions en direct ajoutées par votre médecin'
+        : live
+            ? '${next.title} · en cours, rejoignez-le'
+            : (next.scheduledAt == null
+                ? next.title
+                : '${next.title} · ${_workshopWhen(next.scheduledAt!)}');
+    return Pressable(
+      child: Material(
+        key: _ateliersKey,
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: AppRadius.lgAll,
+          child: Ink(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              gradient: AppGradients.lead,
+              borderRadius: AppRadius.lgAll,
+              boxShadow: AppShadows.raised,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: const Icon(Icons.school_rounded,
+                      color: AppColors.amber, size: 22),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text('Ateliers thématiques',
+                                style: AppTypography.display(15,
+                                    color: Colors.white),
+                                overflow: TextOverflow.ellipsis),
+                          ),
+                          if (badge != null) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 2),
+                              decoration: const BoxDecoration(
+                                  color: AppColors.amber,
+                                  borderRadius: AppRadius.pillAll),
+                              child: Text(badge,
+                                  style: AppTypography.sans(10,
+                                      weight: FontWeight.w800,
+                                      color: AppColors.forest)),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(subtitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.sans(11.5,
+                              color: Colors.white.withValues(alpha: 0.78),
+                              height: 1.35)),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded,
+                    color: Colors.white.withValues(alpha: 0.6), size: 22),
+              ],
+            ),
           ),
         ),
       ),
@@ -655,72 +938,40 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _categoryRail() {
     if (_categories.isEmpty) return SizedBox(key: _chipsKey, height: 0);
     final all = <String?>[null, ..._categories];
-    // Recheck after layout: on wide screens every chip fits, so the arrow hides.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _syncCategoryOverflow());
-    final canScroll = _categoryHasOverflow;
-    return Row(
+    return SizedBox(
       key: _chipsKey,
-      children: [
-        Expanded(
-          child: SizedBox(
-            height: 36,
-            child: ListView.separated(
-              controller: _categoryScrollController,
-              scrollDirection: Axis.horizontal,
-              itemCount: all.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
-              itemBuilder: (context, i) {
-                final cat = all[i];
-                final selected = cat == _selectedCategory;
-                return InkWell(
-                  onTap: () => setState(() => _selectedCategory = cat),
-                  borderRadius: AppRadius.pillAll,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 250),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      gradient: selected ? AppGradients.sage : null,
-                      color: selected ? null : AppColors.surface,
-                      borderRadius: AppRadius.pillAll,
-                      border: Border.all(color: selected ? Colors.transparent : AppColors.border),
-                    ),
-                    child: Text(
-                      cat ?? 'Toutes',
-                      style: AppTypography.sans(12, weight: FontWeight.w800,
-                          color: selected ? Colors.white : AppColors.textSecondary),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ),
-        if (canScroll) ...[
-          const SizedBox(width: 8),
-          Material(
-            color: AppColors.amber,
-            shape: const CircleBorder(),
-            elevation: 3,
-            shadowColor: AppColors.amberDeep.withValues(alpha: 0.4),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: _slideCategories,
-              child: SizedBox(
-                width: 36,
-                height: 36,
-                child: Icon(
-                  _categoryScrollForward
-                      ? Icons.arrow_forward_rounded
-                      : Icons.arrow_back_rounded,
-                  size: 18,
-                  color: AppColors.amberText,
-                ),
+      height: 36,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: all.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, i) {
+          final cat = all[i];
+          final selected = cat == _selectedCategory;
+          return InkWell(
+            onTap: () => setState(() => _selectedCategory = cat),
+            borderRadius: AppRadius.pillAll,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                gradient: selected ? AppGradients.sage : null,
+                color: selected ? null : AppColors.surface,
+                borderRadius: AppRadius.pillAll,
+                border: Border.all(
+                    color: selected ? Colors.transparent : AppColors.border),
+              ),
+              child: Text(
+                cat ?? 'Toutes',
+                style: AppTypography.sans(12,
+                    weight: FontWeight.w800,
+                    color: selected ? Colors.white : AppColors.textSecondary),
               ),
             ),
-          ),
-        ],
-      ],
+          );
+        },
+      ),
     );
   }
 
@@ -730,10 +981,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildVideos() {
     if (_loading) {
-      return const SizedBox(
-        height: 260,
-        child: Center(child: CircularProgressIndicator(color: AppColors.sage)),
-      );
+      // Nassreddin — card-shaped placeholders instead of a spinner.
+      return const SkeletonVideoGrid(count: 4);
     }
     if (_error != null) {
       return SizedBox(
@@ -742,15 +991,18 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.videocam_off_rounded, color: AppColors.textMuted, size: 44),
+              const Icon(Icons.videocam_off_rounded,
+                  color: AppColors.textMuted, size: 44),
               const SizedBox(height: 12),
-              Text(_error!, style: AppTypography.sans(13.5, color: AppColors.textSecondary)),
+              Text(_error!,
+                  style:
+                      AppTypography.sans(13.5, color: AppColors.textSecondary)),
               const SizedBox(height: 16),
               ElevatedButton.icon(
                 onPressed: _loadVideos,
                 icon: const Icon(Icons.refresh_rounded, size: 18),
                 label: const Text('Réessayer'),
-                style: ElevatedButton.styleFrom(minimumSize: const Size(0, 44)),
+                style: primaryButtonStyle(minimumSize: const Size(0, 44)),
               ),
             ],
           ),
@@ -762,7 +1014,8 @@ class _HomeScreenState extends State<HomeScreen> {
       return SizedBox(
         height: 240,
         child: Center(
-          child: Text('Aucune vidéo trouvée', style: AppTypography.sans(13.5, color: AppColors.textMuted)),
+          child: Text('Aucune vidéo trouvée',
+              style: AppTypography.sans(13.5, color: AppColors.textMuted)),
         ),
       );
     }
@@ -790,7 +1043,8 @@ class _HomeScreenState extends State<HomeScreen> {
         borderRadius: AppRadius.lgAll,
         child: Container(
           padding: const EdgeInsets.all(7),
-          decoration: BoxDecoration(borderRadius: AppRadius.lgAll, boxShadow: AppShadows.card),
+          decoration: BoxDecoration(
+              borderRadius: AppRadius.lgAll, boxShadow: AppShadows.card),
           child: Stack(
             clipBehavior: Clip.none,
             children: [
@@ -805,20 +1059,23 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
-                          video.thumbnailUrl != null
+                          video.posterUrl != null
                               ? Image.network(
-                                  video.thumbnailUrl!,
+                                  video.posterUrl!,
                                   fit: BoxFit.cover,
                                   loadingBuilder: (context, child, progress) {
                                     if (progress == null) return child;
                                     return const ColoredBox(
                                       color: AppColors.recess,
                                       child: Center(
-                                        child: CircularProgressIndicator(color: AppColors.sage, strokeWidth: 2),
+                                        child: CircularProgressIndicator(
+                                            color: AppColors.sage,
+                                            strokeWidth: 2),
                                       ),
                                     );
                                   },
-                                  errorBuilder: (context, error, stack) => _thumbnailFallback(video),
+                                  errorBuilder: (context, error, stack) =>
+                                      _thumbnailFallback(video),
                                 )
                               : _thumbnailFallback(video),
                           if (video.ageRange != null)
@@ -826,13 +1083,16 @@ class _HomeScreenState extends State<HomeScreen> {
                               left: 8,
                               top: 8,
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
                                   color: Colors.white.withValues(alpha: 0.92),
                                   borderRadius: AppRadius.pillAll,
                                 ),
                                 child: Text(video.ageRange!,
-                                    style: AppTypography.sans(9.5, weight: FontWeight.w800, color: AppColors.forest)),
+                                    style: AppTypography.sans(9.5,
+                                        weight: FontWeight.w800,
+                                        color: AppColors.forest)),
                               ),
                             ),
                         ],
@@ -847,21 +1107,28 @@ class _HomeScreenState extends State<HomeScreen> {
                         Text(video.title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: AppTypography.sans(13, weight: FontWeight.w800, height: 1.3)),
+                            style: AppTypography.sans(13,
+                                weight: FontWeight.w800, height: 1.3)),
                         if (video.description != null) ...[
                           const SizedBox(height: 3),
                           Text(video.description!,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: AppTypography.sans(11, color: AppColors.textMuted, height: 1.4)),
+                              style: AppTypography.sans(11,
+                                  color: AppColors.textMuted, height: 1.4)),
                         ],
                         if (video.category != null) ...[
                           const SizedBox(height: 8),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                            decoration: const BoxDecoration(color: AppColors.sageTint, borderRadius: AppRadius.pillAll),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 3),
+                            decoration: const BoxDecoration(
+                                color: AppColors.sageTint,
+                                borderRadius: AppRadius.pillAll),
                             child: Text(video.category!,
-                                style: AppTypography.sans(10.5, weight: FontWeight.w800, color: AppColors.sageText)),
+                                style: AppTypography.sans(10.5,
+                                    weight: FontWeight.w800,
+                                    color: AppColors.sageText)),
                           ),
                         ],
                       ],
@@ -876,8 +1143,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Container(
                   width: 34,
                   height: 34,
-                  decoration: BoxDecoration(shape: BoxShape.circle, gradient: AppGradients.amber, boxShadow: AppShadows.disc),
-                  child: const Icon(Icons.play_arrow_rounded, color: AppColors.forest, size: 22),
+                  decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: AppGradients.amber,
+                      boxShadow: AppShadows.disc),
+                  child: const Icon(Icons.play_arrow_rounded,
+                      color: AppColors.forest, size: 22),
                 ),
               ),
             ],
@@ -887,12 +1158,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _thumbnailFallback(Video video) {
-    return Container(
-      decoration: const BoxDecoration(gradient: AppGradients.sage),
-      child: Center(
-        child: Icon(Icons.play_circle_fill_rounded, color: Colors.white.withValues(alpha: 0.7), size: 48),
-      ),
-    );
-  }
+  // Nassreddin — shared forest poster (widgets/video_thumb.dart).
+  Widget _thumbnailFallback(Video video) => VideoThumbFallback(video: video);
 }

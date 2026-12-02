@@ -31,5 +31,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.text('Se connecter'), findsOneWidget);
+    // Nassreddin — bundled fonts load asynchronously; let the fonts-changed
+    // relayout frame run before the tree is torn down.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pump();
+    await tester.pump();
   });
 }

@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
+// Nassreddin — empty state + add sheet.
+import 'package:medcin_app/presentation/screens/children/document_upload_sheet.dart';
+import 'package:medcin_app/presentation/widgets/empty_state.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/data/repositories/document_repository.dart';
 import 'package:medcin_app/data/services/document_downloader.dart';
 import 'package:medcin_app/domain/models/medcin_document.dart';
 import 'package:medcin_app/presentation/screens/pdf_view_screen.dart';
 import 'package:medcin_app/utils/formatters.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 class DocumentsScreen extends StatefulWidget {
   final int childId;
@@ -100,12 +107,27 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F1EA),
+      backgroundColor: AppColors.canvas,
+      // Nassreddin — owner: the add action must stay once entries exist (they
+      // are added many times a year); the empty state keeps its own button.
+      floatingActionButton: !_loading && (_docs.isNotEmpty)
+          ? FloatingActionButton.extended(
+              onPressed: () async {
+                final saved = await showDocumentUploadSheet(context, childId: widget.childId);
+                if (saved == true) _load();
+              },
+              backgroundColor: AppColors.amber,
+              foregroundColor: AppColors.forest,
+              shape: const RoundedRectangleBorder(borderRadius: AppRadius.pillAll),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Ajouter un document', style: TextStyle(fontWeight: FontWeight.w800)),
+            )
+          : null,
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFFBD7F66)))
+          ? const Center(child: CircularProgressIndicator(color: AppColors.sage))
           : RefreshIndicator(
               onRefresh: _load,
-              color: const Color(0xFFBD7F66),
+              color: AppColors.sage,
               child: ListView(
                 padding: const EdgeInsets.only(bottom: 90, top: 8),
                 children: [
@@ -113,18 +135,19 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                     Padding(
                       padding: const EdgeInsets.all(16),
                       child: Text(_error!,
-                          style: const TextStyle(color: Color(0xFFEF4444))),
+                          style: const TextStyle(color: AppColors.danger)),
                     ),
+                  // Nassreddin — empty state with the next step.
                   if (_docs.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(40),
-                      child: Center(
-                        child: Text(
-                          'Aucun document.\nAjoutez une ordonnance, une analyse, une ressource…',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Color(0xFFA69D8F)),
-                        ),
-                      ),
+                    EmptyState(
+                      icon: Icons.folder_rounded,
+                      title: 'Aucun document',
+                      body: 'Ordonnances, analyses, comptes rendus : gardez-les ici, à portée de main pendant les consultations.',
+                      actionLabel: 'Ajouter un document',
+                      onAction: () async {
+                        final saved = await showDocumentUploadSheet(context, childId: widget.childId);
+                        if (saved == true) _load();
+                      },
                     ),
                   ..._docs.map(_docCard),
                 ],
@@ -140,10 +163,10 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
             ? Icons.image_rounded
             : Icons.insert_drive_file_rounded;
     final color = doc.isPdf
-        ? const Color(0xFFDC2626)
+        ? AppColors.danger
         : doc.isImage
-            ? const Color(0xFF2563EB)
-            : const Color(0xFFBD7F66);
+            ? AppColors.sage
+            : AppColors.sage;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
       padding: const EdgeInsets.all(14),
@@ -152,7 +175,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-              color: const Color(0xFFBD7F66).withValues(alpha: 0.05),
+              color: AppColors.forest.withValues(alpha: 0.05),
               blurRadius: 14,
               offset: const Offset(0, 4)),
         ],
@@ -179,12 +202,12 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                   Text(doc.title,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                          color: Color(0xFF2C2B22), fontWeight: FontWeight.w700, fontSize: 14.5)),
+                          color: AppColors.textPrimary, fontWeight: FontWeight.w700, fontSize: 14.5)),
                   const SizedBox(height: 3),
                   Text(
                     '${doc.typeLabel} · ${doc.originalName ?? ''} · ${Formatters.fileSize(doc.size)}',
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Color(0xFF8B8173), fontSize: 12),
+                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
                   ),
                 ],
               ),
@@ -193,7 +216,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
               tooltip: 'Télécharger',
               onPressed: () => _download(doc),
               icon: const Icon(Icons.download_rounded,
-                  color: Color(0xFFBD7F66), size: 20),
+                  color: AppColors.sage, size: 20),
             ),
           ],
         ),

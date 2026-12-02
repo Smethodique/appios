@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
+import 'package:medcin_app/presentation/widgets/primary_button.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/core/network/api_service.dart';
 import 'package:medcin_app/presentation/screens/reset_password_screen.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -40,7 +45,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             'Si un compte existe, un code vous a été envoyé par email.',
           ),
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(12))),
         ),
       );
       await Future<void>.delayed(const Duration(milliseconds: 400));
@@ -59,11 +65,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F1EA),
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFFBD7F66)),
+        iconTheme: const IconThemeData(color: AppColors.sage),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -75,11 +81,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               children: [
                 const Text('Mot de passe oublié',
                     style: TextStyle(
-                        fontSize: 28, fontWeight: FontWeight.w700, color: Color(0xFFBD7F66))),
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.sageText)),
                 const SizedBox(height: 4),
                 const Text(
                   'Entrez votre email pour recevoir un lien de réinitialisation.',
-                  style: TextStyle(color: Color(0xFF8B8173), fontSize: 14),
+                  style:
+                      TextStyle(color: AppColors.textSecondary, fontSize: 14),
                 ),
                 const SizedBox(height: 32),
                 Container(
@@ -89,7 +98,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     borderRadius: BorderRadius.circular(28),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFFBD7F66).withValues(alpha: 0.06),
+                        color: AppColors.forest.withValues(alpha: 0.06),
                         blurRadius: 30,
                         offset: const Offset(0, 10),
                       ),
@@ -100,44 +109,49 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       TextFormField(
                         controller: _email,
                         keyboardType: TextInputType.emailAddress,
-                        style: const TextStyle(color: Color(0xFF2C2B22)),
+                        style: const TextStyle(color: AppColors.textPrimary),
                         decoration: InputDecoration(
                           hintText: 'Email',
-                          hintStyle: const TextStyle(color: Color(0xFFA69D8F)),
-                          prefixIcon:
-                              const Icon(Icons.mail_outline_rounded, color: Color(0xFFBD7F66)),
+                          hintStyle:
+                              const TextStyle(color: AppColors.textMuted),
+                          prefixIcon: const Icon(Icons.mail_outline_rounded,
+                              color: AppColors.sage),
                           filled: true,
-                          fillColor: const Color(0xFFF8F6F3),
+                          fillColor: AppColors.recess,
                           border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+                              borderRadius: BorderRadius.circular(18),
+                              borderSide: BorderSide.none),
                           enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+                              borderRadius: BorderRadius.circular(18),
+                              borderSide: BorderSide.none),
                           focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(18),
-                              borderSide: const BorderSide(color: Color(0xFFBD7F66), width: 1.5)),
+                              borderSide: const BorderSide(
+                                  color: AppColors.sage, width: 1.5)),
                         ),
-                        validator: (v) => v?.isEmpty == true ? 'Email requis' : null,
+                        validator: (v) =>
+                            v?.isEmpty == true ? 'Email requis' : null,
                       ),
                       const SizedBox(height: 24),
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
                           onPressed: _loading ? null : _submit,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFBD7F66),
-                            foregroundColor: Colors.white,
+                          style: primaryButtonStyle(
                             padding: const EdgeInsets.symmetric(vertical: 18),
                             shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(18)),
-                            elevation: 0,
                           ),
                           child: _loading
                               ? const SizedBox(
                                   height: 20,
                                   width: 20,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2, color: Colors.white))
                               : const Text('Envoyer le lien',
-                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                                  style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600)),
                         ),
                       ),
                     ],

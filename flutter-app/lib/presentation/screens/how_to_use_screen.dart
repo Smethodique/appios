@@ -1,4 +1,12 @@
 import 'package:flutter/material.dart';
+// Nassreddin — shared dome header.
+import 'package:medcin_app/presentation/widgets/dome_header.dart';
+// Nassreddin — shared forest logo mark.
+import 'package:medcin_app/presentation/widgets/app_logo.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 class HowToUseScreen extends StatelessWidget {
   const HowToUseScreen({super.key});
@@ -6,31 +14,22 @@ class HowToUseScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F2EC),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFF7F2EC),
-        foregroundColor: const Color(0xFF2C2B22),
-        elevation: 0,
-        title: const Text('Comment utiliser l’application',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
-      ),
-      body: ListView(
+      backgroundColor: AppColors.canvas,
+      // Nassreddin — dome header; content below unchanged.
+      body: Column(children: [
+        const DomeHeader(title: 'Mode d’emploi', subtitle: 'Comment utiliser l’application', showBack: true),
+        Expanded(child: ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          Center(
-            child: Image.asset(
-              'assets/images/logo.png',
-              width: 72,
-              height: 72,
-            ),
-          ),
+          // Nassreddin — forest mark instead of the brown logo.
+          const Center(child: AppLogoMark(size: 72, radius: 18)),
           const SizedBox(height: 20),
           const Padding(
             padding: EdgeInsets.only(bottom: 16),
             child: Text(
               'Bienvenue dans votre espace médical familial. '
               'Voici un aperçu simple pour profiter de toutes nos fonctionnalités.',
-              style: TextStyle(color: Color(0xFF4B443A), fontSize: 14, height: 1.55),
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 14, height: 1.55),
             ),
           ),
           _section('1. Créer votre compte',
@@ -71,10 +70,12 @@ class HowToUseScreen extends StatelessWidget {
           const Text(
             'Prendre soin de vos enfants, simplement.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFFA69D8F), fontSize: 12),
+            style: TextStyle(color: AppColors.textMuted, fontSize: 12),
           ),
         ],
       ),
+        ),
+      ]),
     );
   }
 
@@ -87,7 +88,7 @@ class HowToUseScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-              color: const Color(0xFF9C5B3E).withValues(alpha: 0.05),
+              color: AppColors.forest.withValues(alpha: 0.05),
               blurRadius: 14,
               offset: const Offset(0, 4)),
         ],
@@ -97,11 +98,11 @@ class HowToUseScreen extends StatelessWidget {
         children: [
           Text(title,
               style: const TextStyle(
-                  color: Color(0xFF9C5B3E), fontSize: 15, fontWeight: FontWeight.w700)),
+                  color: AppColors.forest, fontSize: 15, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           Text(body,
               style: const TextStyle(
-                  color: Color(0xFF4B443A), fontSize: 13, height: 1.55)),
+                  color: AppColors.textSecondary, fontSize: 13, height: 1.55)),
         ],
       ),
     );

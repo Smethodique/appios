@@ -8,6 +8,15 @@ class Video {
   final int? size;
   final String? thumbnail;
   final String? thumbnailUrl;
+
+  /// Nassreddin — the backend sends its own brown logo as a default thumbnail;
+  /// treat that as "no image" so the forest poster shows instead.
+  String? get posterUrl {
+    final u = thumbnailUrl;
+    if (u == null || u.isEmpty) return null;
+    final file = u.split('?').first.split('/').last.toLowerCase();
+    return file.contains('logo') ? null : u;
+  }
   final String? videoUrl;
   final bool locked;
 

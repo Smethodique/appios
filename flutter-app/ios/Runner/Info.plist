@@ -40,11 +40,19 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>La caméra est utilisée pour les appels vidéo et les lives avec vos patients.</string>
+	<string>La caméra est utilisée pour les appels vidéo et les lives.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Le microphone est utilisé pour l'audio lors des appels vidéo et des lives.</string>
+	<string>Le microphone est utilisé pour l’audio des appels vidéo et des lives.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Votre photothèque est utilisée pour ajouter une photo de profil ou joindre un document.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Votre photothèque est utilisée pour enregistrer une image lorsque vous le demandez.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>DrImane n'utilise pas votre position pour ses fonctions principales. Cette information est demandée uniquement par une bibliothèque tierce intégrée à l'application.</string>
+	<string>DrImane n’utilise pas votre position pour ses fonctions principales. Cette autorisation peut être demandée par la bibliothèque de communication intégrée.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>DrImane n’utilise pas votre position en arrière-plan. Cette autorisation peut être demandée par la bibliothèque de communication intégrée.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>DrImane n’utilise pas votre position en arrière-plan. Cette autorisation peut être demandée par la bibliothèque de communication intégrée.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

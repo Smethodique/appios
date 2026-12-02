@@ -18,7 +18,9 @@ class PaymentService {
   static Future<String?> check(String reference) async {
     try {
       final data = await ApiService.get(
-        'payment-status',
+        // Nassreddin — leading slash: Dio joined it as '/apipayment-status' and
+        // the paid status was never seen (console, 2026-11-28).
+        '/payment-status',
         queryParams: {'reference': reference},
       );
       if (data is! Map) return null;

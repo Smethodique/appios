@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:http/http.dart' as http;
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/presentation/screens/doctor/room_webview.dart';
@@ -9,6 +10,9 @@ import 'package:medcin_app/presentation/screens/subscription_screen.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/core/network/api_service.dart';
 import 'package:pusher_channels_flutter/pusher_channels_flutter.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 class ParentLiveSessionsScreen extends StatefulWidget {
   const ParentLiveSessionsScreen({super.key});
@@ -35,7 +39,8 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
     super.initState();
     _refresh();
     _subscribeToLives();
-    _pollsTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+    _pollsTimer = Timer.periodic(ApiService.pollInterval(), (_) {
+      if (!ApiService.isAppActive) return;
       if (!_loading) _silentRefresh();
     });
   }
@@ -62,7 +67,7 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: const Text('Un live vient de commencer !'),
-                  backgroundColor: const Color(0xFF22C55E),
+                  backgroundColor: AppColors.success,
                   duration: const Duration(seconds: 4),
                   behavior: SnackBarBehavior.floating,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -217,7 +222,7 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: const Text('Vote enregistré. Merci !'),
-          backgroundColor: const Color(0xFFBD7F66),
+          backgroundColor: AppColors.sage,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ));
@@ -253,11 +258,11 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
   }
 
   Color _statusColor(String s) => switch (s) {
-        'live' => const Color(0xFF22C55E),
-        'scheduled' => const Color(0xFFF59E0B),
-        'ended' => const Color(0xFF64748B),
-        'canceled' => const Color(0xFFEF4444),
-        _ => const Color(0xFF64748B),
+        'live' => AppColors.success,
+        'scheduled' => AppColors.amber,
+        'ended' => AppColors.textMuted,
+        'canceled' => AppColors.danger,
+        _ => AppColors.textMuted,
       };
 
   Future<void> _joinSession(Map<String, dynamic> session) async {
@@ -297,7 +302,7 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: AppColors.forest,
         title: const Text('Abonnement requis',
             style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
         content: Text(
@@ -315,7 +320,7 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
               Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SubscriptionScreen()));
             },
             child: const Text('Voir les offres',
-                style: TextStyle(color: Color(0xFFBD7F66), fontWeight: FontWeight.w700)),
+                style: TextStyle(color: AppColors.sageText, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -328,34 +333,34 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
     final otherSessions = _sessions.where((s) => s['status'] != 'live').toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F1EA),
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFBD7F66),
+        backgroundColor: AppColors.forest,
         foregroundColor: Colors.white,
         title: const Text('Lives du Docteur', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFFBD7F66)))
+          ? const Center(child: CircularProgressIndicator(color: AppColors.sage))
           : _sessions.isEmpty
               ? Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.live_tv_rounded,
-                          color: const Color(0xFFBD7F66).withValues(alpha: 0.3), size: 64),
+                          color: AppColors.sage.withValues(alpha: 0.3), size: 64),
                       const SizedBox(height: 14),
                       const Text('Aucun live disponible',
-                          style: TextStyle(color: Color(0xFF8B8173), fontSize: 16)),
+                          style: TextStyle(color: AppColors.textSecondary, fontSize: 16)),
                       if (_error != null) ...[
                         const SizedBox(height: 8),
-                        Text(_error!, style: const TextStyle(color: Color(0xFFEF4444))),
+                        Text(_error!, style: const TextStyle(color: AppColors.danger)),
                       ],
                     ],
                   ),
                 )
               : RefreshIndicator(
                   onRefresh: _refresh,
-                  color: const Color(0xFFBD7F66),
+                  color: AppColors.sage,
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                     children: [
@@ -366,13 +371,13 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
                               width: 8, height: 8,
                               decoration: const BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: Color(0xFF22C55E),
+                                color: AppColors.success,
                               ),
                             ),
                             const SizedBox(width: 8),
                             const Text('EN DIRECT',
                                 style: TextStyle(
-                                    color: Color(0xFF22C55E),
+                                    color: AppColors.success,
                                     fontSize: 13,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 0.8)),
@@ -389,7 +394,7 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
                       if (otherSessions.isNotEmpty) ...[
                         const Text('À venir',
                             style: TextStyle(
-                                color: Color(0xFF8B8173),
+                                color: AppColors.textSecondary,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 0.6)),
@@ -408,11 +413,11 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
       children: [
         Row(children: [
           const Icon(Icons.bar_chart_rounded,
-              color: Color(0xFFBD7F66), size: 18),
+              color: AppColors.sage, size: 18),
           const SizedBox(width: 6),
           const Text('Sondages du live',
               style: TextStyle(
-                  color: Color(0xFF8B8173),
+                  color: AppColors.textSecondary,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.6)),
@@ -422,7 +427,7 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
                 height: 12,
                 width: 12,
                 child: CircularProgressIndicator(
-                    strokeWidth: 2, color: Color(0xFFBD7F66))),
+                    strokeWidth: 2, color: AppColors.sage)),
           ],
         ]),
         const SizedBox(height: 10),
@@ -451,7 +456,7 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFBD7F66).withValues(alpha: 0.06),
+            color: AppColors.forest.withValues(alpha: 0.06),
             blurRadius: 20,
             offset: const Offset(0, 6),
           ),
@@ -466,7 +471,7 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
               Expanded(
                 child: Text(poll['question']?.toString() ?? '',
                     style: const TextStyle(
-                        color: Color(0xFF2C2B22),
+                        color: AppColors.textPrimary,
                         fontWeight: FontWeight.w700,
                         fontSize: 15)),
               ),
@@ -476,12 +481,12 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF64748B).withValues(alpha: 0.12),
+                    color: AppColors.textMuted.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: const Text('Fermé',
                       style: TextStyle(
-                          color: Color(0xFF64748B),
+                          color: AppColors.textMuted,
                           fontSize: 10,
                           fontWeight: FontWeight.w700)),
                 ),
@@ -504,7 +509,7 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
                         child: Text(
                           '${options[i]}${isMine ? '  ✓' : ''}',
                           style: TextStyle(
-                            color: const Color(0xFF2C2B22),
+                            color: AppColors.textPrimary,
                             fontSize: 13,
                             fontWeight:
                                 isMine ? FontWeight.w700 : FontWeight.w500,
@@ -513,7 +518,7 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
                       ),
                       Text('$count ($pct%)',
                           style: const TextStyle(
-                              color: Color(0xFFBD7F66),
+                              color: AppColors.sageText,
                               fontSize: 12,
                               fontWeight: FontWeight.w700)),
                     ]),
@@ -523,11 +528,11 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
                       child: LinearProgressIndicator(
                         value: total > 0 ? count / total : 0,
                         minHeight: 6,
-                        backgroundColor: const Color(0xFFEDE7DD),
+                        backgroundColor: AppColors.recess,
                         valueColor: AlwaysStoppedAnimation<Color>(
                           isMine
-                              ? const Color(0xFFBD7F66)
-                              : const Color(0xFF34C07B),
+                              ? AppColors.sage
+                              : AppColors.success,
                         ),
                       ),
                     ),
@@ -553,13 +558,13 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
                           horizontal: 14, vertical: 12),
                       decoration: BoxDecoration(
                         color: selected
-                            ? const Color(0xFFBD7F66)
-                            : const Color(0xFFF4F1EB),
+                            ? AppColors.sage
+                            : AppColors.canvas,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                             color: selected
-                                ? const Color(0xFFBD7F66)
-                                : const Color(0xFFE7E0D5)),
+                                ? AppColors.sage
+                                : AppColors.border),
                       ),
                       child: Row(children: [
                         Expanded(
@@ -568,7 +573,7 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
                             style: TextStyle(
                               color: selected
                                   ? Colors.white
-                                  : const Color(0xFF2C2B22),
+                                  : AppColors.textPrimary,
                               fontSize: 13.5,
                               fontWeight: FontWeight.w600,
                             ),
@@ -590,7 +595,7 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
             const Padding(
               padding: EdgeInsets.only(top: 4),
               child: Text('Touchez une option pour voter.',
-                  style: TextStyle(color: Color(0xFFA69D8F), fontSize: 12)),
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
             )
           else
             Padding(
@@ -598,7 +603,7 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
               child: Text(total == 0 ? 'Aucun vote pour le moment.'
                   : '$total vote${total > 1 ? 's' : ''}',
                   style: const TextStyle(
-                      color: Color(0xFFA69D8F), fontSize: 12)),
+                      color: AppColors.textMuted, fontSize: 12)),
             ),
         ],
       ),
@@ -624,14 +629,14 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
         boxShadow: [
           BoxShadow(
             color: isLive
-                ? const Color(0xFF22C55E).withValues(alpha: 0.15)
-                : const Color(0xFFBD7F66).withValues(alpha: 0.06),
+                ? AppColors.success.withValues(alpha: 0.15)
+                : AppColors.forest.withValues(alpha: 0.06),
             blurRadius: 20,
             offset: const Offset(0, 6),
           ),
         ],
         border: isLive
-            ? Border.all(color: const Color(0xFF22C55E), width: 1.2)
+            ? Border.all(color: AppColors.success, width: 1.2)
             : null,
       ),
       child: Column(
@@ -657,35 +662,35 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
               ),
               const Spacer(),
               Text(_fmt(session['scheduled_at'] as String?),
-                  style: const TextStyle(color: Color(0xFFA69D8F), fontSize: 12)),
+                  style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
             ],
           ),
           const SizedBox(height: 10),
           Text(session['title'] as String? ?? '',
               style: const TextStyle(
-                  color: Color(0xFFBD7F66),
+                  color: AppColors.sageText,
                   fontSize: 17,
                   fontWeight: FontWeight.w700)),
           if ((session['theme'] as String?)?.isNotEmpty == true) ...[
             const SizedBox(height: 4),
             Text(session['theme'] as String,
-                style: const TextStyle(color: Color(0xFF8B8173), fontSize: 13)),
+                style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
           ],
           if (doctorName != null) ...[
             const SizedBox(height: 4),
             Text('Dr. $doctorName',
-                style: const TextStyle(color: Color(0xFFA69D8F), fontSize: 12)),
+                style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
           ],
           if (targetLabel != null) ...[
             const SizedBox(height: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: const Color(0xFFF59E0B).withValues(alpha: 0.15),
+                color: AppColors.amber.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(targetLabel,
-                  style: const TextStyle(color: Color(0xFFF59E0B), fontSize: 11, fontWeight: FontWeight.w600)),
+                  style: const TextStyle(color: AppColors.warning, fontSize: 11, fontWeight: FontWeight.w600)),
             ),
           ],
           if (isLive || status == 'scheduled') ...[
@@ -695,8 +700,8 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: isLive
-                      ? const Color(0xFF22C55E)
-                      : const Color(0xFFBD7F66),
+                      ? AppColors.success
+                      : AppColors.sage,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(

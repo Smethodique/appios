@@ -1,10 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/presentation/screens/doctor/room_webview.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/core/network/api_service.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 class IncomingCallScreen extends StatefulWidget {
   final String doctorName;
@@ -74,7 +78,8 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
           builder: (_) => RoomWebviewScreen(
               url: url ?? widget.roomUrl,
               title: 'Appel — Dr. ${widget.doctorName}',
-              roomName: widget.roomName)));
+              roomName: widget.roomName,
+              isOwner: false)));
     } on ApiException catch (e) {
       if (!mounted) return;
       final msg = e.message;
@@ -92,7 +97,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0F1D),
+      backgroundColor: AppColors.stage,
       body: SafeArea(
         child: Center(
           child: Column(
@@ -111,13 +116,13 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
                   height: 110,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: const Color(0xFF22C55E).withValues(alpha: 0.2),
+                    color: AppColors.success.withValues(alpha: 0.2),
                     border: Border.all(
-                        color: const Color(0xFF22C55E).withValues(alpha: 0.4),
+                        color: AppColors.success.withValues(alpha: 0.4),
                         width: 3),
                   ),
                   child: const Icon(Icons.videocam_rounded,
-                      color: Color(0xFF22C55E), size: 48),
+                      color: AppColors.success, size: 48),
                 ),
               ),
               const SizedBox(height: 32),
@@ -138,14 +143,14 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
                 children: [
                   _callButton(
                     icon: Icons.call_end_rounded,
-                    color: const Color(0xFFEF4444),
+                    color: AppColors.danger,
                     label: 'Refuser',
                     onTap: _decline,
                   ),
                   const SizedBox(width: 48),
                   _callButton(
                     icon: Icons.videocam_rounded,
-                    color: const Color(0xFF22C55E),
+                    color: AppColors.success,
                     label: 'Accepter',
                     onTap: _accept,
                   ),

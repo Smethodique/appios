@@ -1,8 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+// Nassreddin — shared dome header.
+import 'package:medcin_app/presentation/widgets/dome_header.dart';
+import 'package:medcin_app/presentation/widgets/primary_button.dart';
+import 'package:medcin_app/core/theme/app_theme.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/domain/models/chat.dart';
 import 'package:medcin_app/data/services/chat_service.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 class ChatScreen extends StatefulWidget {
   final ChatUser peer;
@@ -96,77 +104,62 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) {
     final myId = _svc.myId;
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F1EA),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFBD7F66),
-        foregroundColor: Colors.white,
-        title: Row(
-          children: [
-            CircleAvatar(
-              radius: 16,
-              backgroundColor: Colors.white,
-              child: Text(
-                widget.peer.name
-                    .split(' ')
-                    .where((w) => w.isNotEmpty)
-                    .take(2)
-                    .map((w) => w[0].toUpperCase())
-                    .join(),
-                style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFFBD7F66),
-                    fontWeight: FontWeight.w700),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Text(widget.peer.name,
-                style: const TextStyle(fontWeight: FontWeight.w700)),
-          ],
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: GestureDetector(
-              onTap: () => _svc.ensureConnected(),
-              child: ValueListenableBuilder<String>(
-                valueListenable: _svc.connectionStatus,
-                builder: (_, status, __) {
-                  final connected = status == 'connected';
-                  return Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        connected ? Icons.circle : Icons.circle_outlined,
-                        size: 10,
-                        color: connected
-                            ? const Color(0xFFB9F6CA)
-                            : Colors.white70,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        connected ? 'Connecté' : 'Hors ligne',
-                        style: TextStyle(
-                            fontSize: 11,
-                            color: connected ? Colors.white : Colors.white70),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ),
-        ],
-      ),
+      backgroundColor: AppColors.canvas,
+      // Nassreddin — dome header with the peer name and the connection pill;
+      // the message list and composer below are unchanged.
       body: Column(
         children: [
+          DomeHeader(
+            title: widget.peer.name,
+            subtitle: 'Votre médecin',
+            showBack: true,
+            actions: [
+              GestureDetector(
+                onTap: () => _svc.ensureConnected(),
+                child: ValueListenableBuilder<String>(
+                  valueListenable: _svc.connectionStatus,
+                  builder: (_, status, __) {
+                    final connected = status == 'connected';
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        borderRadius: AppRadius.pillAll,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color:
+                                  connected ? AppColors.amber : Colors.white54,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(connected ? 'Connecté' : 'Hors ligne',
+                              style: AppTypography.sans(11,
+                                  weight: FontWeight.w800,
+                                  color: Colors.white)),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
           Expanded(
             child: _loading
                 ? const Center(
-                    child: CircularProgressIndicator(color: Color(0xFFBD7F66)))
+                    child: CircularProgressIndicator(color: AppColors.sage))
                 : _messages.isEmpty
                     ? const Center(
                         child: Text('Commencez la conversation.',
-                            style: TextStyle(color: Color(0xFF8E7F68))),
+                            style: TextStyle(color: AppColors.textSecondary)),
                       )
                     : ListView.builder(
                         controller: _scroll,
@@ -187,12 +180,12 @@ class _ChatScreenState extends State<ChatScreen> {
                     minLines: 1,
                     maxLines: 4,
                     onSubmitted: (_) => _send(),
-                    style: const TextStyle(color: Color(0xFF0F172A)),
+                    style: const TextStyle(color: AppColors.textPrimary),
                     decoration: InputDecoration(
                       hintText: 'Écrivez votre message…',
-                      hintStyle: const TextStyle(color: Color(0xFFD2C9BC)),
+                      hintStyle: const TextStyle(color: AppColors.border),
                       filled: true,
-                      fillColor: const Color(0xFFF5F1EA),
+                      fillColor: AppColors.canvas,
                       contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 10),
                       border: OutlineInputBorder(
@@ -206,8 +199,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 IconButton.filled(
                   onPressed: _send,
                   icon: const Icon(Icons.send_rounded),
-                  style: IconButton.styleFrom(
-                      backgroundColor: const Color(0xFFBD7F66)),
+                  style: primaryIconButtonStyle(),
                 ),
               ],
             ),
@@ -227,14 +219,14 @@ class _ChatScreenState extends State<ChatScreen> {
         constraints:
             BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.72),
         decoration: BoxDecoration(
-          color: mine ? const Color(0xFFBD7F66) : Colors.white,
+          color: mine ? AppColors.sage : Colors.white,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(16),
             topRight: const Radius.circular(16),
             bottomLeft: Radius.circular(mine ? 16 : 4),
             bottomRight: Radius.circular(mine ? 4 : 16),
           ),
-          border: mine ? null : Border.all(color: const Color(0xFFEAE4D9)),
+          border: mine ? null : Border.all(color: AppColors.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -242,7 +234,7 @@ class _ChatScreenState extends State<ChatScreen> {
             Text(
               m.content,
               style: TextStyle(
-                color: mine ? Colors.white : const Color(0xFFBD7F66),
+                color: mine ? Colors.white : AppColors.sageText,
                 fontSize: 14,
                 height: 1.35,
               ),
@@ -252,7 +244,7 @@ class _ChatScreenState extends State<ChatScreen> {
               _time(m.createdAt),
               style: TextStyle(
                 fontSize: 10,
-                color: mine ? const Color(0xCCFFFFFF) : const Color(0xFFD2C9BC),
+                color: mine ? Colors.white70 : AppColors.border,
               ),
             ),
           ],

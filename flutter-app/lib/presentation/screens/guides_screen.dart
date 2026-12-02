@@ -1,11 +1,18 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+// Nassreddin — shared dome header.
+import 'package:medcin_app/presentation/widgets/dome_header.dart';
+import 'package:medcin_app/presentation/widgets/primary_button.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/core/network/api_service.dart';
 import 'package:medcin_app/data/services/offline_file_service.dart';
 import 'package:medcin_app/domain/models/guide.dart';
 import 'package:medcin_app/presentation/screens/pdf_view_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 class GuidesScreen extends StatefulWidget {
   const GuidesScreen({super.key});
@@ -41,7 +48,8 @@ class _GuidesScreenState extends State<GuidesScreen> {
       final downloaded = <int>{};
       if (!kIsWeb) {
         for (final g in guides) {
-          if (await OfflineFileService.tracked(OfflineFileService.pdfKey, g.id) !=
+          if (await OfflineFileService.tracked(
+                  OfflineFileService.pdfKey, g.id) !=
               null) {
             downloaded.add(g.id);
           }
@@ -65,10 +73,13 @@ class _GuidesScreenState extends State<GuidesScreen> {
   }
 
   String _fileName(Guide guide) {
-    final base =
-        guide.title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9 _-]'), '').trim();
+    final base = guide.title
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9 _-]'), '')
+        .trim();
     final safe = base.isEmpty ? 'guide' : base.replaceAll(' ', '_');
-    final original = guide.originalName?.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '') ?? '';
+    final original =
+        guide.originalName?.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '') ?? '';
     return 'guide_${guide.id}_$safe${original.toLowerCase().endsWith('.pdf') ? '' : '.pdf'}';
   }
 
@@ -90,7 +101,8 @@ class _GuidesScreenState extends State<GuidesScreen> {
         },
       );
       if (path != null) {
-        await OfflineFileService.markTracked(OfflineFileService.pdfKey, guide.id, path);
+        await OfflineFileService.markTracked(
+            OfflineFileService.pdfKey, guide.id, path);
         saved = true;
       }
     } on Exception catch (e) {
@@ -115,7 +127,8 @@ class _GuidesScreenState extends State<GuidesScreen> {
       try {
         final ok = await launchUrl(Uri.parse(url),
             mode: LaunchMode.externalApplication);
-        if (!ok && mounted) _snack('Impossible d’ouvrir la ressource.', error: true);
+        if (!ok && mounted)
+          _snack('Impossible d’ouvrir la ressource.', error: true);
       } catch (e) {
         if (mounted) _snack('Impossible d’ouvrir la ressource.', error: true);
       }
@@ -146,7 +159,8 @@ class _GuidesScreenState extends State<GuidesScreen> {
 
   Future<void> _remove(Guide guide) async {
     if (kIsWeb) return;
-    final path = await OfflineFileService.tracked(OfflineFileService.pdfKey, guide.id);
+    final path =
+        await OfflineFileService.tracked(OfflineFileService.pdfKey, guide.id);
     if (path != null) {
       try {
         await OfflineFileService.deleteFile(path);
@@ -166,25 +180,28 @@ class _GuidesScreenState extends State<GuidesScreen> {
       ..showSnackBar(SnackBar(
         content: Text(msg),
         behavior: SnackBarBehavior.floating,
-        backgroundColor: error ? const Color(0xFFDC2626) : const Color(0xFFBD7F66),
+        backgroundColor: error ? AppColors.danger : AppColors.sage,
       ));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F1EA),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFBD7F66),
-        foregroundColor: Colors.white,
-        centerTitle: true,
-        title: const Text('Ressources', style: TextStyle(fontWeight: FontWeight.w700)),
-      ),
-      body: RefreshIndicator(
-        color: const Color(0xFFBD7F66),
-        onRefresh: _load,
-        child: _buildBody(),
-      ),
+      backgroundColor: AppColors.canvas,
+      // Nassreddin — dome header; list below unchanged.
+      body: Column(children: [
+        const DomeHeader(
+            title: 'Ressources',
+            subtitle: 'Guides et documents de votre médecin',
+            showBack: true),
+        Expanded(
+          child: RefreshIndicator(
+            color: AppColors.sage,
+            onRefresh: _load,
+            child: _buildBody(),
+          ),
+        ),
+      ]),
     );
   }
 
@@ -195,8 +212,8 @@ class _GuidesScreenState extends State<GuidesScreen> {
         children: const [
           Padding(
             padding: EdgeInsets.only(top: 120),
-            child: Center(
-                child: CircularProgressIndicator(color: Color(0xFFBD7F66))),
+            child:
+                Center(child: CircularProgressIndicator(color: AppColors.sage)),
           ),
         ],
       );
@@ -209,21 +226,18 @@ class _GuidesScreenState extends State<GuidesScreen> {
           const SizedBox(height: 80),
           const Center(
               child: Icon(Icons.menu_book_rounded,
-                  color: Color(0xFFA69D8F), size: 44)),
+                  color: AppColors.textMuted, size: 44)),
           const SizedBox(height: 12),
           Center(
               child: Text(_error!,
-                  style: const TextStyle(color: Color(0xFF8B8173)))),
+                  style: const TextStyle(color: AppColors.textSecondary))),
           const SizedBox(height: 16),
           Center(
             child: ElevatedButton.icon(
               onPressed: _load,
               icon: const Icon(Icons.refresh_rounded, size: 18),
               label: const Text('Réessayer'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFBD7F66),
-                foregroundColor: Colors.white,
-              ),
+              style: primaryButtonStyle(),
             ),
           ),
         ],
@@ -238,7 +252,7 @@ class _GuidesScreenState extends State<GuidesScreen> {
             padding: EdgeInsets.symmetric(vertical: 100),
             child: Center(
                 child: Text('Aucune ressource disponible',
-                    style: TextStyle(color: Color(0xFFA69D8F)))),
+                    style: TextStyle(color: AppColors.textMuted))),
           ),
         ],
       );
@@ -262,14 +276,13 @@ class _GuidesScreenState extends State<GuidesScreen> {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-              color: const Color(0xFFBD7F66).withValues(alpha: 0.05),
+              color: AppColors.forest.withValues(alpha: 0.05),
               blurRadius: 20,
               offset: const Offset(0, 6)),
         ],
       ),
       child: ListTile(
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         onTap: () => downloaded ? _open(guide) : _download(guide),
         leading: ClipRRect(
           borderRadius: BorderRadius.circular(14),
@@ -289,7 +302,7 @@ class _GuidesScreenState extends State<GuidesScreen> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-                color: Color(0xFF2C2B22),
+                color: AppColors.textPrimary,
                 fontWeight: FontWeight.w700,
                 fontSize: 14.5)),
         subtitle: Padding(
@@ -300,7 +313,7 @@ class _GuidesScreenState extends State<GuidesScreen> {
               if (guide.ageRange != null) guide.ageRange!,
               guide.sizeDisplay,
             ].join(' · '),
-            style: const TextStyle(color: Color(0xFFA69D8F), fontSize: 11.5),
+            style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5),
           ),
         ),
         trailing: downloading
@@ -311,10 +324,10 @@ class _GuidesScreenState extends State<GuidesScreen> {
                   alignment: Alignment.center,
                   children: [
                     const CircularProgressIndicator(
-                        strokeWidth: 2.5, color: Color(0xFFBD7F66)),
+                        strokeWidth: 2.5, color: AppColors.sage),
                     Text('${(progress * 100).round()}%',
                         style: const TextStyle(
-                            fontSize: 9, color: Color(0xFFBD7F66))),
+                            fontSize: 9, color: AppColors.sageText)),
                   ],
                 ),
               )
@@ -325,7 +338,7 @@ class _GuidesScreenState extends State<GuidesScreen> {
                     IconButton(
                       tooltip: 'Supprimer',
                       icon: const Icon(Icons.delete_outline_rounded,
-                          color: Color(0xFFDC2626), size: 20),
+                          color: AppColors.danger, size: 20),
                       onPressed: () => _remove(guide),
                     ),
                   IconButton(
@@ -334,7 +347,7 @@ class _GuidesScreenState extends State<GuidesScreen> {
                       downloaded
                           ? Icons.visibility_rounded
                           : Icons.download_rounded,
-                      color: const Color(0xFFBD7F66),
+                      color: AppColors.sage,
                       size: 24,
                     ),
                     onPressed: () =>
@@ -349,7 +362,7 @@ class _GuidesScreenState extends State<GuidesScreen> {
   Widget _pdfIcon() {
     return Container(
       decoration: const BoxDecoration(
-        color: Color(0xFF9C5B3E),
+        color: AppColors.forest,
       ),
       child: const Icon(Icons.picture_as_pdf_rounded,
           color: Colors.white, size: 28),

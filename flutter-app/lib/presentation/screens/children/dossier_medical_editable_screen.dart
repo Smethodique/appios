@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
+import 'package:medcin_app/presentation/widgets/primary_button.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/data/repositories/child_repository.dart';
 import 'package:medcin_app/data/repositories/document_repository.dart';
@@ -12,6 +14,9 @@ import 'package:medcin_app/presentation/screens/children/add_measure_dialog.dart
 import 'package:medcin_app/presentation/screens/children/document_upload_sheet.dart';
 import 'package:medcin_app/presentation/screens/pdf_view_screen.dart';
 import 'package:medcin_app/utils/formatters.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 /// Full dossier médical for a parent.
 ///
@@ -27,13 +32,13 @@ class DossierMedicalScreen extends StatefulWidget {
 }
 
 class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
-  static const brown = Color(0xFFBD7F66);
-  static const deepBrown = Color(0xFF9C5B3E);
-  static const ink = Color(0xFF2C2B22);
-  static const muted = Color(0xFF8B8173);
-  static const cream = Color(0xFFF5F1EA);
-  static const amber = Color(0xFFB45309);
-  static const red = Color(0xFFDC2626);
+  static const brown = AppColors.sage;
+  static const deepBrown = AppColors.forest;
+  static const ink = AppColors.textPrimary;
+  static const muted = AppColors.textSecondary;
+  static const cream = AppColors.canvas;
+  static const amber = AppColors.amber;
+  static const red = AppColors.danger;
 
   MedicalHistory? _history;
   List<GrowthMeasurement> _measures = [];
@@ -58,7 +63,10 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
         ChildRepository.dossier(widget.child.id),
         ChildRepository.growthDataDetailed(widget.child.id),
       ]);
-      final growth = results[1] as ({List<GrowthMeasurement> measurements, List<String> warnings});
+      final growth = results[1] as ({
+        List<GrowthMeasurement> measurements,
+        List<String> warnings
+      });
       if (!mounted) return;
       setState(() {
         _history = results[0] as MedicalHistory;
@@ -68,7 +76,8 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Impossible de charger le dossier médical.');
+      if (mounted)
+        setState(() => _error = 'Impossible de charger le dossier médical.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -96,7 +105,9 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Une erreur est survenue : $e'), backgroundColor: red),
+          SnackBar(
+              content: Text('Une erreur est survenue : $e'),
+              backgroundColor: red),
         );
       }
     }
@@ -107,13 +118,16 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
     final history = _history;
     final allWarnings = <String>[
       ...widget.child.dossierWarnings,
-      ..._warnings.where((w) => w.startsWith('Poids')).map((w) => w.contains('au-dessus') ? 'Poids élevé' : 'Poids bas'),
+      ..._warnings
+          .where((w) => w.startsWith('Poids'))
+          .map((w) => w.contains('au-dessus') ? 'Poids élevé' : 'Poids bas'),
     ];
 
     return Scaffold(
       backgroundColor: cream,
       appBar: AppBar(
-        backgroundColor: brown,
+        // Nassreddin — forest like the carnet it opens from (was sage).
+        backgroundColor: AppColors.forest,
         foregroundColor: Colors.white,
         title: Text('Dossier médical · ${widget.child.firstName}',
             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
@@ -133,14 +147,14 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                 children: [
-                  if (_error != null)
-                    _errorCard(_error!),
-                  if (allWarnings.isNotEmpty)
-                    _warningBanner(allWarnings),
+                  if (_error != null) _errorCard(_error!),
+                  if (allWarnings.isNotEmpty) _warningBanner(allWarnings),
                   if (history == null)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 60),
-                      child: Center(child: Text('Dossier indisponible.', style: TextStyle(color: muted))),
+                      child: Center(
+                          child: Text('Dossier indisponible.',
+                              style: TextStyle(color: muted))),
                     )
                   else ...[
                     _section(
@@ -155,9 +169,11 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                               iconColor: red,
                               title: a.name ?? 'Allergie',
                               subtitle: [
-                                if (a.severity != null && a.severity!.isNotEmpty)
+                                if (a.severity != null &&
+                                    a.severity!.isNotEmpty)
                                   'Sévérité : ${a.severity}',
-                                if (a.notes != null && a.notes!.isNotEmpty) a.notes!,
+                                if (a.notes != null && a.notes!.isNotEmpty)
+                                  a.notes!,
                               ],
                               author: a.authorLabel,
                               canEdit: a.canEdit,
@@ -185,12 +201,14 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                               author: n.authorLabel,
                               canEdit: n.canEdit,
                               onEdit: () => _showNoteSheet(entry: n),
-                              onDelete: () =>
-                                  _run(() => ChildRepository.deleteNote(n.id), 'Observation supprimée.'),
+                              onDelete: () => _run(
+                                  () => ChildRepository.deleteNote(n.id),
+                                  'Observation supprimée.'),
                             ),
                           )
                           .toList(),
-                      empty: 'Aucune observation. Notez ici ce que vous observez à la maison.',
+                      empty:
+                          'Aucune observation. Notez ici ce que vous observez à la maison.',
                     ),
                     _section(
                       icon: Icons.history_rounded,
@@ -207,8 +225,9 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                               author: n.authorLabel,
                               canEdit: n.canEdit,
                               onEdit: () => _showNoteSheet(entry: n),
-                              onDelete: () =>
-                                  _run(() => ChildRepository.deleteNote(n.id), 'Antécédent supprimé.'),
+                              onDelete: () => _run(
+                                  () => ChildRepository.deleteNote(n.id),
+                                  'Antécédent supprimé.'),
                             ),
                           )
                           .toList(),
@@ -219,7 +238,8 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                       title: 'Mesures',
                       addLabel: 'Ajouter une mesure',
                       onAdd: () async {
-                        final result = await showAddMeasureDialog(context, childId: widget.child.id);
+                        final result = await showAddMeasureDialog(context,
+                            childId: widget.child.id);
                         if (result != null) await _load();
                       },
                       tiles: _measures.reversed
@@ -231,13 +251,15 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                               subtitle: [
                                 if (m.weight != null) '${m.weight} kg',
                                 if (m.height != null) '${m.height} cm',
-                                if (m.headCircumference != null) 'PC ${m.headCircumference} cm',
+                                if (m.headCircumference != null)
+                                  'PC ${m.headCircumference} cm',
                               ],
                               author: m.authorLabel,
                               canEdit: m.canEdit,
                               onEdit: () => _showMeasureSheet(m),
-                              onDelete: () =>
-                                  _run(() => ChildRepository.deleteMeasure(m.id), 'Mesure supprimée.'),
+                              onDelete: () => _run(
+                                  () => ChildRepository.deleteMeasure(m.id),
+                                  'Mesure supprimée.'),
                             ),
                           )
                           .toList(),
@@ -248,14 +270,15 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                       title: 'Documents & ordonnances',
                       addLabel: 'Ajouter un document',
                       onAdd: () async {
-                        final uploaded = await showDocumentUploadSheet(context, childId: widget.child.id);
+                        final uploaded = await showDocumentUploadSheet(context,
+                            childId: widget.child.id);
                         if (uploaded == true) await _load();
                       },
                       tiles: history.documents
                           .map(
                             (d) => _entryTile(
                               icon: Icons.description_rounded,
-                              iconColor: const Color(0xFF2563EB),
+                              iconColor: AppColors.sageText,
                               title: d.title ?? 'Document',
                               subtitle: [
                                 d.type ?? '',
@@ -265,7 +288,8 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                               canEdit: d.canEdit,
                               onOpen: () => _openDocument(d),
                               onDelete: () => _run(
-                                  () => DocumentRepository.delete(d.id), 'Document supprimé.'),
+                                  () => DocumentRepository.delete(d.id),
+                                  'Document supprimé.'),
                             ),
                           )
                           .toList(),
@@ -282,7 +306,9 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                               title: Formatters.dateTime(c.date),
                               subtitle: [
                                 c.authorLabel ?? 'Médecin',
-                                if (c.assessment != null && c.assessment!.isNotEmpty) c.assessment!,
+                                if (c.assessment != null &&
+                                    c.assessment!.isNotEmpty)
+                                  c.assessment!,
                               ],
                               locked: true,
                             ),
@@ -297,7 +323,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                           .map(
                             (p) => _entryTile(
                               icon: Icons.medication_rounded,
-                              iconColor: const Color(0xFF2563EB),
+                              iconColor: AppColors.sageText,
                               title: Formatters.dateTime(p.date),
                               subtitle: [
                                 p.authorLabel ?? 'Médecin',
@@ -429,12 +455,18 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                         color: ink, fontSize: 16, fontWeight: FontWeight.w800)),
               ),
               if (addLabel != null && onAdd != null)
-                TextButton.icon(
-                  onPressed: onAdd,
-                  icon: const Icon(Icons.add_rounded, size: 16),
-                  label: Text(addLabel,
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                  style: TextButton.styleFrom(foregroundColor: deepBrown),
+                // Nassreddin — short label: the long one squeezed the title into
+                // a mid-word wrap ("Observation / s") at phone width.
+                Tooltip(
+                  message: addLabel,
+                  child: TextButton.icon(
+                    onPressed: onAdd,
+                    icon: const Icon(Icons.add_rounded, size: 16),
+                    label: const Text('Ajouter',
+                        style: TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w700)),
+                    style: TextButton.styleFrom(foregroundColor: deepBrown),
+                  ),
                 ),
             ],
           ),
@@ -500,7 +532,8 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 7, vertical: 3),
                       decoration: BoxDecoration(
                         color: isParent
                             ? amber.withValues(alpha: 0.12)
@@ -532,7 +565,8 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
             if (onOpen != null)
               IconButton(
                 tooltip: 'Ouvrir',
-                icon: const Icon(Icons.visibility_rounded, size: 18, color: brown),
+                icon: const Icon(Icons.visibility_rounded,
+                    size: 18, color: brown),
                 onPressed: onOpen,
               ),
             if (onEdit != null)
@@ -544,13 +578,15 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
             if (onDelete != null)
               IconButton(
                 tooltip: 'Supprimer',
-                icon: const Icon(Icons.delete_outline_rounded, size: 18, color: red),
+                icon: const Icon(Icons.delete_outline_rounded,
+                    size: 18, color: red),
                 onPressed: () => _confirmDelete(onDelete),
               ),
           ] else if (onOpen != null)
             IconButton(
               tooltip: 'Ouvrir',
-              icon: const Icon(Icons.visibility_rounded, size: 18, color: brown),
+              icon:
+                  const Icon(Icons.visibility_rounded, size: 18, color: brown),
               onPressed: onOpen,
             ),
         ],
@@ -571,8 +607,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
               child: const Text('Annuler')),
           TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Supprimer',
-                  style: TextStyle(color: red))),
+              child: const Text('Supprimer', style: TextStyle(color: red))),
         ],
       ),
     );
@@ -588,6 +623,8 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
     var severity = allergy?.severity ?? 'faible';
     final saved = await showModalBottomSheet<bool>(
       context: context,
+      // Nassreddin — root navigator: the scrim must also cover the bottom menu bar.
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
@@ -603,14 +640,18 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(allergy == null ? 'Ajouter une allergie' : 'Modifier l’allergie',
+              Text(
+                  allergy == null
+                      ? 'Ajouter une allergie'
+                      : 'Modifier l’allergie',
                   style: const TextStyle(
                       fontSize: 19, fontWeight: FontWeight.w800, color: ink)),
               const SizedBox(height: 14),
               _field(name, 'Nom de l’allergie', Icons.warning_amber_rounded),
               const SizedBox(height: 10),
               const Text('Sévérité',
-                  style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w700)),
+                  style: TextStyle(
+                      color: muted, fontSize: 12, fontWeight: FontWeight.w700)),
               Wrap(
                 spacing: 8,
                 children: ['faible', 'moderee', 'severe']
@@ -637,9 +678,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                   onPressed: () => Navigator.of(context).pop(true),
                   icon: const Icon(Icons.check_rounded),
                   label: const Text('Enregistrer'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: brown,
-                    foregroundColor: Colors.white,
+                  style: primaryButtonStyle(
                     padding: const EdgeInsets.symmetric(vertical: 13),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14)),
@@ -656,18 +695,25 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
     await _run(
       () => allergy == null
           ? ChildRepository.addAllergy(widget.child.id,
-              name: name.text.trim(), severity: severity, notes: notes.text.trim())
+              name: name.text.trim(),
+              severity: severity,
+              notes: notes.text.trim())
           : ChildRepository.updateAllergy(allergy.id,
-              name: name.text.trim(), severity: severity, notes: notes.text.trim()),
+              name: name.text.trim(),
+              severity: severity,
+              notes: notes.text.trim()),
       allergy == null ? 'Allergie ajoutée.' : 'Allergie mise à jour.',
     );
   }
 
-  Future<void> _showNoteSheet({String type = 'observation', DossierEntry? entry}) async {
+  Future<void> _showNoteSheet(
+      {String type = 'observation', DossierEntry? entry}) async {
     final notes = TextEditingController(text: entry?.notes ?? '');
     DateTime date = DateTime.tryParse(entry?.date ?? '') ?? DateTime.now();
     final saved = await showModalBottomSheet<bool>(
       context: context,
+      // Nassreddin — root navigator: the scrim must also cover the bottom menu bar.
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
@@ -685,7 +731,9 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
             children: [
               Text(
                   entry == null
-                      ? (type == 'antecedent' ? 'Ajouter un antécédent' : 'Ajouter une observation')
+                      ? (type == 'antecedent'
+                          ? 'Ajouter un antécédent'
+                          : 'Ajouter une observation')
                       : 'Modifier ${entry.label.toLowerCase()}',
                   style: const TextStyle(
                       fontSize: 19, fontWeight: FontWeight.w800, color: ink)),
@@ -693,9 +741,9 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.calendar_month_rounded, color: brown),
-                title: Text(
-                    '${date.day}/${date.month}/${date.year}',
-                    style: const TextStyle(color: ink, fontSize: 13, fontWeight: FontWeight.w700)),
+                title: Text('${date.day}/${date.month}/${date.year}',
+                    style: const TextStyle(
+                        color: ink, fontSize: 13, fontWeight: FontWeight.w700)),
                 trailing: TextButton(
                     onPressed: () async {
                       final picked = await showDatePicker(
@@ -733,9 +781,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                   onPressed: () => Navigator.of(context).pop(true),
                   icon: const Icon(Icons.check_rounded),
                   label: const Text('Enregistrer'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: brown,
-                    foregroundColor: Colors.white,
+                  style: primaryButtonStyle(
                     padding: const EdgeInsets.symmetric(vertical: 13),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14)),
@@ -760,11 +806,15 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
   }
 
   Future<void> _showMeasureSheet(GrowthMeasurement measure) async {
-    final weight = TextEditingController(text: measure.weight?.toString() ?? '');
-    final height = TextEditingController(text: measure.height?.toString() ?? '');
+    final weight =
+        TextEditingController(text: measure.weight?.toString() ?? '');
+    final height =
+        TextEditingController(text: measure.height?.toString() ?? '');
     DateTime date = measure.measuredDateTime ?? DateTime.now();
     final saved = await showModalBottomSheet<bool>(
       context: context,
+      // Nassreddin — root navigator: the scrim must also cover the bottom menu bar.
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
@@ -813,9 +863,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                   onPressed: () => Navigator.of(context).pop(true),
                   icon: const Icon(Icons.check_rounded),
                   label: const Text('Enregistrer'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: brown,
-                    foregroundColor: Colors.white,
+                  style: primaryButtonStyle(
                     padding: const EdgeInsets.symmetric(vertical: 13),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14)),
@@ -852,7 +900,8 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
         filled: true,
         fillColor: cream,
         border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none),
       ),
     );
   }
@@ -877,10 +926,10 @@ class _ImageView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0F1D),
+      backgroundColor: AppColors.stage,
       appBar: AppBar(
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFFBD7F66),
+        foregroundColor: AppColors.sageText,
         title: Text(title, overflow: TextOverflow.ellipsis),
       ),
       body: FutureBuilder<Uint8List>(
@@ -888,9 +937,11 @@ class _ImageView extends StatelessWidget {
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
             return const Center(
-                child: CircularProgressIndicator(color: Color(0xFFBD7F66)));
+                child: CircularProgressIndicator(color: AppColors.sage));
           }
-          if (snapshot.hasError || snapshot.data == null || snapshot.data!.isEmpty) {
+          if (snapshot.hasError ||
+              snapshot.data == null ||
+              snapshot.data!.isEmpty) {
             return const Center(
               child: Text('Impossible d’afficher cette image.',
                   style: TextStyle(color: Colors.white70)),

@@ -2,10 +2,16 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:medcin_app/core/theme/app_tokens.dart';
+import 'package:medcin_app/presentation/widgets/primary_button.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/data/repositories/child_repository.dart';
 import 'package:medcin_app/domain/models/child.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 class ChildFormScreen extends StatefulWidget {
   final Child? initial;
@@ -71,6 +77,8 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
   Future<void> _pickPhoto() async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
+      // Nassreddin — root navigator: the scrim must also cover the bottom menu bar.
+      useRootNavigator: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -82,14 +90,14 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
             const SizedBox(height: 12),
             ListTile(
               leading: const Icon(Icons.photo_library_rounded,
-                  color: Color(0xFFBD7F66)),
+                  color: AppColors.sage),
               title: const Text('Choisir depuis la galerie',
                   style: TextStyle(color: Colors.black, fontSize: 14)),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_camera_rounded,
-                  color: Color(0xFFBD7F66)),
+              leading:
+                  const Icon(Icons.photo_camera_rounded, color: AppColors.sage),
               title: const Text('Prendre une photo',
                   style: TextStyle(color: Colors.black, fontSize: 14)),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
@@ -161,6 +169,8 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
           bloodGroup: params.bloodGroup,
           photo: params.photo,
         );
+        // Nassreddin — saved: a firm tick before the sheet closes.
+        HapticFeedback.mediumImpact();
         if (mounted) Navigator.of(context).pop(true);
       }
     } on ApiException catch (e) {
@@ -179,9 +189,9 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F1EA),
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFBD7F66),
+        backgroundColor: AppColors.forest,
         foregroundColor: Colors.white,
         centerTitle: true,
         title: Text(_editing ? 'Modifier l’enfant' : 'Nouvel enfant',
@@ -196,14 +206,15 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
             const SizedBox(height: 20),
             TextFormField(
               controller: _first,
-              style: const TextStyle(color: Color(0xFF2C2B22)),
+              style: const TextStyle(color: AppColors.textPrimary),
               decoration: _dec('Prénom'),
-              validator: (v) => (v ?? '').trim().isEmpty ? 'Prénom requis' : null,
+              validator: (v) =>
+                  (v ?? '').trim().isEmpty ? 'Prénom requis' : null,
             ),
             const SizedBox(height: 14),
             TextFormField(
               controller: _last,
-              style: const TextStyle(color: Color(0xFF2C2B22)),
+              style: const TextStyle(color: AppColors.textPrimary),
               decoration: _dec('Nom'),
               validator: (v) => (v ?? '').trim().isEmpty ? 'Nom requis' : null,
             ),
@@ -216,13 +227,13 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
                     suffix: _editing
                         ? null
                         : const Icon(Icons.calendar_month_rounded,
-                            color: Color(0xFFBD7F66))),
+                            color: AppColors.sage)),
                 child: Text(
                   _birth == null ? 'Sélectionner une date' : _fmt(_birth!),
                   style: TextStyle(
                       color: _birth == null
-                          ? const Color(0xFFA69D8F)
-                          : const Color(0xFF2C2B22)),
+                          ? AppColors.textMuted
+                          : AppColors.textPrimary),
                 ),
               ),
             ),
@@ -231,23 +242,31 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
             DropdownButtonFormField<String>(
               initialValue: _gender,
               decoration: _dropdownDec(),
-              style: const TextStyle(color: Colors.white, fontSize: 14),
+              style:
+                  const TextStyle(color: AppColors.textPrimary, fontSize: 14),
               selectedItemBuilder: (context) => const [
-                Text('Garçon', style: TextStyle(color: Colors.white, fontSize: 14)),
-                Text('Fille', style: TextStyle(color: Colors.white, fontSize: 14)),
+                Text('Garçon',
+                    style:
+                        TextStyle(color: AppColors.textPrimary, fontSize: 14)),
+                Text('Fille',
+                    style:
+                        TextStyle(color: AppColors.textPrimary, fontSize: 14)),
               ],
               hint: const Text('Sélectionner le genre',
-                  style: TextStyle(color: Colors.white70, fontSize: 14)),
-              dropdownColor: const Color(0xFF0A0F1D),
+                  style:
+                      TextStyle(color: AppColors.textSecondary, fontSize: 14)),
+              dropdownColor: AppColors.surface,
               isExpanded: true,
               itemHeight: 48,
               items: const [
                 DropdownMenuItem(
                     value: 'male',
-                    child: Text('Garçon', style: TextStyle(color: Colors.white))),
+                    child: Text('Garçon',
+                        style: TextStyle(color: AppColors.textPrimary))),
                 DropdownMenuItem(
                     value: 'female',
-                    child: Text('Fille', style: TextStyle(color: Colors.white))),
+                    child: Text('Fille',
+                        style: TextStyle(color: AppColors.textPrimary))),
               ],
               onChanged: (v) => setState(() => _gender = v),
             ),
@@ -256,21 +275,25 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
             DropdownButtonFormField<String>(
               initialValue: _bloodType,
               decoration: _dropdownDec(),
-              style: const TextStyle(color: Colors.white, fontSize: 14),
+              style:
+                  const TextStyle(color: AppColors.textPrimary, fontSize: 14),
               selectedItemBuilder: (context) => _bloodTypes
                   .map((b) => Text(b,
-                      style: const TextStyle(color: Colors.white, fontSize: 14)))
+                      style: const TextStyle(
+                          color: AppColors.textPrimary, fontSize: 14)))
                   .toList(),
               hint: const Text('Sélectionner un groupe',
-                  style: TextStyle(color: Colors.white70, fontSize: 14)),
-              dropdownColor: const Color(0xFF0A0F1D),
+                  style:
+                      TextStyle(color: AppColors.textSecondary, fontSize: 14)),
+              dropdownColor: AppColors.surface,
               isExpanded: true,
               itemHeight: 48,
               items: _bloodTypes
                   .map((b) => DropdownMenuItem(
                       value: b,
                       child: Text(b,
-                          style: const TextStyle(color: Colors.white))))
+                          style:
+                              const TextStyle(color: AppColors.textPrimary))))
                   .toList(),
               onChanged: (v) => setState(() => _bloodType = v),
             ),
@@ -278,7 +301,7 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
               const SizedBox(height: 14),
               Text(_error!,
                   style: const TextStyle(
-                      color: Color(0xFFEF4444), fontWeight: FontWeight.w600)),
+                      color: AppColors.danger, fontWeight: FontWeight.w600)),
             ],
             const SizedBox(height: 24),
             SizedBox(
@@ -295,11 +318,7 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
                 label: Text(_saving
                     ? (_editing ? 'Enregistrement…' : 'Création…')
                     : (_editing ? 'Enregistrer' : 'Créer le profil')),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFBD7F66),
-                  foregroundColor: Colors.white,
-                  disabledBackgroundColor: const Color(0xFFBD7F66)
-                      .withValues(alpha: 0.6),
+                style: primaryButtonStyle(
                   padding: const EdgeInsets.symmetric(vertical: 15),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16)),
@@ -313,11 +332,11 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(Icons.hourglass_top_rounded,
-                        color: Color(0xFFB45309), size: 16),
+                        color: AppColors.warning, size: 16),
                     SizedBox(width: 6),
                     Text('Validation par le médecin requise',
                         style: TextStyle(
-                            color: Color(0xFFB45309),
+                            color: AppColors.warning,
                             fontSize: 12,
                             fontWeight: FontWeight.w600)),
                   ],
@@ -336,7 +355,7 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
       child = const Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.add_a_photo_rounded, color: Color(0xFFBD7F66), size: 30),
+          Icon(Icons.add_a_photo_rounded, color: AppColors.sage, size: 30),
           SizedBox(height: 6),
           Text('Photo',
               style: TextStyle(
@@ -353,7 +372,7 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
           width: 116,
           height: 116,
           errorBuilder: (context, error, stack) =>
-              const Icon(Icons.person_rounded, color: Color(0xFFBD7F66), size: 40),
+              const Icon(Icons.person_rounded, color: AppColors.sage, size: 40),
         ),
       );
     } else {
@@ -364,7 +383,7 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
           width: 116,
           height: 116,
           errorBuilder: (context, error, stack) =>
-              const Icon(Icons.person_rounded, color: Color(0xFFBD7F66), size: 40),
+              const Icon(Icons.person_rounded, color: AppColors.sage, size: 40),
         ),
       );
     }
@@ -378,8 +397,8 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: const Color(0xFFBD7F66).withValues(alpha: 0.1),
-              border: Border.all(color: const Color(0xFFBD7F66), width: 2),
+              color: AppColors.sage.withValues(alpha: 0.1),
+              border: Border.all(color: AppColors.sage, width: 2),
             ),
             child: child,
           ),
@@ -389,11 +408,11 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
             child: Container(
               padding: const EdgeInsets.all(6),
               decoration: const BoxDecoration(
-                color: Color(0xFFBD7F66),
+                color: AppColors.sage,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.edit_rounded,
-                  color: Colors.white, size: 16),
+              child:
+                  const Icon(Icons.edit_rounded, color: Colors.white, size: 16),
             ),
           ),
         ],
@@ -411,24 +430,23 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
   }
 
   InputDecoration _dec(String label, {Widget? suffix}) {
-    const labelColor = Color(0xFF6B6358);
+    const labelColor = AppColors.textSecondary;
     return InputDecoration(
       labelText: label,
       labelStyle: const TextStyle(color: labelColor),
-      floatingLabelStyle: const TextStyle(color: Color(0xFFBD7F66)),
-      hintStyle: const TextStyle(color: Color(0xFF8B8173)),
+      floatingLabelStyle: const TextStyle(color: AppColors.sageText),
+      hintStyle: const TextStyle(color: AppColors.textSecondary),
       suffixIcon: suffix,
       filled: true,
       fillColor: Colors.white,
-      contentPadding:
-          const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
       enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
       focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFFBD7F66), width: 1.5)),
+          borderSide: const BorderSide(color: AppColors.sage, width: 1.5)),
     );
   }
 
@@ -441,27 +459,32 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
       child: Text(
         text,
         style: const TextStyle(
-            color: Color(0xFF2C2B22), fontSize: 12, fontWeight: FontWeight.w600),
+            color: AppColors.textPrimary,
+            fontSize: 12,
+            fontWeight: FontWeight.w600),
       ),
     );
   }
 
   /// Brown dropdown field with white text and no internal label.
+  // Nassreddin — light field like the text inputs above: the forest fill
+  // clashed with the white fields and its white items were unreadable on the
+  // white menu (seen on web, 2026-11-28).
   InputDecoration _dropdownDec() {
     const border = OutlineInputBorder(
       borderRadius: BorderRadius.all(Radius.circular(16)),
       borderSide: BorderSide.none,
     );
     return const InputDecoration(
-      hintStyle: TextStyle(color: Colors.white70),
+      hintStyle: TextStyle(color: AppColors.textSecondary),
       filled: true,
-      fillColor: Color(0xFF9C5B3E),
+      fillColor: Colors.white,
       contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: border,
       enabledBorder: border,
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.all(Radius.circular(16)),
-        borderSide: BorderSide(color: Color(0xFFBD7F66), width: 1.5),
+        borderSide: BorderSide(color: AppColors.sage, width: 1.5),
       ),
     );
   }

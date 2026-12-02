@@ -7,6 +7,8 @@
 // ThemeData with component themes, so unstyled Material surfaces look right by
 // default. The original constants are kept as aliases so nothing breaks.
 
+// Nassreddin — CupertinoPageTransitionsBuilder lives here since Flutter 3.50.
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
@@ -48,7 +50,8 @@ abstract final class AppTypography {
         displayLarge: display(28, color: onSurface),
         displayMedium: display(22, color: onSurface),
         displaySmall: display(18, color: onSurface),
-        titleLarge: sans(18, weight: FontWeight.w800, color: onSurface),
+        // Nassreddin — AppBar titles read this style; display font as before.
+        titleLarge: display(20, color: onSurface),
         titleMedium: sans(16, weight: FontWeight.w800, color: onSurface),
         titleSmall: sans(15, weight: FontWeight.w700, color: onSurface),
         bodyLarge: sans(15, color: onSurface),
@@ -94,16 +97,28 @@ class AppTheme {
       canvasColor: AppColors.surface,
       textTheme: AppTypography.textTheme(AppColors.textPrimary, AppColors.textMuted),
       splashFactory: InkSparkle.splashFactory,
+      // Nassreddin — one slide transition on every platform; Android's zoom
+      // and the web default felt abrupt next to the tour and the notch bar.
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {
+        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
+      }),
 
-      appBarTheme: AppBarThemeData(
+      appBarTheme: const AppBarThemeData(
         backgroundColor: AppColors.canvas,
         foregroundColor: AppColors.forest,
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
-        titleTextStyle: AppTypography.display(20),
-        iconTheme: const IconThemeData(color: AppColors.forest, size: 22),
+        // Nassreddin — no fixed title/icon colour here: a dozen screens set
+        // `foregroundColor: Colors.white` on a forest AppBar, and the fixed
+        // forest colour made their title, back arrow and actions invisible
+        // (seen on the carnet screen, 2026-11-28). Title font comes from
+        // textTheme.titleLarge, which the AppBar tints with foregroundColor.
       ),
 
       inputDecorationTheme: InputDecorationThemeData(
@@ -170,18 +185,20 @@ class AppTheme {
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xxs),
       ),
 
-      datePickerTheme: DatePickerThemeData(
+      // Nassreddin — const: every field is a compile-time token (analyzer lint).
+      datePickerTheme: const DatePickerThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         headerBackgroundColor: AppColors.forest,
         headerForegroundColor: AppColors.textOnDark,
-        todayBorder: const BorderSide(color: AppColors.sage),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.xlAll),
+        todayBorder: BorderSide(color: AppColors.sage),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.xlAll),
       ),
 
-      timePickerTheme: TimePickerThemeData(
+      // Nassreddin — const for the same reason.
+      timePickerTheme: const TimePickerThemeData(
         backgroundColor: AppColors.surface,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.xlAll),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.xlAll),
       ),
 
       elevatedButtonTheme: ElevatedButtonThemeData(

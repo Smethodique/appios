@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:medcin_app/core/theme/app_tokens.dart';
+import 'package:medcin_app/presentation/widgets/primary_button.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/data/repositories/vaccination_repository.dart';
 import 'package:medcin_app/domain/models/vaccination.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 Future<bool?> showVaccinationSheet(
   BuildContext context, {
@@ -10,6 +16,8 @@ Future<bool?> showVaccinationSheet(
 }) {
   return showModalBottomSheet<bool>(
     context: context,
+    // Nassreddin — root navigator: the scrim must also cover the bottom menu bar.
+    useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(
@@ -103,6 +111,8 @@ class _VaccinationEditSheetState extends State<VaccinationEditSheet> {
           status: _status,
         );
       }
+      // Nassreddin — saved: a firm tick before the sheet closes.
+      HapticFeedback.mediumImpact();
       if (mounted) Navigator.of(context).pop(true);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -129,22 +139,30 @@ class _VaccinationEditSheetState extends State<VaccinationEditSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(widget.existing == null ? 'Nouveau vaccin' : 'Modifier le vaccin',
+              Text(
+                  widget.existing == null
+                      ? 'Nouveau vaccin'
+                      : 'Modifier le vaccin',
                   style: const TextStyle(
-                      fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF2C2B22))),
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary)),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _name,
                 decoration: _dec('Nom du vaccin'),
-                validator: (v) => (v ?? '').trim().isEmpty ? 'Nom requis' : null,
+                validator: (v) =>
+                    (v ?? '').trim().isEmpty ? 'Nom requis' : null,
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: _status,
                 decoration: _dec('Statut'),
                 items: const [
-                  DropdownMenuItem(value: 'scheduled', child: Text('Planifiée')),
-                  DropdownMenuItem(value: 'administered', child: Text('Administrée')),
+                  DropdownMenuItem(
+                      value: 'scheduled', child: Text('Planifiée')),
+                  DropdownMenuItem(
+                      value: 'administered', child: Text('Administrée')),
                   DropdownMenuItem(value: 'missed', child: Text('Manquée')),
                 ],
                 onChanged: (v) => setState(() => _status = v ?? 'scheduled'),
@@ -158,7 +176,9 @@ class _VaccinationEditSheetState extends State<VaccinationEditSheet> {
                   child: Text(
                     _scheduled == null ? 'Aucune' : _fmt(_scheduled!),
                     style: TextStyle(
-                        color: _scheduled == null ? const Color(0xFFA69D8F) : const Color(0xFF2C2B22)),
+                        color: _scheduled == null
+                            ? AppColors.textMuted
+                            : AppColors.textPrimary),
                   ),
                 ),
               ),
@@ -172,8 +192,8 @@ class _VaccinationEditSheetState extends State<VaccinationEditSheet> {
                     _administered == null ? 'Aucune' : _fmt(_administered!),
                     style: TextStyle(
                         color: _administered == null
-                            ? const Color(0xFFA69D8F)
-                            : const Color(0xFF2C2B22)),
+                            ? AppColors.textMuted
+                            : AppColors.textPrimary),
                   ),
                 ),
               ),
@@ -181,25 +201,27 @@ class _VaccinationEditSheetState extends State<VaccinationEditSheet> {
                 const SizedBox(height: 12),
                 Text(_error!,
                     style: const TextStyle(
-                        color: Color(0xFFEF4444), fontWeight: FontWeight.w600)),
+                        color: AppColors.danger, fontWeight: FontWeight.w600)),
               ],
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: _saving ? null : _save,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFBD7F66),
-                    foregroundColor: Colors.white,
+                  style: primaryButtonStyle(
                     padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16)),
                   ),
                   child: _saving
                       ? const SizedBox(
                           height: 20,
                           width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                      : Text(widget.existing == null ? 'Enregistrer' : 'Mettre à jour'),
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2.5, color: Colors.white))
+                      : Text(widget.existing == null
+                          ? 'Enregistrer'
+                          : 'Mettre à jour'),
                 ),
               ),
             ],
@@ -213,13 +235,14 @@ class _VaccinationEditSheetState extends State<VaccinationEditSheet> {
     return InputDecoration(
       labelText: label,
       filled: true,
-      fillColor: const Color(0xFFF8F6F3).withValues(alpha: 0.8),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-      enabledBorder:
-          OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+      fillColor: AppColors.recess.withValues(alpha: 0.8),
+      border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+      enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
       focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFFBD7F66), width: 1.5)),
+          borderSide: const BorderSide(color: AppColors.sage, width: 1.5)),
     );
   }
 }

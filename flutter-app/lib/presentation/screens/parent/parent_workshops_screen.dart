@@ -1,16 +1,27 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+// Nassreddin — payment confirmation screen.
+import 'package:medcin_app/presentation/screens/payment_success_screen.dart';
+// Nassreddin — doctor presence on the cards.
+import 'package:medcin_app/presentation/widgets/doctor_card.dart';
+import 'package:medcin_app/presentation/widgets/dome_header.dart';
+import 'package:medcin_app/presentation/widgets/primary_button.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
+import 'package:medcin_app/core/network/api_service.dart';
 import 'package:medcin_app/data/services/document_viewer.dart';
 import 'package:medcin_app/data/services/payment_service.dart';
 import 'package:medcin_app/data/services/workshop_service.dart';
 import 'package:medcin_app/presentation/screens/doctor/room_webview.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-const Color kWsGreen = Color(0xFF888D44);
-const Color kWsWhite = Color(0xFFFFFFFF);
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
+
+const Color kWsGreen = AppColors.sage;
+const Color kWsWhite = AppColors.surface;
 
 class ParentWorkshopsScreen extends StatefulWidget {
   const ParentWorkshopsScreen({super.key});
@@ -29,7 +40,9 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
   void initState() {
     super.initState();
     _load();
-    _timer = Timer.periodic(const Duration(seconds: 15), (_) => _load(silent: true));
+    _timer = Timer.periodic(ApiService.pollInterval(), (_) {
+      if (ApiService.isAppActive) _load(silent: true);
+    });
   }
 
   @override
@@ -63,19 +76,22 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
       if (!mounted) return;
       if (!launched) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Impossible d’ouvrir la page de paiement.')),
+          const SnackBar(
+              content: Text('Impossible d’ouvrir la page de paiement.')),
         );
         return;
       }
       final reference = PaymentService.referenceFromUrl(url);
       if (reference != null) {
-        unawaited(PaymentService.waitUntilFinished(reference).then((status) async {
+        unawaited(
+            PaymentService.waitUntilFinished(reference).then((status) async {
           if (!mounted) return;
           if (status == 'paid') {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                  content: Text('Inscription confirmée. Bienvenue à l’atelier !')),
-            );
+            // Nassreddin — full-screen confirmation instead of a snackbar.
+            await PaymentSuccessScreen.show(context,
+                title: 'Inscription confirmée',
+                message:
+                    'Bienvenue à l’atelier ! Vous serez prévenu dès que le médecin lancera la session.');
           }
           await _load();
         }));
@@ -104,7 +120,8 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
       await _load();
     } catch (e) {
       if (mounted) {
-        final detail = e is ApiException ? '${e.statusCode} : ${e.message}' : e.toString();
+        final detail =
+            e is ApiException ? '${e.statusCode} : ${e.message}' : e.toString();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Impossible de rejoindre ($detail)')),
         );
@@ -136,7 +153,8 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
         .replaceAll(RegExp(r'\s+'), '_');
     if (name.isEmpty) name = 'document';
 
-    final extension = _extensionFromName(name) ?? _extensionFromMime(material.mime);
+    final extension =
+        _extensionFromName(name) ?? _extensionFromMime(material.mime);
     if (extension != null && !name.toLowerCase().endsWith(extension)) {
       name += extension;
     }
@@ -206,41 +224,16 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: kWsWhite,
+      backgroundColor: AppColors.canvas,
       body: CustomScrollView(
         slivers: [
-          SliverToBoxAdapter(
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(22, 52, 22, 28),
-              decoration: const BoxDecoration(
-                color: kWsGreen,
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(30),
-                  bottomRight: Radius.circular(30),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.arrow_back_rounded, color: kWsWhite),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text('Ateliers thématiques',
-                      style: TextStyle(
-                          color: kWsWhite,
-                          fontSize: 26,
-                          fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Formations en direct animées par votre médecin. Inscrivez-vous, recevez les supports et rejoignez la session.',
-                    style: TextStyle(
-                        color: kWsWhite.withValues(alpha: 0.78), fontSize: 13),
-                  ),
-                ],
-              ),
+          // Nassreddin — shared dome header instead of the sage block (owner:
+          // old-style screens aligned, 2026-11-28).
+          const SliverToBoxAdapter(
+            child: DomeHeader(
+              title: 'Ateliers thématiques',
+              subtitle: 'Sessions en direct animées par votre médecin',
+              showBack: true,
             ),
           ),
           SliverToBoxAdapter(
@@ -255,7 +248,8 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
                           ? const Padding(
                               padding: EdgeInsets.symmetric(vertical: 40),
                               child: Center(
-                                child: Text('Aucun atelier annoncé pour le moment.',
+                                child: Text(
+                                    'Aucun atelier annoncé pour le moment.',
                                     style: TextStyle(color: kWsGreen)),
                               ),
                             )
@@ -271,22 +265,30 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
     );
   }
 
+  // Nassreddin — the backend sends the bare name; prefix "Dr" when missing.
+  String _doctorLabel(String? name) {
+    final n = (name ?? '').trim();
+    if (n.isEmpty) return 'Animé par Dr Imane El Makhloufi';
+    return n.toLowerCase().startsWith('dr')
+        ? 'Animé par $n'
+        : 'Animé par Dr $n';
+  }
+
   Widget _workshopCard(WorkshopItem workshop) {
-    const endedColor = Color(0xFFB45309);
-    const ink = Color(0xFF2C2B22);
-    const muted = Color(0xFF8B8173);
-    const cream = Color(0xFFF5F1EA);
+    const endedColor = AppColors.amber;
+    const ink = AppColors.textPrimary;
+    const muted = AppColors.textSecondary;
+    const cream = AppColors.canvas;
 
     final ended = workshop.status == 'ended';
-    final waitingDoctor = workshop.enrolled &&
-        workshop.doctorStartedAt == null &&
-        !ended;
+    final waitingDoctor =
+        workshop.enrolled && workshop.doctorStartedAt == null && !ended;
     final live = workshop.doctorStartedAt != null || workshop.status == 'live';
 
     final statusColor = ended
         ? endedColor
         : waitingDoctor
-            ? const Color(0xFF9C5B3E)
+            ? AppColors.forest
             : kWsGreen;
     final statusLabel = ended
         ? 'TERMINÉ'
@@ -300,11 +302,10 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: ended ? const Color(0xFFFDF8F1) : kWsWhite,
+        color: ended ? AppColors.canvas : kWsWhite,
         borderRadius: BorderRadius.circular(22),
-        border: ended
-            ? Border.all(color: endedColor.withValues(alpha: 0.3))
-            : null,
+        border:
+            ended ? Border.all(color: endedColor.withValues(alpha: 0.3)) : null,
         boxShadow: [
           BoxShadow(
             color: (ended ? endedColor : kWsGreen).withValues(alpha: 0.12),
@@ -316,6 +317,23 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Nassreddin — who runs it: the doctor's photo and name.
+          Row(
+            children: [
+              const DoctorAvatar(size: 30),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(_doctorLabel(workshop.doctorName),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.forest)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -382,7 +400,8 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
               ],
             ),
           ),
-          if (workshop.description != null && workshop.description!.isNotEmpty) ...[
+          if (workshop.description != null &&
+              workshop.description!.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(workshop.description!,
                 style: const TextStyle(color: muted, fontSize: 13)),
@@ -399,9 +418,7 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
             const SizedBox(height: 14),
             const Text('Supports de l’atelier',
                 style: TextStyle(
-                    color: ink,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13)),
+                    color: ink, fontWeight: FontWeight.w800, fontSize: 13)),
             const SizedBox(height: 6),
             ...workshop.materials.map(
               (m) => Material(
@@ -409,8 +426,8 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
                 child: ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.attach_file_rounded,
-                      color: kWsGreen),
+                  leading:
+                      const Icon(Icons.attach_file_rounded, color: kWsGreen),
                   title: Text(m.title,
                       style: const TextStyle(color: ink, fontSize: 13)),
                   trailing: const Icon(Icons.open_in_new_rounded,
@@ -445,11 +462,7 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
                       : waitingDoctor
                           ? 'En attente du médecin'
                           : 'Rejoindre l’atelier'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: kWsGreen,
-                foregroundColor: kWsWhite,
-                disabledBackgroundColor: endedColor.withValues(alpha: 0.16),
-                disabledForegroundColor: endedColor,
+              style: primaryButtonStyle(
                 padding: const EdgeInsets.symmetric(vertical: 13),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14)),

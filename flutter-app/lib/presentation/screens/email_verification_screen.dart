@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
+import 'package:medcin_app/presentation/widgets/primary_button.dart';
 import 'package:go_router/go_router.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/core/network/api_service.dart';
 import 'package:medcin_app/presentation/providers/auth_provider.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 class EmailVerificationScreen extends StatefulWidget {
   const EmailVerificationScreen({required this.email, super.key});
@@ -11,7 +16,8 @@ class EmailVerificationScreen extends StatefulWidget {
   final String email;
 
   @override
-  State<EmailVerificationScreen> createState() => _EmailVerificationScreenState();
+  State<EmailVerificationScreen> createState() =>
+      _EmailVerificationScreenState();
 }
 
 class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
@@ -26,7 +32,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
         SnackBar(
           content: Text(msg),
           behavior: SnackBarBehavior.floating,
-          backgroundColor: error ? const Color(0xFFDC2626) : const Color(0xFFBD7F66),
+          backgroundColor: error ? AppColors.danger : AppColors.sage,
           shape: const RoundedRectangleBorder(
               borderRadius: BorderRadius.all(Radius.circular(12))),
         ),
@@ -56,10 +62,12 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
       final verified = await _fetchStatus();
       if (!mounted) return;
       if (verified) {
-        _snack('Email vérifié avec succès ! Vous pouvez maintenant vous connecter.');
+        _snack(
+            'Email vérifié avec succès ! Vous pouvez maintenant vous connecter.');
         context.go('/auth/login');
       } else {
-        _snack('Email non vérifié pour le moment. Ouvrez le lien reçu par email.');
+        _snack(
+            'Email non vérifié pour le moment. Ouvrez le lien reçu par email.');
       }
     } on ApiException catch (e) {
       _snack(e.message, error: true);
@@ -72,7 +80,8 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
 
   Future<bool> _fetchStatus() async {
     final auth = AuthProvider.instance;
-    if (auth.status == AuthStatus.authenticated && auth.displayEmail.isNotEmpty) {
+    if (auth.status == AuthStatus.authenticated &&
+        auth.displayEmail.isNotEmpty) {
       return auth.refreshUser();
     }
     final data = await ApiService.get(
@@ -85,14 +94,15 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F1EA),
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFFBD7F66)),
+        iconTheme: const IconThemeData(color: AppColors.sage),
         title: const Text(
           'Vérification email',
-          style: TextStyle(color: Color(0xFF2C2B22), fontWeight: FontWeight.w700),
+          style: TextStyle(
+              color: AppColors.textPrimary, fontWeight: FontWeight.w700),
         ),
       ),
       body: SafeArea(
@@ -106,12 +116,12 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                 style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFFBD7F66)),
+                    color: AppColors.sageText),
               ),
               const SizedBox(height: 4),
               const Text(
                 'Un lien de vérification vous a été envoyé par email.',
-                style: TextStyle(fontSize: 14, color: Color(0xFF8B8173)),
+                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 28),
               Container(
@@ -121,7 +131,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                   borderRadius: BorderRadius.circular(28),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFBD7F66).withValues(alpha: 0.06),
+                      color: AppColors.forest.withValues(alpha: 0.06),
                       blurRadius: 30,
                       offset: const Offset(0, 10),
                     ),
@@ -135,11 +145,11 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                       height: 88,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFBD7F66).withValues(alpha: 0.12),
+                        color: AppColors.sage.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(28),
                       ),
                       child: const Icon(Icons.mark_email_read_rounded,
-                          size: 44, color: Color(0xFFBD7F66)),
+                          size: 44, color: AppColors.sage),
                     ),
                     const SizedBox(height: 22),
                     const Text(
@@ -148,20 +158,22 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF2C2B22),
+                        color: AppColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       'Cliquez sur le lien dans l’email envoyé à :',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                      style:
+                          TextStyle(fontSize: 13, color: Colors.grey.shade600),
                     ),
                     const SizedBox(height: 6),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8F6F3),
+                        color: AppColors.recess,
                         borderRadius: BorderRadius.circular(18),
                       ),
                       child: Text(
@@ -170,7 +182,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFFBD7F66),
+                          color: AppColors.sageText,
                         ),
                       ),
                     ),
@@ -178,7 +190,10 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                     const Text(
                       'Après avoir cliqué sur le lien, revenez ici et appuyez sur « J’ai vérifié mon email ». Pensez à vérifier vos spams.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, height: 1.55, color: Color(0xFF8B8173)),
+                      style: TextStyle(
+                          fontSize: 13,
+                          height: 1.55,
+                          color: AppColors.textSecondary),
                     ),
                     const SizedBox(height: 26),
                     ElevatedButton.icon(
@@ -191,12 +206,10 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                                   strokeWidth: 2, color: Colors.white))
                           : const Icon(Icons.verified_rounded, size: 20),
                       label: const Text("J'ai vérifié mon email"),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFBD7F66),
-                        foregroundColor: Colors.white,
+                      style: primaryButtonStyle(
                         padding: const EdgeInsets.symmetric(vertical: 18),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18)),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -210,10 +223,11 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                           : const Icon(Icons.refresh_rounded, size: 20),
                       label: const Text('Renvoyer le lien'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFFBD7F66),
-                        side: const BorderSide(color: Color(0xFFBD7F66)),
+                        foregroundColor: AppColors.sageText,
+                        side: const BorderSide(color: AppColors.sage),
                         padding: const EdgeInsets.symmetric(vertical: 18),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18)),
                       ),
                     ),
                   ],
@@ -223,7 +237,8 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                 onPressed: () => context.go('/auth/login'),
                 child: const Text(
                   'Retour à la connexion',
-                  style: TextStyle(color: Color(0xFF8B8173), fontSize: 13),
+                  style:
+                      TextStyle(color: AppColors.textSecondary, fontSize: 13),
                 ),
               ),
             ],

@@ -2,11 +2,18 @@ import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+// Nassreddin — empty state + add sheet.
+import 'package:medcin_app/presentation/screens/children/growth_edit_sheet.dart';
+import 'package:medcin_app/presentation/widgets/empty_state.dart';
+import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/data/repositories/child_repository.dart';
 import 'package:medcin_app/domain/models/child.dart';
 import 'package:medcin_app/domain/models/growth_measurement.dart';
 import 'package:medcin_app/utils/formatters.dart';
 import 'package:medcin_app/utils/who_percentiles.dart';
+
+// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
+// layout and logic unchanged.
 
 class GrowthScreen extends StatefulWidget {
   final Child child;
@@ -72,12 +79,27 @@ class _GrowthScreenState extends State<GrowthScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F1EA),
+      backgroundColor: AppColors.canvas,
+      // Nassreddin — owner: the add action must stay once entries exist (they
+      // are added many times a year); the empty state keeps its own button.
+      floatingActionButton: !_loading && (_items.isNotEmpty)
+          ? FloatingActionButton.extended(
+              onPressed: () async {
+                final saved = await showGrowthSheet(context, childId: widget.child.id);
+                if (saved == true) _load();
+              },
+              backgroundColor: AppColors.amber,
+              foregroundColor: AppColors.forest,
+              shape: const RoundedRectangleBorder(borderRadius: AppRadius.pillAll),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Ajouter une mesure', style: TextStyle(fontWeight: FontWeight.w800)),
+            )
+          : null,
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFFBD7F66)))
+          ? const Center(child: CircularProgressIndicator(color: AppColors.sage))
           : RefreshIndicator(
               onRefresh: _load,
-              color: const Color(0xFFBD7F66),
+              color: AppColors.sage,
               child: ListView(
                 padding: const EdgeInsets.only(bottom: 90),
                 children: [
@@ -85,7 +107,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
                     Padding(
                       padding: const EdgeInsets.all(16),
                       child: Text(_error!,
-                          style: const TextStyle(color: Color(0xFFEF4444))),
+                          style: const TextStyle(color: AppColors.danger)),
                     ),
                   if (_items.isNotEmpty) _summaryCard(),
                   if (!_hasRef)
@@ -93,27 +115,41 @@ class _GrowthScreenState extends State<GrowthScreen> {
                       padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
                       child: Text(
                         'Précisez la date de naissance et le genre dans l’édition du profil pour afficher les percentiles OMS.',
-                        style: TextStyle(color: Color(0xFFA69D8F), fontSize: 12),
+                        style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                       ),
                     ),
-                  if (_items.length < 2)
+                  // Nassreddin — empty state with the next step.
+                  if (_items.isEmpty)
+                    EmptyState(
+                      icon: Icons.monitor_weight_rounded,
+                      title: 'Aucune mesure encore',
+                      body: 'Poids et taille, notés à chaque visite : la courbe de croissance se dessine dès la deuxième mesure.',
+                      actionLabel: 'Ajouter la première mesure',
+                      onAction: () async {
+                        final saved = await showGrowthSheet(context, childId: widget.child.id);
+                        if (saved == true) _load();
+                      },
+                    )
+                  else if (_items.length < 2)
                     const Padding(
                       padding: EdgeInsets.all(24),
                       child: Center(
                         child: Text(
                           'Ajoutez au moins 2 mesures pour afficher la courbe de croissance.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Color(0xFFA69D8F)),
+                          style: TextStyle(color: AppColors.textMuted),
                         ),
                       ),
                     ),
                   if (_hasWeight(_items)) _weightChart(),
                   if (_hasHeight(_items)) _heightChart(),
+                  // Nassreddin — no history header over an empty list.
+                  if (_items.isNotEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 20, vertical: 6),
                     child: Text('Historique des mesures',
                         style: TextStyle(
-                            fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFFBD7F66))),
+                            fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.sageText)),
                   ),
                   ..._items.reversed.map((m) => _measureCard(m)),
                 ],
@@ -128,7 +164,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFBD7F66),
+        color: AppColors.sage,
         borderRadius: BorderRadius.circular(22),
       ),
       child: Row(
@@ -151,7 +187,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
                 color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
         const SizedBox(height: 3),
         Text(label,
-            style: const TextStyle(color: Color(0xFFBFDCCD), fontSize: 10.5)),
+            style: const TextStyle(color: AppColors.sageTint, fontSize: 10.5)),
       ],
     );
   }
@@ -164,7 +200,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
   Widget _weightChart() {
     return _metricChartCard(
       title: 'Poids (kg)',
-      dataColor: const Color(0xFFBD7F66),
+      dataColor: AppColors.sage,
       metric: 0,
       unit: 'kg',
       yPadding: 2,
@@ -185,7 +221,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
   Widget _heightChart() {
     return _metricChartCard(
       title: 'Taille (cm)',
-      dataColor: const Color(0xFF2563EB),
+      dataColor: AppColors.sage,
       metric: 1,
       unit: 'cm',
       yPadding: 5,
@@ -275,7 +311,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-              color: const Color(0xFFBD7F66).withValues(alpha: 0.06),
+              color: AppColors.forest.withValues(alpha: 0.06),
               blurRadius: 20,
               offset: const Offset(0, 6)),
         ],
@@ -285,7 +321,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
         children: [
           Text(title,
               style: const TextStyle(
-                  fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFFBD7F66))),
+                  fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.sageText)),
           const SizedBox(height: 12),
           SizedBox(
             height: 230,
@@ -299,7 +335,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
                   drawVerticalLine: false,
                   horizontalInterval: ySpan / 5,
                   getDrawingHorizontalLine: (v) => const FlLine(
-                    color: Color(0xFFE8E2D8),
+                    color: AppColors.border,
                     strokeWidth: 1,
                   ),
                 ),
@@ -313,7 +349,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
                       reservedSize: 38,
                       getTitlesWidget: (v, meta) => Text(
                         ySpan > 30 ? v.toStringAsFixed(0) : v.toStringAsFixed(1),
-                        style: const TextStyle(color: Color(0xFFA69D8F), fontSize: 11),
+                        style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
                       ),
                     ),
                   ),
@@ -326,7 +362,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
                           '${(v).round()} mois',
-                          style: const TextStyle(color: Color(0xFFA69D8F), fontSize: 9.5),
+                          style: const TextStyle(color: AppColors.textMuted, fontSize: 9.5),
                         ),
                       ),
                     ),
@@ -334,7 +370,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
                 ),
                 lineTouchData: LineTouchData(
                   touchTooltipData: LineTouchTooltipData(
-                    tooltipBgColor: const Color(0xFFBD7F66),
+                    tooltipBgColor: AppColors.sage,
                     getTooltipItems: (tool) => tool.map((s) {
                       final key = s.x.toStringAsFixed(3);
                       final label = labelsByX[key] ??
@@ -350,15 +386,15 @@ class _GrowthScreenState extends State<GrowthScreen> {
                         BetweenBarsData(
                           fromIndex: 0,
                           toIndex: 1,
-                          color: const Color(0xFFA69D8F).withValues(alpha: 0.08),
+                          color: AppColors.textMuted.withValues(alpha: 0.08),
                         ),
                       ],
                 lineBarsData: [
-                  _whoBar(p97, const Color(0xFFA69D8F)),
-                  _whoBar(p3, const Color(0xFFA69D8F)),
+                  _whoBar(p97, AppColors.textMuted),
+                  _whoBar(p3, AppColors.textMuted),
                   LineChartBarData(
                     spots: p50.isEmpty ? const [FlSpot(0, 0)] : p50,
-                    color: const Color(0xFFA69D8F).withValues(alpha: 0.6),
+                    color: AppColors.textMuted.withValues(alpha: 0.6),
                     barWidth: 1.6,
                     isCurved: true,
                     dashArray: [8, 5],
@@ -394,7 +430,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
             children: [
               _LegendDot(color: dataColor, label: 'Enfant'),
               const _LegendDot(
-                  color: Color(0xFFA69D8F),
+                  color: AppColors.textMuted,
                   label: 'Percentiles OMS (P3 · P50 · P97)',
                   dashed: true),
             ],
@@ -450,7 +486,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-              color: const Color(0xFFBD7F66).withValues(alpha: 0.05),
+              color: AppColors.forest.withValues(alpha: 0.05),
               blurRadius: 14,
               offset: const Offset(0, 4)),
         ],
@@ -461,10 +497,10 @@ class _GrowthScreenState extends State<GrowthScreen> {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: const Color(0xFFBD7F66).withValues(alpha: 0.12),
+              color: AppColors.sage.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: const Icon(Icons.monitor_weight_rounded, color: Color(0xFFBD7F66)),
+            child: const Icon(Icons.monitor_weight_rounded, color: AppColors.sage),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -473,7 +509,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
               children: [
                 Text(Formatters.date(m.measuredAt),
                     style: const TextStyle(
-                        color: Color(0xFF2C2B22), fontWeight: FontWeight.w700, fontSize: 14.5)),
+                        color: AppColors.textPrimary, fontWeight: FontWeight.w700, fontSize: 14.5)),
                 const SizedBox(height: 3),
                 Text(
                   [
@@ -483,7 +519,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
                       'PC ${m.headCircumference!.toStringAsFixed(2)} cm',
                     if (m.bmi != null) 'IMC ${m.bmi!.toStringAsFixed(1)}',
                   ].join(' · '),
-                  style: const TextStyle(color: Color(0xFF8B8173), fontSize: 12.5),
+                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
                 ),
               ],
             ),
@@ -515,7 +551,7 @@ class _LegendDot extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 6),
-        Text(label, style: const TextStyle(color: Color(0xFF8B8173), fontSize: 11)),
+        Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)),
       ],
     );
   }

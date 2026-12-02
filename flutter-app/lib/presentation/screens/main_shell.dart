@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:go_router/go_router.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/presentation/widgets/notch_nav_bar.dart';
@@ -17,6 +18,7 @@ class MainShell extends StatefulWidget {
   static final ValueNotifier<int> notificationRefreshTick =
       ValueNotifier<int>(0);
   static final ValueNotifier<int> unreadNotifier = ValueNotifier<int>(0);
+  static final ValueNotifier<bool> liveNotifier = ValueNotifier<bool>(false);
 
   // Nassreddin — the guided tour points at these two tabs.
   static final GlobalKey tabEnfantKey = GlobalKey(debugLabel: 'tab-enfant');
@@ -34,26 +36,29 @@ class _MainShellState extends State<MainShell> {
   void initState() {
     super.initState();
     ChatService.instance.init();
-    MainShell.notificationRefreshTick.addListener(_refreshUnread);
+    MainShell.notificationRefreshTick.addListener(_refreshPulse);
     _listenForCalls();
-    _refreshUnread();
-    _unreadTimer = Timer.periodic(const Duration(seconds: 60), (_) => _refreshUnread());
+    _refreshPulse();
+    _unreadTimer = Timer.periodic(ApiService.pollInterval(), (_) {
+      if (ApiService.isAppActive) _refreshPulse();
+    });
   }
 
   @override
   void dispose() {
     _unreadTimer?.cancel();
-    MainShell.notificationRefreshTick.removeListener(_refreshUnread);
+    MainShell.notificationRefreshTick.removeListener(_refreshPulse);
     _callSub?.cancel();
     super.dispose();
   }
 
-  Future<void> _refreshUnread() async {
+  Future<void> _refreshPulse() async {
     try {
-      final data = await ApiService.get(ApiConfig.notificationsEndpoint);
-      final unread = (data as Map)['unread'];
-      final count = (unread as num?)?.toInt() ?? 0;
-      MainShell.unreadNotifier.value = count;
+      final data = await ApiService.get(ApiConfig.pulseEndpoint);
+      if (data is! Map) return;
+      final unread = data['unread'];
+      MainShell.unreadNotifier.value = (unread as num?)?.toInt() ?? 0;
+      MainShell.liveNotifier.value = data['has_live'] == true;
     } catch (_) {}
   }
 
@@ -77,6 +82,8 @@ class _MainShellState extends State<MainShell> {
   }
 
   void _selectTab(int index) {
+    // Nassreddin — a tick under the finger on each tab change.
+    HapticFeedback.selectionClick();
     if (index == 0 && index != widget.navigationShell.currentIndex) {
       MainShell.homeRefreshTick.value++;
     }
