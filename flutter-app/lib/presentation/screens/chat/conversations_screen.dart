@@ -6,6 +6,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:medcin_app/presentation/widgets/empty_state.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
@@ -16,7 +17,8 @@ import 'package:medcin_app/presentation/widgets/bubble_tile.dart';
 import 'package:medcin_app/presentation/widgets/dome_header.dart';
 
 class ConversationsScreen extends StatefulWidget {
-  const ConversationsScreen({super.key});
+  final bool showBack;
+  const ConversationsScreen({super.key, this.showBack = false});
 
   @override
   State<ConversationsScreen> createState() => _ConversationsScreenState();
@@ -119,6 +121,10 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
           DomeHeader(
             title: 'Messagerie',
             subtitle: 'Vos échanges avec le cabinet',
+            showBack: widget.showBack ? true : null,
+            // Opened from the profile: the arrow must land on the profile tab,
+            // not on a previous router entry (the bottom shell keeps branches).
+            onBack: widget.showBack ? () => context.go('/profile') : null,
             actions: [_statusChip()],
           ),
           ValueListenableBuilder<String?>(

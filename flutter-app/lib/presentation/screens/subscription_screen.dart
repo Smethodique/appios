@@ -6,6 +6,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 // Nassreddin — payment confirmation screen.
 import 'package:medcin_app/presentation/screens/payment_success_screen.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
@@ -21,7 +22,8 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class SubscriptionScreen extends StatefulWidget {
-  const SubscriptionScreen({super.key});
+  final bool showBack;
+  const SubscriptionScreen({super.key, this.showBack = false});
 
   @override
   State<SubscriptionScreen> createState() => _SubscriptionScreenState();
@@ -182,7 +184,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       backgroundColor: AppColors.canvas,
       body: Column(
         children: [
-          DomeHeader(title: 'Mon abonnement', subtitle: planName),
+          DomeHeader(
+            title: 'Mon abonnement',
+            subtitle: planName,
+            showBack: widget.showBack ? true : null,
+            // Opened from the profile: always return to the profile tab.
+            onBack: widget.showBack ? () => context.go('/profile') : null,
+          ),
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator(color: AppColors.sage))

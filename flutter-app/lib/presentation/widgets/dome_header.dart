@@ -10,7 +10,10 @@ import 'package:medcin_app/core/theme/app_tokens.dart';
 class DomeHeader extends StatelessWidget {
   final String title;
   final String? subtitle;
-  final bool showBack;
+  /// When null, show back automatically if navigator can pop.
+  final bool? showBack;
+  /// Custom destination for the back arrow (default: Navigator.maybePop).
+  final VoidCallback? onBack;
   final List<Widget> actions;
 
   /// Optional row rendered inside the dome under the title (filters, status).
@@ -20,7 +23,8 @@ class DomeHeader extends StatelessWidget {
     super.key,
     required this.title,
     this.subtitle,
-    this.showBack = false,
+    this.showBack,
+    this.onBack,
     this.actions = const [],
     this.bottom,
   });
@@ -49,10 +53,10 @@ class DomeHeader extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  if (showBack) ...[
+                  if (showBack ?? Navigator.of(context).canPop()) ...[
                     RoundHeaderButton(
                       icon: Icons.arrow_back_rounded,
-                      onTap: () => Navigator.of(context).maybePop(),
+                      onTap: onBack ?? () => Navigator.of(context).maybePop(),
                     ),
                     const SizedBox(width: 12),
                   ],

@@ -104,7 +104,7 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/subscription',
-              builder: (context, state) => const SubscriptionScreen(),
+              builder: (context, state) => const SubscriptionScreen(showBack: true),
             ),
           ],
         ),
@@ -112,7 +112,7 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/messages',
-              builder: (context, state) => const ConversationsScreen(),
+              builder: (context, state) => const ConversationsScreen(showBack: true),
             ),
           ],
         ),

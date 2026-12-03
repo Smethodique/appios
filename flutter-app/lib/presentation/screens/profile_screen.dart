@@ -4,6 +4,7 @@
 // Every destination and the resend-verification flow are unchanged.
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/config/api_config.dart';
@@ -11,9 +12,7 @@ import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/core/network/api_service.dart';
 import 'package:medcin_app/data/services/chat_service.dart';
 import 'package:medcin_app/presentation/providers/auth_provider.dart';
-import 'package:medcin_app/presentation/screens/chat/conversations_screen.dart';
 import 'package:medcin_app/presentation/screens/email_verification_screen.dart';
-import 'package:medcin_app/presentation/screens/subscription_screen.dart';
 import 'package:medcin_app/presentation/widgets/bubble_tile.dart';
 import 'package:medcin_app/presentation/widgets/dome_header.dart';
 // Nassreddin — mailto link of the support footer.
@@ -75,9 +74,10 @@ class ProfileScreen extends StatelessWidget {
                           trailing: unread > 0
                               ? StatusPill.amber(unread > 99 ? '99+' : '$unread')
                               : const Icon(Icons.chevron_right_rounded, color: AppColors.border),
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const ConversationsScreen()),
-                          ),
+                          // Navigate to the real Messages branch instead of
+                          // pushing a page on top of the profile branch: the
+                          // profile must stay reachable from the bottom tabs.
+                          onTap: () => context.go('/messages'),
                         ),
                         const SizedBox(height: AppSpacing.sm),
                         BubbleTile(
@@ -88,9 +88,9 @@ class ProfileScreen extends StatelessWidget {
                           title: 'Mon abonnement',
                           subtitle: 'Formules, factures et résiliation',
                           trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.border),
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
-                          ),
+                          // Same for Abonnement: switch branch, no extra route
+                          // stacked above the profile screen.
+                          onTap: () => context.go('/subscription'),
                         ),
                         const SizedBox(height: AppSpacing.sm),
                         BubbleTile(
