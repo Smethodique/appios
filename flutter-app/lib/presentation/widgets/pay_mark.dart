@@ -20,19 +20,17 @@ class PayMark extends StatelessWidget {
       child: Align(
         alignment: Alignment.center,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
           decoration: BoxDecoration(
-            color: AppColors.surface.withValues(alpha: 0.92),
-            borderRadius: AppRadius.pillAll,
-            border: Border.all(
-              color: AppColors.border.withValues(alpha: 0.55),
-            ),
+            // Opaque white so the logos keep full contrast on the gradient
+            // plan cards instead of picking up a green tint.
+            color: AppColors.surface,
+            borderRadius: AppRadius.mdAll,
+            border: Border.all(color: AppColors.border),
           ),
           child: Image.asset(
             'assets/images/pay.png',
             height: height,
-            // Decode at up to 6x for crisp logos on high-density screens.
-            cacheHeight: 960,
             fit: BoxFit.contain,
             filterQuality: FilterQuality.high,
             excludeFromSemantics: true,
