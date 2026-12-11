@@ -51,7 +51,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (server != null) return server;
     if (v == null || v.trim().isEmpty) return 'Le nom est requis.';
     if (!FullName.isComplete(v)) {
-      return 'Indique ton prénom et ton nom (ex. : Imane El Makhloufi).';
+      return 'Indique ton prénom et ton nom complets.';
     }
     return null;
   }

@@ -47,7 +47,7 @@ void main() {
     await tester.pump();
 
     expect(
-      find.text('Indique ton prénom et ton nom (ex. : Imane El Makhloufi).'),
+      find.text('Indique ton prénom et ton nom complets.'),
       findsOneWidget,
     );
 
