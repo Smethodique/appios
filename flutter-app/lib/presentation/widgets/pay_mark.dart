@@ -13,7 +13,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 
 class PayMark extends StatelessWidget {
-  const PayMark({super.key, this.height = 190});
+  const PayMark({super.key, this.height = 130});
 
   /// Rendered height of the whole mark (seal + networks). The width follows
   /// each part's aspect ratio and is capped by the available width.
