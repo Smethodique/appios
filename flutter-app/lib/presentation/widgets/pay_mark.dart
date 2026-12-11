@@ -20,7 +20,7 @@ class PayMark extends StatelessWidget {
       child: Align(
         alignment: Alignment.center,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 11),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
             color: AppColors.surface.withValues(alpha: 0.92),
             borderRadius: AppRadius.pillAll,
@@ -29,9 +29,9 @@ class PayMark extends StatelessWidget {
             ),
           ),
           child: Image.asset(
-            'assets/images/pay.png',
+            'assets/images/pay_mark.png',
             height: height,
-            // The source is 1344px wide; decode it small for a 20px mark.
+            // Decode at up to 6x for crisp logos on high-density screens.
             cacheHeight: 576,
             fit: BoxFit.contain,
             filterQuality: FilterQuality.high,
