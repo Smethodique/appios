@@ -1,5 +1,5 @@
 name: medcin_app
-description: DrImane - Application Pédiatrique
+description: doctorI - Application Pédiatrique
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -41,6 +41,7 @@ dependencies:
   share_plus: ^13.3.0
   url_launcher: ^6.3.2
   open_file: ^3.3.2
+  flutter_svg: ^2.0.10
 
 dev_dependencies:
   flutter_test:
