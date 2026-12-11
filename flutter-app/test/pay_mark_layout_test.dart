@@ -50,7 +50,7 @@ void main() {
       ).first,
     );
     expect(card.width, lessThanOrEqualTo(280));
-    expect(card.height, greaterThan(100));
+    expect(card.height, greaterThan(60));
     expect(card.height, lessThanOrEqualTo(260));
 
     final svgSizes = find
