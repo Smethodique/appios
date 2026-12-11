@@ -40,7 +40,18 @@ class PayMark extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('🔒', style: TextStyle(fontSize: labelSize * 0.9)),
+                    // Emoji glyphs ignore TextStyle.color, so tint the glyph
+                    // itself: srcIn keeps its alpha and paints it brand green.
+                    ColorFiltered(
+                      colorFilter: const ColorFilter.mode(
+                        AppColors.sageDeep,
+                        BlendMode.srcIn,
+                      ),
+                      child: Text(
+                        '🔒',
+                        style: TextStyle(fontSize: labelSize * 0.9),
+                      ),
+                    ),
                     const SizedBox(width: 5),
                     Text(
                       'Paiement sécurisé',
