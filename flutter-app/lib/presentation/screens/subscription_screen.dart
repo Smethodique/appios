@@ -18,6 +18,8 @@ import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/core/network/api_service.dart';
 import 'package:medcin_app/presentation/widgets/bubble_tile.dart';
 import 'package:medcin_app/presentation/widgets/dome_header.dart';
+// Nassreddin — payment mark under the pay button.
+import 'package:medcin_app/presentation/widgets/pay_mark.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -479,6 +481,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                     ),
                   ),
           ),
+          // Nassreddin — payment mark under the CTA (not on the active plan).
+          if (!isCurrent) ...[
+            const SizedBox(height: 8),
+            const PayMark(),
+          ],
         ],
       ),
     );

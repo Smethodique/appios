@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:medcin_app/presentation/widgets/dome_header.dart';
 // Nassreddin — payment confirmation screen.
 import 'package:medcin_app/presentation/screens/payment_success_screen.dart';
+// Nassreddin — payment mark under the pay button.
+import 'package:medcin_app/presentation/widgets/pay_mark.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/data/repositories/child_repository.dart';
@@ -485,6 +487,9 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
                                 ),
                               ),
                             ),
+                            // Nassreddin — payment mark under the CTA.
+                            const SizedBox(height: 8),
+                            const PayMark(),
                           ],
                         ),
                       ),

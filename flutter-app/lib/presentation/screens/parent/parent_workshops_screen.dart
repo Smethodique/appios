@@ -6,6 +6,8 @@ import 'package:medcin_app/presentation/screens/payment_success_screen.dart';
 // Nassreddin — doctor presence on the cards.
 import 'package:medcin_app/presentation/widgets/doctor_card.dart';
 import 'package:medcin_app/presentation/widgets/dome_header.dart';
+// Nassreddin — payment mark under the sign-up (paid) button.
+import 'package:medcin_app/presentation/widgets/pay_mark.dart';
 import 'package:medcin_app/presentation/widgets/primary_button.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/config/api_config.dart';
@@ -469,6 +471,11 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
               ),
             ),
           ),
+          // Nassreddin — payment mark only when the button actually pays.
+          if (!ended && !workshop.enrolled) ...[
+            const SizedBox(height: 8),
+            const PayMark(),
+          ],
         ],
       ),
     );
