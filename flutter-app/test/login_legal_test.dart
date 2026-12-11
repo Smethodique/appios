@@ -48,9 +48,9 @@ void main() {
     expect(find.text('En vous connectant, vous acceptez nos conditions :'),
         findsOneWidget);
     expect(find.text('Conditions générales'), findsOneWidget);
-    expect(find.text('Paiement & abonnement'), findsOneWidget);
     expect(find.text('Confidentialité'), findsOneWidget);
-    expect(find.text('Mentions légales'), findsOneWidget);
+    expect(find.text('Paiement & abonnement'), findsNothing);
+    expect(find.text('Mentions légales'), findsNothing);
 
     await settle(tester);
   });
@@ -66,21 +66,6 @@ void main() {
 
     expect(find.text('1. Objet'), findsOneWidget);
     expect(find.text('2. Compte'), findsOneWidget);
-
-    await settle(tester);
-  });
-
-  testWidgets('Tapping "Paiement & abonnement" opens the payment terms',
-      (WidgetTester tester) async {
-    await bootToLogin(tester);
-
-    await tester.ensureVisible(find.text('Paiement & abonnement'));
-    await tester.pump();
-    await tester.tap(find.text('Paiement & abonnement'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('1. Prix'), findsOneWidget);
-    expect(find.text('2. Moyens de paiement'), findsOneWidget);
 
     await settle(tester);
   });

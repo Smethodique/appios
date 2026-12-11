@@ -179,7 +179,7 @@ class _LoginScreenState extends State<LoginScreen>
             style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
       );
 
-  // Nassreddin — the legal entry point: conditions, payment and privacy are
+  // Nassreddin — the legal entry point: general conditions and privacy are
   // linked from the login page itself (owner's request 2026-12-11).
   Widget _legalNote(BuildContext context) {
     return Column(children: [
@@ -194,11 +194,7 @@ class _LoginScreenState extends State<LoginScreen>
         children: [
           _legalLink(context, 'Conditions générales', LegalDoc.terms),
           _legalDot(),
-          _legalLink(context, 'Paiement & abonnement', LegalDoc.payment),
-          _legalDot(),
           _legalLink(context, 'Confidentialité', null),
-          _legalDot(),
-          _legalLink(context, 'Mentions légales', LegalDoc.notice),
         ],
       ),
     ]);
