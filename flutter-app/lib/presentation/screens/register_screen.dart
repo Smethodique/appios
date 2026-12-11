@@ -3,6 +3,7 @@ import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/presentation/widgets/primary_button.dart';
 import 'package:go_router/go_router.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
+import 'package:medcin_app/core/utils/full_name.dart';
 import 'package:medcin_app/presentation/providers/auth_provider.dart';
 import 'package:medcin_app/presentation/screens/privacy_policy_screen.dart';
 
@@ -49,6 +50,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final server = _serverErrors['name'];
     if (server != null) return server;
     if (v == null || v.trim().isEmpty) return 'Le nom est requis.';
+    if (!FullName.isComplete(v)) {
+      return 'Indique ton prénom et ton nom (ex. : Imane El Makhloufi).';
+    }
     return null;
   }
 
@@ -92,7 +96,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _loading = true);
     try {
       await AuthProvider.instance.register(
-        name: _name.text,
+        name: FullName.normalize(_name.text),
         email: _email.text,
         password: _pass.text,
         confirmation: _confirm.text,
@@ -218,6 +222,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         controller: _name,
                         style: const TextStyle(color: AppColors.textPrimary),
                         textInputAction: TextInputAction.next,
+                        textCapitalization: TextCapitalization.words,
+                        autofillHints: const [AutofillHints.name],
                         decoration: _d('Nom complet',
                             prefix: const Icon(Icons.person_outline_rounded,
                                 color: AppColors.sage, size: 20)),
