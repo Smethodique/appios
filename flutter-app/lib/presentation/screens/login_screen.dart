@@ -9,6 +9,7 @@ import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/core/network/api_service.dart';
 import 'package:medcin_app/presentation/providers/auth_provider.dart';
+import 'package:medcin_app/presentation/screens/legal_screen.dart';
 import 'package:medcin_app/presentation/screens/privacy_policy_screen.dart';
 
 // Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
@@ -148,6 +149,60 @@ class _LoginScreenState extends State<LoginScreen>
         ),
         validator: (v) => v?.isEmpty == true ? '$l requis' : null,
       );
+
+  Widget _legalLink(BuildContext context, String label, LegalDoc? doc) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(6),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) =>
+            doc == null ? const PrivacyPolicyScreen() : LegalScreen(doc: doc),
+      )),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        child: Text(
+          label,
+          style: const TextStyle(
+            color: AppColors.sageText,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            decoration: TextDecoration.underline,
+            decorationColor: AppColors.sageLight,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _legalDot() => const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 1),
+        child: Text('·',
+            style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+      );
+
+  // Nassreddin — the legal entry point: conditions, payment and privacy are
+  // linked from the login page itself (owner's request 2026-12-11).
+  Widget _legalNote(BuildContext context) {
+    return Column(children: [
+      const Text(
+        'En vous connectant, vous acceptez nos conditions :',
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+      ),
+      Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          _legalLink(context, 'Conditions générales', LegalDoc.terms),
+          _legalDot(),
+          _legalLink(context, 'Paiement & abonnement', LegalDoc.payment),
+          _legalDot(),
+          _legalLink(context, 'Confidentialité', null),
+          _legalDot(),
+          _legalLink(context, 'Mentions légales', LegalDoc.notice),
+        ],
+      ),
+    ]);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -370,6 +425,8 @@ class _LoginScreenState extends State<LoginScreen>
                               ),
                             ),
                           ),
+                          const SizedBox(height: 18),
+                          _legalNote(context),
                           const SizedBox(height: 24),
                           // Nassreddin — the doctor's presence: photo and a personal line.
                           const DoctorWelcome(),
@@ -389,17 +446,6 @@ class _LoginScreenState extends State<LoginScreen>
                                             color: AppColors.sageText,
                                             fontWeight: FontWeight.w700))
                                   ]))),
-                          TextButton(
-                            onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                  builder: (_) => const PrivacyPolicyScreen()),
-                            ),
-                            child: const Text('Politique de confidentialité',
-                                style: TextStyle(
-                                    color: AppColors.sageText,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600)),
-                          ),
                         ]))))),
       ]),
     );
