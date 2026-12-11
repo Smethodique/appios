@@ -29,7 +29,7 @@ class PayMark extends StatelessWidget {
             ),
           ),
           child: Image.asset(
-            'assets/images/pay_mark.png',
+            'assets/images/pay.png',
             height: height,
             // Decode at up to 6x for crisp logos on high-density screens.
             cacheHeight: 576,
