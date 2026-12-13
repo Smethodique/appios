@@ -527,6 +527,12 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.sage,
               foregroundColor: Colors.white,
+              // Nassreddin — the app theme makes buttons full width
+              // (`Size.fromHeight`), which is an infinite minimum width:
+              // inside a Row that breaks layout ("Cannot hit test a render
+              // box with no size" on hover). Cap it for this compact row.
+              minimumSize: const Size(0, 46),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14)),
             ),
