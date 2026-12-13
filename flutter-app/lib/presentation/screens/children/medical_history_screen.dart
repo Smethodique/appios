@@ -73,30 +73,47 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
   void _syncFamily(MedicalHistory history) {
     _familySelected.clear();
     final saved = <String>[];
-    final known = _parentConditions.toSet();
-    final custom = <String>[];
     for (final raw in history.child?.parentAntecedents ?? const <String>[]) {
       final value = raw.trim();
       if (value.isEmpty) continue;
       saved.add(value);
-      if (known.contains(value)) {
-        _familySelected.add(value);
-      } else {
-        custom.add(value);
-      }
+      _familySelected.add(value);
     }
-    _familyOther.text = custom.join(', ');
+    _familyOther.text = '';
     _familySaved = saved;
     _editingFamily = saved.isEmpty;
+  }
+
+  List<String> get _familyChipOptions {
+    final options = <String>[..._parentConditions];
+    for (final value in [..._familySaved, ..._familySelected]) {
+      if (value.trim().isNotEmpty && !options.contains(value)) {
+        options.add(value);
+      }
+    }
+    return options;
+  }
+
+  void _addFamilyDraft() {
+    final parts = _familyOther.text
+        .split(',')
+        .map((value) => value.trim())
+        .where((value) => value.isNotEmpty);
+    if (parts.isEmpty) return;
+    setState(() {
+      _familyError = null;
+      _familySelected.remove('Aucune');
+      _familySelected.addAll(parts);
+      _familyOther.clear();
+    });
   }
 
   void _startEditingFamily() {
     setState(() {
       _familySelected
         ..clear()
-        ..addAll(_familySaved.where(_parentConditions.contains));
-      _familyOther.text =
-          _familySaved.where((v) => !_parentConditions.contains(v)).join(', ');
+        ..addAll(_familySaved);
+      _familyOther.text = '';
       _familyError = null;
       _editingFamily = true;
     });
@@ -108,7 +125,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
       _editingFamily = false;
       _familySelected
         ..clear()
-        ..addAll(_familySaved.where(_parentConditions.contains));
+        ..addAll(_familySaved);
       _familyOther.text = '';
     });
   }
@@ -160,7 +177,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
         _familySaved = List<String>.from(values);
         _familySelected
           ..clear()
-          ..addAll(values.where(_parentConditions.contains));
+          ..addAll(values);
         _familyOther.clear();
         _editingFamily = false;
       });
@@ -434,7 +451,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
       Wrap(
         spacing: 8,
         runSpacing: 8,
-        children: _parentConditions.map((condition) {
+        children: _familyChipOptions.map((condition) {
           final selected = _familySelected.contains(condition);
           return FilterChip(
             label: Text(condition),
@@ -456,6 +473,8 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
       const SizedBox(height: 12),
       TextField(
         controller: _familyOther,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _addFamilyDraft(),
         onChanged: (_) {
           if (_familyError != null) {
             setState(() => _familyError = null);
@@ -469,6 +488,12 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
           fillColor: AppColors.canvas,
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          suffixIcon: TextButton(
+            onPressed: _addFamilyDraft,
+            style: TextButton.styleFrom(foregroundColor: AppColors.sageText),
+            child: const Text('Ajouter',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+          ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
             borderSide: const BorderSide(color: AppColors.border),
