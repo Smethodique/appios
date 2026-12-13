@@ -33,6 +33,8 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
   String? _error;
   final Set<String> _familySelected = <String>{};
   final TextEditingController _familyOther = TextEditingController();
+  List<String> _familySaved = <String>[];
+  bool _editingFamily = false;
   bool _savingFamily = false;
   String? _familyError;
 
@@ -70,11 +72,13 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
 
   void _syncFamily(MedicalHistory history) {
     _familySelected.clear();
+    final saved = <String>[];
     final known = _parentConditions.toSet();
     final custom = <String>[];
     for (final raw in history.child?.parentAntecedents ?? const <String>[]) {
       final value = raw.trim();
       if (value.isEmpty) continue;
+      saved.add(value);
       if (known.contains(value)) {
         _familySelected.add(value);
       } else {
@@ -82,6 +86,31 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
       }
     }
     _familyOther.text = custom.join(', ');
+    _familySaved = saved;
+    _editingFamily = saved.isEmpty;
+  }
+
+  void _startEditingFamily() {
+    setState(() {
+      _familySelected
+        ..clear()
+        ..addAll(_familySaved.where(_parentConditions.contains));
+      _familyOther.text =
+          _familySaved.where((v) => !_parentConditions.contains(v)).join(', ');
+      _familyError = null;
+      _editingFamily = true;
+    });
+  }
+
+  void _cancelFamily() {
+    setState(() {
+      _familyError = null;
+      _editingFamily = false;
+      _familySelected
+        ..clear()
+        ..addAll(_familySaved.where(_parentConditions.contains));
+      _familyOther.text = '';
+    });
   }
 
   void _toggleFamily(String value, bool selected) {
@@ -128,10 +157,12 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
       await ChildRepository.updateParentAntecedents(widget.childId, values);
       if (!mounted) return;
       setState(() {
+        _familySaved = List<String>.from(values);
         _familySelected
           ..clear()
-          ..addAll(values);
+          ..addAll(values.where(_parentConditions.contains));
         _familyOther.clear();
+        _editingFamily = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -278,6 +309,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
   }
 
   Widget _parentAntecedentsCard() {
+    final editing = _editingFamily || _familySaved.isEmpty;
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
       padding: const EdgeInsets.all(16),
@@ -309,106 +341,183 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                     color: AppColors.sage, size: 22),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Antécédents du parent',
+                    const Text('Antécédents du parent',
                         style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                             color: AppColors.sageText)),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
-                      'Ce qui existe dans la famille (tension, diabète…). Coche « Aucune » si rien.',
-                      style: TextStyle(
+                      editing
+                          ? 'Coche les antécédents présents dans la famille. Coche « Aucune » si rien.'
+                          : 'Antécédents enregistrés pour la famille.',
+                      style: const TextStyle(
                           fontSize: 12, color: AppColors.textSecondary),
                     ),
                   ],
                 ),
               ),
+              if (!editing)
+                TextButton.icon(
+                  onPressed: _startEditingFamily,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.sageText,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  icon: const Icon(Icons.edit_rounded, size: 16),
+                  label: const Text('Modifier',
+                      style:
+                          TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                ),
             ],
           ),
           const SizedBox(height: 14),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: _parentConditions.map((condition) {
-              final selected = _familySelected.contains(condition);
-              return FilterChip(
-                label: Text(condition),
-                selected: selected,
-                onSelected: (value) => _toggleFamily(condition, value),
-                backgroundColor: AppColors.canvas,
-                selectedColor: AppColors.sage.withValues(alpha: 0.20),
-                checkmarkColor: AppColors.sageText,
-                side: BorderSide(
-                    color: selected ? AppColors.sage : AppColors.border),
-                labelStyle: TextStyle(
-                  fontSize: 12,
-                  color:
-                      selected ? AppColors.sageText : AppColors.textSecondary,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                ),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _familyOther,
-            onChanged: (_) {
-              if (_familyError != null) {
-                setState(() => _familyError = null);
-              }
-            },
-            decoration: InputDecoration(
-              hintText: 'Autre antécédent (facultatif)',
-              hintStyle:
-                  const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
-              filled: true,
-              fillColor: AppColors.canvas,
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.border),
-              ),
-            ),
-          ),
-          if (_familyError != null) ...[
-            const SizedBox(height: 8),
-            Text(_familyError!,
-                style: const TextStyle(color: AppColors.danger, fontSize: 12)),
-          ],
-          const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerRight,
-            child: FilledButton.icon(
-              onPressed: _savingFamily ? null : _saveFamily,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.sage,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14)),
-              ),
-              icon: _savingFamily
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white))
-                  : const Icon(Icons.check_rounded, size: 18),
-              label: const Text('Enregistrer',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
-            ),
-          ),
+          if (editing) ..._familyEditor() else ..._familySummary(),
         ],
       ),
     );
+  }
+
+  List<Widget> _familySummary() {
+    if (_familySaved.length == 1 && _familySaved.first == 'Aucune') {
+      return [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: AppColors.sage.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: const Text(
+            'Aucun antécédent familial déclaré.',
+            style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+          ),
+        ),
+      ];
+    }
+
+    final items = _familySaved.where((value) => value != 'Aucune').toList();
+    return [
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: items
+            .map((value) => Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: AppColors.sage.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(30),
+                    border: Border.all(
+                        color: AppColors.sage.withValues(alpha: 0.30)),
+                  ),
+                  child: Text(
+                    value,
+                    style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.sageText,
+                        fontWeight: FontWeight.w600),
+                  ),
+                ))
+            .toList(),
+      ),
+    ];
+  }
+
+  List<Widget> _familyEditor() {
+    return [
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: _parentConditions.map((condition) {
+          final selected = _familySelected.contains(condition);
+          return FilterChip(
+            label: Text(condition),
+            selected: selected,
+            onSelected: (value) => _toggleFamily(condition, value),
+            backgroundColor: AppColors.canvas,
+            selectedColor: AppColors.sage.withValues(alpha: 0.20),
+            checkmarkColor: AppColors.sageText,
+            side:
+                BorderSide(color: selected ? AppColors.sage : AppColors.border),
+            labelStyle: TextStyle(
+              fontSize: 12,
+              color: selected ? AppColors.sageText : AppColors.textSecondary,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
+          );
+        }).toList(),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _familyOther,
+        onChanged: (_) {
+          if (_familyError != null) {
+            setState(() => _familyError = null);
+          }
+        },
+        decoration: InputDecoration(
+          hintText: 'Autre antécédent (facultatif)',
+          hintStyle:
+              const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+          filled: true,
+          fillColor: AppColors.canvas,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: AppColors.border),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: AppColors.border),
+          ),
+        ),
+      ),
+      if (_familyError != null) ...[
+        const SizedBox(height: 8),
+        Text(_familyError!,
+            style: const TextStyle(color: AppColors.danger, fontSize: 12)),
+      ],
+      const SizedBox(height: 12),
+      Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          if (_familySaved.isNotEmpty) ...[
+            TextButton(
+              onPressed: _savingFamily ? null : _cancelFamily,
+              style: TextButton.styleFrom(
+                  foregroundColor: AppColors.textSecondary),
+              child: const Text('Annuler'),
+            ),
+            const SizedBox(width: 8),
+          ],
+          FilledButton.icon(
+            onPressed: _savingFamily ? null : _saveFamily,
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.sage,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
+            ),
+            icon: _savingFamily
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: Colors.white))
+                : const Icon(Icons.check_rounded, size: 18),
+            label: const Text('Enregistrer',
+                style: TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    ];
   }
 
   String? _doctor(String? name) {
