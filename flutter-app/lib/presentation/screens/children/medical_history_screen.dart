@@ -16,9 +16,25 @@ class MedicalHistoryScreen extends StatefulWidget {
 }
 
 class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
+  static const _parentConditions = <String>[
+    'Aucune',
+    'Hypertension (tension)',
+    'Diabète',
+    'Asthme',
+    'Allergies',
+    'Maladie cardiaque',
+    'Cholestérol',
+    'Maladie rénale',
+    'Cancer',
+  ];
+
   MedicalHistory? _history;
   bool _loading = true;
   String? _error;
+  final Set<String> _familySelected = <String>{};
+  final TextEditingController _familyOther = TextEditingController();
+  bool _savingFamily = false;
+  String? _familyError;
 
   @override
   void initState() {
@@ -33,7 +49,12 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
     });
     try {
       final history = await ChildRepository.medicalHistory(widget.childId);
-      if (mounted) setState(() => _history = history);
+      if (mounted) {
+        setState(() {
+          _history = history;
+          _syncFamily(history);
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
     } finally {
@@ -42,11 +63,96 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
   }
 
   @override
+  void dispose() {
+    _familyOther.dispose();
+    super.dispose();
+  }
+
+  void _syncFamily(MedicalHistory history) {
+    _familySelected.clear();
+    final known = _parentConditions.toSet();
+    final custom = <String>[];
+    for (final raw in history.child?.parentAntecedents ?? const <String>[]) {
+      final value = raw.trim();
+      if (value.isEmpty) continue;
+      if (known.contains(value)) {
+        _familySelected.add(value);
+      } else {
+        custom.add(value);
+      }
+    }
+    _familyOther.text = custom.join(', ');
+  }
+
+  void _toggleFamily(String value, bool selected) {
+    setState(() {
+      _familyError = null;
+      if (value == 'Aucune') {
+        if (selected) {
+          _familySelected
+            ..clear()
+            ..add('Aucune');
+          _familyOther.clear();
+        } else {
+          _familySelected.remove('Aucune');
+        }
+      } else if (selected) {
+        _familySelected.remove('Aucune');
+        _familySelected.add(value);
+      } else {
+        _familySelected.remove(value);
+      }
+    });
+  }
+
+  Future<void> _saveFamily() async {
+    final values = <String>[..._familySelected];
+    for (final extra in _familyOther.text.split(',')) {
+      final value = extra.trim();
+      if (value.isNotEmpty && !values.contains(value)) values.add(value);
+    }
+    if (values.contains('Aucune') && values.length > 1) {
+      values.remove('Aucune');
+    }
+    if (values.isEmpty) {
+      setState(() =>
+          _familyError = "Coche « Aucune » si le parent n'a aucun antécédent.");
+      return;
+    }
+
+    setState(() {
+      _savingFamily = true;
+      _familyError = null;
+    });
+    try {
+      await ChildRepository.updateParentAntecedents(widget.childId, values);
+      if (!mounted) return;
+      setState(() {
+        _familySelected
+          ..clear()
+          ..addAll(values);
+        _familyOther.clear();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Antécédents du parent enregistrés.'),
+          backgroundColor: AppColors.sage,
+        ),
+      );
+    } catch (e) {
+      if (mounted) setState(() => _familyError = e.toString());
+    } finally {
+      if (mounted) setState(() => _savingFamily = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.canvas,
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.sage))
+          ? const Center(
+              child: CircularProgressIndicator(color: AppColors.sage))
           : RefreshIndicator(
               onRefresh: _load,
               color: AppColors.sage,
@@ -59,6 +165,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                       child: Text(_error!,
                           style: const TextStyle(color: AppColors.danger)),
                     ),
+                  _parentAntecedentsCard(),
                   if (_history?.isEmpty ?? true)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 80),
@@ -93,7 +200,8 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                                 icon: Icons.medication_rounded,
                                 color: AppColors.sage,
                                 date: Formatters.date(p.date),
-                                title: 'Prescription${p.itemsText.isNotEmpty ? '' : ''}',
+                                title:
+                                    'Prescription${p.itemsText.isNotEmpty ? '' : ''}',
                                 lines: [
                                   if (p.itemsText.isNotEmpty) p.itemsText,
                                   if (_doctor(p.doctorName) != null)
@@ -113,9 +221,12 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                                 date: Formatters.date(t.date),
                                 title: t.type ?? 'Traitement',
                                 lines: [
-                                  if (t.plan != null && t.plan!.isNotEmpty) t.plan!,
-                                  if (t.notes != null && t.notes!.isNotEmpty) t.notes!,
-                                  if (_doctor(t.doctorName) != null) _doctor(t.doctorName)!,
+                                  if (t.plan != null && t.plan!.isNotEmpty)
+                                    t.plan!,
+                                  if (t.notes != null && t.notes!.isNotEmpty)
+                                    t.notes!,
+                                  if (_doctor(t.doctorName) != null)
+                                    _doctor(t.doctorName)!,
                                 ],
                               ))
                           .toList(),
@@ -131,9 +242,31 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                                 date: null,
                                 title: a.name ?? 'Allergie',
                                 lines: [
-                                  if (a.severity != null && a.severity!.isNotEmpty)
+                                  if (a.severity != null &&
+                                      a.severity!.isNotEmpty)
                                     'Sévérité : ${a.severity}',
-                                  if (a.notes != null && a.notes!.isNotEmpty) a.notes!,
+                                  if (a.notes != null && a.notes!.isNotEmpty)
+                                    a.notes!,
+                                ],
+                              ))
+                          .toList(),
+                    ),
+                  if ((_history?.antecedents.isNotEmpty ?? false))
+                    _section(
+                      Icons.history_rounded,
+                      "Antécédents de l'enfant",
+                      _history!.antecedents
+                          .map((n) => _EventTile(
+                                icon: Icons.history_rounded,
+                                color: AppColors.sage,
+                                date: Formatters.date(n.date),
+                                title: 'Antécédent',
+                                lines: [
+                                  if (n.notes != null && n.notes!.isNotEmpty)
+                                    n.notes!,
+                                  if (n.authorLabel != null &&
+                                      n.authorLabel!.isNotEmpty)
+                                    'Déclaré par ${n.authorLabel}',
                                 ],
                               ))
                           .toList(),
@@ -141,6 +274,140 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                 ],
               ),
             ),
+    );
+  }
+
+  Widget _parentAntecedentsCard() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.sage.withValues(alpha: 0.22)),
+        boxShadow: [
+          BoxShadow(
+              color: AppColors.forest.withValues(alpha: 0.05),
+              blurRadius: 14,
+              offset: const Offset(0, 4)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: AppColors.sage.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(Icons.family_restroom_rounded,
+                    color: AppColors.sage, size: 22),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Antécédents du parent',
+                        style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.sageText)),
+                    SizedBox(height: 2),
+                    Text(
+                      'Ce qui existe dans la famille (tension, diabète…). Coche « Aucune » si rien.',
+                      style: TextStyle(
+                          fontSize: 12, color: AppColors.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _parentConditions.map((condition) {
+              final selected = _familySelected.contains(condition);
+              return FilterChip(
+                label: Text(condition),
+                selected: selected,
+                onSelected: (value) => _toggleFamily(condition, value),
+                backgroundColor: AppColors.canvas,
+                selectedColor: AppColors.sage.withValues(alpha: 0.20),
+                checkmarkColor: AppColors.sageText,
+                side: BorderSide(
+                    color: selected ? AppColors.sage : AppColors.border),
+                labelStyle: TextStyle(
+                  fontSize: 12,
+                  color:
+                      selected ? AppColors.sageText : AppColors.textSecondary,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _familyOther,
+            onChanged: (_) {
+              if (_familyError != null) {
+                setState(() => _familyError = null);
+              }
+            },
+            decoration: InputDecoration(
+              hintText: 'Autre antécédent (facultatif)',
+              hintStyle:
+                  const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+              filled: true,
+              fillColor: AppColors.canvas,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: AppColors.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: AppColors.border),
+              ),
+            ),
+          ),
+          if (_familyError != null) ...[
+            const SizedBox(height: 8),
+            Text(_familyError!,
+                style: const TextStyle(color: AppColors.danger, fontSize: 12)),
+          ],
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.icon(
+              onPressed: _savingFamily ? null : _saveFamily,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.sage,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
+              ),
+              icon: _savingFamily
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.white))
+                  : const Icon(Icons.check_rounded, size: 18),
+              label: const Text('Enregistrer',
+                  style: TextStyle(fontWeight: FontWeight.w700)),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -156,7 +423,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
       if (c.plan != null && c.plan!.isNotEmpty) 'Plan : ${c.plan}',
       if (_doctor(c.doctorName) != null) _doctor(c.doctorName)!,
     ];
-    return lines.isEmpty ? ['Consultation' ] : lines;
+    return lines.isEmpty ? ['Consultation'] : lines;
   }
 
   Widget _section(IconData headerIcon, String title, List<Widget> tiles) {
@@ -171,7 +438,9 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
               const SizedBox(width: 8),
               Text(title,
                   style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.sageText)),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.sageText)),
             ],
           ),
           const SizedBox(height: 10),
@@ -302,7 +571,8 @@ class _EventTile extends StatelessWidget {
                         padding: const EdgeInsets.only(top: 2),
                         child: Text(line,
                             style: const TextStyle(
-                                color: AppColors.textSecondary, fontSize: 12.5)),
+                                color: AppColors.textSecondary,
+                                fontSize: 12.5)),
                       ),
                 ],
               ],

@@ -8,6 +8,7 @@ class Child {
   final String? birthDate;
   final String? gender;
   final String? bloodGroup;
+  final List<String> parentAntecedents;
   final String? relationship;
   final bool validated;
   final String? parentName;
@@ -24,6 +25,7 @@ class Child {
     this.birthDate,
     this.gender,
     this.bloodGroup,
+    this.parentAntecedents = const [],
     this.relationship,
     this.validated = false,
     this.parentName,
@@ -43,8 +45,10 @@ class Child {
       birthDate: json['birth_date'],
       gender: json['gender'],
       bloodGroup: json['blood_group'],
+      parentAntecedents: _toStringList(json['parent_antecedents']),
       relationship: json['relationship'],
-      validated: json['validated_by_doctor'] == true || json['validated'] == true,
+      validated:
+          json['validated_by_doctor'] == true || json['validated'] == true,
       parentName: json['parent']?['name'] ?? json['parent_name'],
       doctorName: json['doctor']?['name'],
       photo: photo is String && photo.isNotEmpty ? photo : null,
@@ -80,5 +84,22 @@ class Child {
     if (value == null) return null;
     if (value is num) return value.toInt();
     return int.tryParse(value.toString());
+  }
+
+  static List<String> _toStringList(dynamic value) {
+    if (value is List) {
+      return value
+          .map((e) => e?.toString().trim() ?? '')
+          .where((e) => e.isNotEmpty)
+          .toList();
+    }
+    if (value is String && value.trim().isNotEmpty) {
+      return value
+          .split(',')
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+    }
+    return const [];
   }
 }

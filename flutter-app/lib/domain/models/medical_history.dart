@@ -1,3 +1,5 @@
+import 'package:medcin_app/domain/models/child.dart';
+
 /// Older servers may omit `can_edit`; a parent-authored entry is still editable.
 bool _canEdit(Map<String, dynamic> json) {
   final flag = json['can_edit'];
@@ -6,6 +8,7 @@ bool _canEdit(Map<String, dynamic> json) {
 }
 
 class MedicalHistory {
+  final Child? child;
   final List<Consultation> consultations;
   final List<PrescriptionItem> prescriptions;
   final List<AllergyItem> allergies;
@@ -15,6 +18,7 @@ class MedicalHistory {
   final List<DossierDocument> documents;
 
   const MedicalHistory({
+    this.child,
     this.consultations = const [],
     this.prescriptions = const [],
     this.allergies = const [],
@@ -26,26 +30,34 @@ class MedicalHistory {
 
   factory MedicalHistory.fromJson(Map<String, dynamic> json) {
     return MedicalHistory(
+      child: json['child'] is Map
+          ? Child.fromJson((json['child'] as Map).cast<String, dynamic>())
+          : null,
       consultations: (json['consultations'] as List? ?? [])
           .map((e) => Consultation.fromJson((e as Map).cast<String, dynamic>()))
           .toList(),
       prescriptions: (json['prescriptions'] as List? ?? [])
-          .map((e) => PrescriptionItem.fromJson((e as Map).cast<String, dynamic>()))
+          .map((e) =>
+              PrescriptionItem.fromJson((e as Map).cast<String, dynamic>()))
           .toList(),
       allergies: (json['allergies'] as List? ?? [])
           .map((e) => AllergyItem.fromJson((e as Map).cast<String, dynamic>()))
           .toList(),
       treatments: (json['treatments'] as List? ?? [])
-          .map((e) => TreatmentItem.fromJson((e as Map).cast<String, dynamic>()))
+          .map(
+              (e) => TreatmentItem.fromJson((e as Map).cast<String, dynamic>()))
           .toList(),
       observations: (json['observations'] as List? ?? [])
-          .map((e) => DossierEntry.fromJson((e as Map).cast<String, dynamic>(), 'observation'))
+          .map((e) => DossierEntry.fromJson(
+              (e as Map).cast<String, dynamic>(), 'observation'))
           .toList(),
       antecedents: (json['antecedents'] as List? ?? [])
-          .map((e) => DossierEntry.fromJson((e as Map).cast<String, dynamic>(), 'antecedent'))
+          .map((e) => DossierEntry.fromJson(
+              (e as Map).cast<String, dynamic>(), 'antecedent'))
           .toList(),
       documents: (json['documents'] as List? ?? [])
-          .map((e) => DossierDocument.fromJson((e as Map).cast<String, dynamic>()))
+          .map((e) =>
+              DossierDocument.fromJson((e as Map).cast<String, dynamic>()))
           .toList(),
     );
   }

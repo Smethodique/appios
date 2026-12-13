@@ -14,10 +14,11 @@ import 'package:medcin_app/presentation/screens/children/vaccinations_screen.dar
 class ChildDashboardScreen extends StatefulWidget {
   final Child child;
 
-  /// Nassreddin — tab to open first (0 vaccins, 1 croissance, 2 documents,
-  /// 3 antécédents); the Home family strip deep-links here.
+  /// Nassreddin — tab to open first (0 antécédents, 1 vaccins,
+  /// 2 croissance, 3 documents); the Home family strip deep-links here.
   final int initialTab;
-  const ChildDashboardScreen({super.key, required this.child, this.initialTab = 0});
+  const ChildDashboardScreen(
+      {super.key, required this.child, this.initialTab = 0});
 
   @override
   State<ChildDashboardScreen> createState() => _ChildDashboardScreenState();
@@ -59,7 +60,8 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(_child.fullName,
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w700, fontSize: 17)),
               if (_child.ageLabel != null && _child.ageLabel!.isNotEmpty)
                 Text(
                   _child.ageDays == null
@@ -91,19 +93,19 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen> {
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white70,
             tabs: [
+              Tab(icon: Icon(Icons.history_rounded), text: 'Antécédents'),
               Tab(icon: Icon(Icons.vaccines_rounded), text: 'Vaccins'),
               Tab(icon: Icon(Icons.monitor_weight_rounded), text: 'Croissance'),
               Tab(icon: Icon(Icons.folder_rounded), text: 'Documents'),
-              Tab(icon: Icon(Icons.history_rounded), text: 'Antécédents'),
             ],
           ),
         ),
         body: TabBarView(
           children: [
+            MedicalHistoryScreen(childId: _child.id),
             VaccinationsScreen(childId: _child.id),
             GrowthScreen(child: _child),
             DocumentsScreen(childId: _child.id),
-            MedicalHistoryScreen(childId: _child.id),
           ],
         ),
       ),

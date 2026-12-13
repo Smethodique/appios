@@ -482,11 +482,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       onVaccines: () => _openCarnet(
                           _glance?.vaccinesChild ??
                               (_children.isEmpty ? null : _children.first),
-                          0),
+                          1),
                       onGrowth: () => _openCarnet(
                           _glance?.measureChild ??
                               (_children.isEmpty ? null : _children.first),
-                          1),
+                          2),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     // Nassreddin — owner: workshops first, above the content tiles;

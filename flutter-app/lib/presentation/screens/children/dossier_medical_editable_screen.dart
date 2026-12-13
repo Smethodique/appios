@@ -149,6 +149,9 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                 children: [
                   if (_error != null) _errorCard(_error!),
                   if (allWarnings.isNotEmpty) _warningBanner(allWarnings),
+                  if (history != null &&
+                      (history.child?.parentAntecedents.isNotEmpty ?? false))
+                    _familyCard(history.child!.parentAntecedents),
                   if (history == null)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 60),
@@ -414,6 +417,40 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
               child: Text('• $w',
                   style: const TextStyle(color: ink, fontSize: 12)),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _familyCard(List<String> antecedents) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.sage.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.sage.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.family_restroom_rounded,
+                  color: AppColors.sage, size: 18),
+              SizedBox(width: 8),
+              Text('Antécédents du parent',
+                  style: TextStyle(
+                      color: AppColors.sageText,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            antecedents.join(' · '),
+            style: const TextStyle(color: ink, fontSize: 12.5),
           ),
         ],
       ),

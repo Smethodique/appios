@@ -8,9 +8,7 @@ class ChildRepository {
   static Future<List<Child>> list() async {
     final data = await ApiService.get(ApiConfig.childrenEndpoint);
     final list = data is List ? data : (data['data'] as List? ?? []);
-    return list
-        .map((e) => Child.fromJson(e as Map<String, dynamic>))
-        .toList();
+    return list.map((e) => Child.fromJson(e as Map<String, dynamic>)).toList();
   }
 
   static Future<List<GrowthMeasurement>> growthData(int childId) async {
@@ -27,12 +25,15 @@ class ChildRepository {
       growthDataDetailed(int childId) async {
     final data = await ApiService.get(
         '${ApiConfig.childrenEndpoint}/$childId/growth-data');
-    final map = data is Map ? data.cast<String, dynamic>() : <String, dynamic>{};
+    final map =
+        data is Map ? data.cast<String, dynamic>() : <String, dynamic>{};
     return (
       measurements: (map['measurements'] as List? ?? [])
-          .map((e) => GrowthMeasurement.fromJson((e as Map).cast<String, dynamic>()))
+          .map((e) =>
+              GrowthMeasurement.fromJson((e as Map).cast<String, dynamic>()))
           .toList(),
-      warnings: (map['warnings'] as List? ?? []).map((e) => e.toString()).toList(),
+      warnings:
+          (map['warnings'] as List? ?? []).map((e) => e.toString()).toList(),
     );
   }
 
@@ -49,8 +50,7 @@ class ChildRepository {
       body: {
         if (weight != null) 'weight': weight,
         if (height != null) 'height': height,
-        if (headCircumference != null)
-          'head_circumference': headCircumference,
+        if (headCircumference != null) 'head_circumference': headCircumference,
         'measured_at': measuredAt,
       },
     );
@@ -119,6 +119,19 @@ class ChildRepository {
   }
 
   // ── Dossier médical (parent-éditable) ──
+
+  /// Family history declared by the parent (e.g. hypertension, "Aucune").
+  static Future<Child> updateParentAntecedents(
+    int id,
+    List<String> antecedents,
+  ) async {
+    final data = await ApiService.patch(
+      '${ApiConfig.childrenEndpoint}/$id',
+      body: {'parent_antecedents': antecedents},
+    );
+    final child = data is Map ? (data['child'] ?? data) : null;
+    return Child.fromJson((child as Map).cast<String, dynamic>());
+  }
 
   static Future<MedicalHistory> dossier(int childId) => medicalHistory(childId);
 
