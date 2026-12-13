@@ -122,8 +122,8 @@ class _ParentAppointmentsScreenState extends State<ParentAppointmentsScreen> {
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-          color: bg, borderRadius: BorderRadius.circular(999)),
+      decoration:
+          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
       child: Text(label,
           style:
               TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w700)),
@@ -157,7 +157,8 @@ class _ParentAppointmentsScreenState extends State<ParentAppointmentsScreen> {
               size: 16, color: AppColors.sage),
           const SizedBox(width: 6),
           Text(_fmtDate(a),
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+              style: const TextStyle(
+                  color: AppColors.textSecondary, fontSize: 13)),
           const SizedBox(width: 12),
           const Icon(Icons.medical_services_outlined,
               size: 16, color: AppColors.sage),
@@ -167,13 +168,28 @@ class _ParentAppointmentsScreenState extends State<ParentAppointmentsScreen> {
             child: Text(a.displayType,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                style: const TextStyle(
+                    color: AppColors.textSecondary, fontSize: 13)),
           ),
+        ]),
+        const SizedBox(height: 6),
+        Row(children: [
+          Icon(
+              a.isCabinet
+                  ? Icons.local_hospital_rounded
+                  : Icons.videocam_rounded,
+              size: 16,
+              color: AppColors.sage),
+          const SizedBox(width: 6),
+          Text('${a.modeLabel} · ${a.priceDh} DH',
+              style: const TextStyle(
+                  color: AppColors.textSecondary, fontSize: 13)),
         ]),
         if (a.reason != null && a.reason!.isNotEmpty) ...[
           const SizedBox(height: 8),
           Text('Motif : ${a.reason}',
-              style: const TextStyle(color: AppColors.textPrimary, fontSize: 13)),
+              style:
+                  const TextStyle(color: AppColors.textPrimary, fontSize: 13)),
         ],
         if (a.isPending) ...[
           const SizedBox(height: 12),
@@ -203,8 +219,7 @@ class _ParentAppointmentsScreenState extends State<ParentAppointmentsScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
           final created = await Navigator.of(context).push<bool>(
-            MaterialPageRoute(
-                builder: (_) => const AppointmentRequestScreen()),
+            MaterialPageRoute(builder: (_) => const AppointmentRequestScreen()),
           );
           if (created == true) _load();
         },
@@ -213,58 +228,64 @@ class _ParentAppointmentsScreenState extends State<ParentAppointmentsScreen> {
         foregroundColor: AppColors.forest,
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.pillAll),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Prendre rendez-vous', style: TextStyle(fontWeight: FontWeight.w800)),
+        label: const Text('Prendre rendez-vous',
+            style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: Column(children: [
-        const DomeHeader(title: 'Mes rendez-vous', subtitle: 'Consultations à venir et passées', showBack: true),
-        Expanded(child: _loading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppColors.sage))
-          : _error != null
-              ? Center(child: Text(_error!))
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  color: AppColors.sage,
-                  child: _appointments.isEmpty
-                      ? ListView(children: const [
-                          SizedBox(height: 160),
-                          Center(
-                            child: Padding(
-                              padding: EdgeInsets.all(32),
-                              child: Text(
-                                'Aucun rendez-vous pour le moment.\nPrenez rendez-vous avec votre médecin.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                    color: AppColors.textSecondary, fontSize: 15),
+        const DomeHeader(
+            title: 'Mes rendez-vous',
+            subtitle: 'Consultations à venir et passées',
+            showBack: true),
+        Expanded(
+          child: _loading
+              ? const Center(
+                  child: CircularProgressIndicator(color: AppColors.sage))
+              : _error != null
+                  ? Center(child: Text(_error!))
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      color: AppColors.sage,
+                      child: _appointments.isEmpty
+                          ? ListView(children: const [
+                              SizedBox(height: 160),
+                              Center(
+                                child: Padding(
+                                  padding: EdgeInsets.all(32),
+                                  child: Text(
+                                    'Aucun rendez-vous pour le moment.\nPrenez rendez-vous avec votre médecin.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                        color: AppColors.textSecondary,
+                                        fontSize: 15),
+                                  ),
+                                ),
                               ),
+                            ])
+                          : ListView(
+                              padding: const EdgeInsets.all(20),
+                              children: [
+                                if (pending.isNotEmpty) ...[
+                                  const Text('Demandes en attente',
+                                      style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.sageText)),
+                                  const SizedBox(height: 12),
+                                  ...pending.map(_card),
+                                  const SizedBox(height: 8),
+                                ],
+                                if (others.isNotEmpty) ...[
+                                  const Text('Historique',
+                                      style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.sageText)),
+                                  const SizedBox(height: 12),
+                                  ...others.map(_card),
+                                ],
+                              ],
                             ),
-                          ),
-                        ])
-                      : ListView(
-                          padding: const EdgeInsets.all(20),
-                          children: [
-                            if (pending.isNotEmpty) ...[
-                              const Text('Demandes en attente',
-                                  style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.sageText)),
-                              const SizedBox(height: 12),
-                              ...pending.map(_card),
-                              const SizedBox(height: 8),
-                            ],
-                            if (others.isNotEmpty) ...[
-                              const Text('Historique',
-                                  style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.sageText)),
-                              const SizedBox(height: 12),
-                              ...others.map(_card),
-                            ],
-                          ],
-                        ),
-                ),
+                    ),
         ),
       ]),
     );

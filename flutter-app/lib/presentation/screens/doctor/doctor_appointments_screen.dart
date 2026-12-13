@@ -77,7 +77,8 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
   }
 
   Future<void> _confirm(Appointment a) async {
-    DateTime date = a.scheduledAt ?? DateTime.now().add(const Duration(days: 1));
+    DateTime date =
+        a.scheduledAt ?? DateTime.now().add(const Duration(days: 1));
     TimeOfDay time = a.scheduledAt != null
         ? TimeOfDay.fromDateTime(a.scheduledAt!)
         : const TimeOfDay(hour: 9, minute: 0);
@@ -97,11 +98,9 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
                     fontSize: 17,
                     fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
-            Text(
-                'Ajustez la date/heure si nécessaire pour ${a.childName}.',
+            Text('Ajustez la date/heure si nécessaire pour ${a.childName}.',
                 textAlign: TextAlign.center,
-                style:
-                    const TextStyle(color: Colors.white54, fontSize: 13)),
+                style: const TextStyle(color: Colors.white54, fontSize: 13)),
             const SizedBox(height: 20),
             Row(children: [
               Expanded(
@@ -111,8 +110,7 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
                       context: ctx,
                       initialDate: date,
                       firstDate: DateTime.now(),
-                      lastDate:
-                          DateTime.now().add(const Duration(days: 365)),
+                      lastDate: DateTime.now().add(const Duration(days: 365)),
                     );
                     if (picked != null) setSheet(() => date = picked);
                   },
@@ -129,8 +127,8 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () async {
-                    final picked = await showTimePicker(
-                        context: ctx, initialTime: time);
+                    final picked =
+                        await showTimePicker(context: ctx, initialTime: time);
                     if (picked != null) setSheet(() => time = picked);
                   },
                   icon: const Icon(Icons.access_time_rounded, size: 18),
@@ -220,6 +218,27 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
     }
   }
 
+  Widget _modeBadge(Appointment a) {
+    final cabinet = a.isCabinet;
+    final color = cabinet ? const Color(0xFFFBBF24) : const Color(0xFF60A5FA);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(cabinet ? Icons.local_hospital_rounded : Icons.videocam_rounded,
+            size: 12, color: color),
+        const SizedBox(width: 5),
+        Text('${a.modeLabel} · ${a.priceDh} DH',
+            style: TextStyle(
+                color: color, fontSize: 10.5, fontWeight: FontWeight.w800)),
+      ]),
+    );
+  }
+
   Widget _pendingCard(Appointment a) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -239,8 +258,7 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
                     fontWeight: FontWeight.w800)),
           ),
           Container(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
                 color: const Color(0xFFFEF3C7).withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(999)),
@@ -258,23 +276,22 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
                 style: const TextStyle(color: Colors.white54, fontSize: 12)),
           ),
         const SizedBox(height: 8),
+        Align(alignment: Alignment.centerLeft, child: _modeBadge(a)),
+        const SizedBox(height: 8),
         Row(children: [
           const Icon(Icons.calendar_month_rounded,
               size: 16, color: Color(0xFFF59E0B)),
           const SizedBox(width: 6),
           Text(_fmtDate(a),
-              style:
-                  const TextStyle(color: Colors.white70, fontSize: 13)),
+              style: const TextStyle(color: Colors.white70, fontSize: 13)),
           const SizedBox(width: 12),
           Text(a.displayType,
-              style:
-                  const TextStyle(color: Colors.white54, fontSize: 13)),
+              style: const TextStyle(color: Colors.white54, fontSize: 13)),
         ]),
         if (a.reason != null && a.reason!.isNotEmpty) ...[
           const SizedBox(height: 8),
           Text('Motif : ${a.reason}',
-              style:
-                  const TextStyle(color: Colors.white70, fontSize: 13)),
+              style: const TextStyle(color: Colors.white70, fontSize: 13)),
         ],
         if (a.notes != null && a.notes!.isNotEmpty) ...[
           const SizedBox(height: 6),
@@ -341,8 +358,9 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
                     fontWeight: FontWeight.w700)),
             const SizedBox(height: 3),
             Text('${_fmtDate(a)} — ${a.displayType}',
-                style: const TextStyle(
-                    color: Colors.white54, fontSize: 12.5)),
+                style: const TextStyle(color: Colors.white54, fontSize: 12.5)),
+            const SizedBox(height: 6),
+            Align(alignment: Alignment.centerLeft, child: _modeBadge(a)),
           ]),
         ),
       ]),
@@ -354,8 +372,7 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
     final pending = _appointments.where((a) => a.isPending).toList();
     final upcoming = _appointments
         .where((a) =>
-            a.isConfirmed &&
-            (a.scheduledAt?.isAfter(DateTime.now()) ?? false))
+            a.isConfirmed && (a.scheduledAt?.isAfter(DateTime.now()) ?? false))
         .toList();
 
     return Scaffold(
@@ -369,8 +386,7 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
       ),
       body: _loading
           ? const Center(
-              child:
-                  CircularProgressIndicator(color: Color(0xFFF59E0B)))
+              child: CircularProgressIndicator(color: Color(0xFFF59E0B)))
           : _error != null
               ? Center(
                   child: Text(_error!,

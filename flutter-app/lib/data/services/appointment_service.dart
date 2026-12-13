@@ -6,7 +6,8 @@ class AppointmentService {
   AppointmentService._();
   static final AppointmentService instance = AppointmentService._();
 
-  Future<List<Appointment>> fetchAppointments({String? filter, String? status}) async {
+  Future<List<Appointment>> fetchAppointments(
+      {String? filter, String? status}) async {
     final params = <String, String>{
       if (filter != null) 'filter': filter,
       if (status != null) 'status': status,
@@ -26,12 +27,14 @@ class AppointmentService {
     required int childId,
     required DateTime scheduledAt,
     String type = 'consultation',
+    String mode = 'online',
     String? reason,
     String? notes,
   }) async {
     final res = await ApiService.post(ApiConfig.appointmentsEndpoint, body: {
       'child_id': childId,
       'type': type,
+      'mode': mode,
       'scheduled_at': _format(scheduledAt),
       if (reason != null && reason.isNotEmpty) 'reason': reason,
       if (notes != null && notes.isNotEmpty) 'notes': notes,
@@ -65,9 +68,11 @@ class AppointmentService {
   }
 
   Future<List<Map<String, dynamic>>> fetchMySchedule() async {
-    final res = await ApiService.get(
-        '${ApiConfig.appointmentsEndpoint}/my-schedule');
-    return (res['days'] as List? ?? []).map((e) => (e as Map).cast<String, dynamic>()).toList();
+    final res =
+        await ApiService.get('${ApiConfig.appointmentsEndpoint}/my-schedule');
+    return (res['days'] as List? ?? [])
+        .map((e) => (e as Map).cast<String, dynamic>())
+        .toList();
   }
 
   Future<String> updateMySchedule(List<Map<String, dynamic>> days) async {

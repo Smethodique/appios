@@ -34,6 +34,7 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
   List<Child> _children = [];
   Child? _child;
   String _type = 'استقبال المولود والاعتناء به';
+  String _mode = 'online';
   DateTime? _date;
   String? _slot;
   List<String> _slots = [];
@@ -87,7 +88,8 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
     // Nassreddin — initialDate must pass selectableDayPredicate: when "tomorrow"
     // fell on a weekend the picker asserted and never opened (seen 2026-11-28).
     var firstWeekday = now.add(const Duration(days: 1));
-    while (firstWeekday.weekday == DateTime.saturday || firstWeekday.weekday == DateTime.sunday) {
+    while (firstWeekday.weekday == DateTime.saturday ||
+        firstWeekday.weekday == DateTime.sunday) {
       firstWeekday = firstWeekday.add(const Duration(days: 1));
     }
     final picked = await showDatePicker(
@@ -116,8 +118,8 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
 
   Future<void> _loadSlots(DateTime date) async {
     try {
-      final slots =
-          await AppointmentService.instance.availableSlots(childId: _child!.id, date: date);
+      final slots = await AppointmentService.instance
+          .availableSlots(childId: _child!.id, date: date);
       if (mounted && _date == date) {
         setState(() {
           _slots = slots;
@@ -139,6 +141,11 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
       ? 'Choisir une date'
       : '${_date!.day.toString().padLeft(2, '0')}/${_date!.month.toString().padLeft(2, '0')}/${_date!.year}';
 
+  /// Cabinet visits are billed 400 DH, online consultations 500 DH.
+  int get _priceDh => _mode == 'cabinet' ? 400 : 500;
+
+  String get _modeLabel => _mode == 'cabinet' ? 'Au cabinet' : 'En ligne';
+
   Future<void> _submit() async {
     if (_child == null) {
       _toast('Sélectionnez un enfant.');
@@ -149,8 +156,8 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
       return;
     }
     final parts = _slot!.split(':');
-    final scheduledAt = DateTime(
-        _date!.year, _date!.month, _date!.day, int.parse(parts[0]), int.parse(parts[1]));
+    final scheduledAt = DateTime(_date!.year, _date!.month, _date!.day,
+        int.parse(parts[0]), int.parse(parts[1]));
     if (scheduledAt.isBefore(DateTime.now())) {
       _toast('La date doit être dans le futur.');
       return;
@@ -162,13 +169,16 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
         childId: _child!.id,
         scheduledAt: scheduledAt,
         type: _type,
+        mode: _mode,
         reason: _reason.text.trim(),
         notes: _message.text.trim(),
       );
+      final paidAmount = (data['amount'] as num?)?.toInt() ?? _priceDh;
       final paymentUrl = data['payment_url']?.toString();
       if (paymentUrl == null || paymentUrl.isEmpty) {
         throw ApiException(
-          message: data['message']?.toString() ?? 'Lien de paiement indisponible.',
+          message:
+              data['message']?.toString() ?? 'Lien de paiement indisponible.',
           statusCode: 500,
         );
       }
@@ -185,13 +195,15 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
       }
       final reference = PaymentService.referenceFromUrl(paymentUrl);
       if (reference != null) {
-        unawaited(PaymentService.waitUntilFinished(reference).then((status) async {
+        unawaited(
+            PaymentService.waitUntilFinished(reference).then((status) async {
           if (!mounted) return;
           if (status == 'paid') {
             // Nassreddin — full-screen confirmation, then back to the list.
             await PaymentSuccessScreen.show(context,
                 title: 'Rendez-vous confirmé',
-                message: 'Paiement de 500 DH accepté. Vous recevrez un rappel avant la consultation.');
+                message:
+                    'Paiement de $paidAmount DH accepté ($_modeLabel). Vous recevrez un rappel avant la consultation.');
             if (mounted) Navigator.of(context).pop(true);
           }
         }));
@@ -241,8 +253,7 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
             borderSide: BorderSide.none),
         focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(18),
-            borderSide:
-                const BorderSide(color: AppColors.sage, width: 1.5)),
+            borderSide: const BorderSide(color: AppColors.sage, width: 1.5)),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
       );
@@ -275,6 +286,61 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
         ),
       );
 
+  Widget _modeTile({
+    required String mode,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    final selected = _mode == mode;
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() => _mode = mode),
+        borderRadius: BorderRadius.circular(18),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          decoration: BoxDecoration(
+            color: selected
+                ? AppColors.sage.withValues(alpha: 0.12)
+                : AppColors.recess,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: selected ? AppColors.sage : AppColors.border,
+              width: selected ? 1.6 : 1,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                Icon(icon,
+                    size: 20,
+                    color: selected ? AppColors.sage : AppColors.textMuted),
+                const Spacer(),
+                if (selected)
+                  const Icon(Icons.check_circle_rounded,
+                      size: 16, color: AppColors.sage),
+              ]),
+              const SizedBox(height: 10),
+              Text(title,
+                  style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: selected
+                          ? AppColors.sageText
+                          : AppColors.textPrimary)),
+              const SizedBox(height: 2),
+              Text(subtitle,
+                  style: const TextStyle(
+                      fontSize: 12, color: AppColors.textSecondary)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _reason.dispose();
@@ -288,212 +354,249 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
       backgroundColor: AppColors.canvas,
       // Nassreddin — dome header; the form below is unchanged.
       body: Column(children: [
-        const DomeHeader(title: 'Prendre rendez-vous', subtitle: 'Enfant, date et créneau en quelques gestes', showBack: true),
-        Expanded(child: _loadingChildren
-          ? const Center(
-              child:
-                  CircularProgressIndicator(color: AppColors.sage))
-          : _loadError != null
-              ? Center(child: Text(_loadError!))
-              : _children.isEmpty
-                  ? const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(32),
-                        child: Text(
-                          "Ajoutez d'abord un enfant à votre compte pour prendre rendez-vous.",
-                          textAlign: TextAlign.center,
-                          style:
-                              TextStyle(color: AppColors.textSecondary, fontSize: 15),
-                        ),
-                      ),
-                    )
-                  : SingleChildScrollView(
-                      padding: const EdgeInsets.all(24),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            DropdownButtonFormField<Child>(
-                              initialValue: _child,
-                              decoration: _deco('Enfant'),
-                              items: _children
-                                  .map((c) => DropdownMenuItem(
-                                      value: c,
-                                      child: Text(c.fullName,
-                                          style: const TextStyle(
-                                              color: AppColors.textPrimary))))
-                                  .toList(),
-                              onChanged: (c) {
-                                setState(() {
-                                  _child = c;
-                                  _slot = null;
-                                });
-                                if (_date != null) {
-                                  setState(() {
-                                    _slots = [];
-                                    _slotsLoading = true;
-                                  });
-                                  _loadSlots(_date!);
-                                }
-                              },
+        const DomeHeader(
+            title: 'Prendre rendez-vous',
+            subtitle: 'Enfant, date et créneau en quelques gestes',
+            showBack: true),
+        Expanded(
+          child: _loadingChildren
+              ? const Center(
+                  child: CircularProgressIndicator(color: AppColors.sage))
+              : _loadError != null
+                  ? Center(child: Text(_loadError!))
+                  : _children.isEmpty
+                      ? const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(32),
+                            child: Text(
+                              "Ajoutez d'abord un enfant à votre compte pour prendre rendez-vous.",
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                  color: AppColors.textSecondary, fontSize: 15),
                             ),
-                            const SizedBox(height: 16),
-                            const Padding(
-                              padding: EdgeInsets.only(left: 4, bottom: 8),
-                              child: Text('Type de rendez-vous',
-                                  style: TextStyle(
-                                      color: AppColors.success,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700)),
-                            ),
-                            DropdownButtonFormField<String>(
-                              initialValue: _type,
-                              isExpanded: true,
-                              style: const TextStyle(color: Colors.white),
-                              dropdownColor: AppColors.success,
-                              decoration: _decoGreen(),
-                              items: _types
-                                  .map((t) => DropdownMenuItem(
-                                      value: t,
-                                      child: Text(t,
-                                          style: const TextStyle(
-                                              color: Colors.white))))
-                                  .toList(),
-                              onChanged: (t) => setState(
-                                  () => _type = t ?? _types.first),
-                            ),
-                            const SizedBox(height: 16),
-                            Row(children: [
-                              _pickerTile(
-                                  icon: Icons.calendar_month_rounded,
-                                  label: _date == null ? 'Choisir une date (lun-ven)' : _dateLabel,
-                                  onTap: _pickDate),
-                            ]),
-                            if (_date != null) ...[
-                              const SizedBox(height: 14),
-                              Row(
-                                children: [
-                                  const Icon(Icons.schedule_rounded,
-                                      color: AppColors.sage, size: 18),
-                                  const SizedBox(width: 8),
-                                  const Expanded(
-                                    child: Text(
-                                      'Créneaux disponibles',
-                                      style: TextStyle(
-                                          color: AppColors.textPrimary,
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w700),
-                                    ),
-                                  ),
-                                  if (_slotsLoading)
-                                    const SizedBox(
-                                        height: 16,
-                                        width: 16,
-                                        child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            color: AppColors.sage)),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              if (_slots.isEmpty && !_slotsLoading)
+                          ),
+                        )
+                      : SingleChildScrollView(
+                          padding: const EdgeInsets.all(24),
+                          child: Form(
+                            key: _formKey,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                DropdownButtonFormField<Child>(
+                                  initialValue: _child,
+                                  decoration: _deco('Enfant'),
+                                  items: _children
+                                      .map((c) => DropdownMenuItem(
+                                          value: c,
+                                          child: Text(c.fullName,
+                                              style: const TextStyle(
+                                                  color:
+                                                      AppColors.textPrimary))))
+                                      .toList(),
+                                  onChanged: (c) {
+                                    setState(() {
+                                      _child = c;
+                                      _slot = null;
+                                    });
+                                    if (_date != null) {
+                                      setState(() {
+                                        _slots = [];
+                                        _slotsLoading = true;
+                                      });
+                                      _loadSlots(_date!);
+                                    }
+                                  },
+                                ),
+                                const SizedBox(height: 16),
                                 const Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 8),
-                                  child: Text('Aucun créneau libre ce jour-là.',
+                                  padding: EdgeInsets.only(left: 4, bottom: 8),
+                                  child: Text('Type de rendez-vous',
                                       style: TextStyle(
-                                          color: AppColors.textSecondary,
-                                          fontSize: 13)),
-                                )
-                              else
-                                Wrap(
-                                  spacing: 10,
-                                  runSpacing: 10,
-                                  children: _slots.map((s) {
-                                    final selected = _slot == s;
-                                    return GestureDetector(
-                                      onTap: () =>
-                                          setState(() => _slot = s),
-                                      child: AnimatedContainer(
-                                        duration:
-                                            const Duration(milliseconds: 150),
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 16, vertical: 10),
-                                        decoration: BoxDecoration(
-                                          color: selected
-                                              ? AppColors.sage
-                                              : AppColors.recess,
-                                          borderRadius:
-                                              BorderRadius.circular(14),
-                                          border: Border.all(
-                                              color: selected
-                                                  ? AppColors.sage
-                                                  : AppColors.border),
-                                        ),
+                                          color: AppColors.success,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w700)),
+                                ),
+                                DropdownButtonFormField<String>(
+                                  initialValue: _type,
+                                  isExpanded: true,
+                                  style: const TextStyle(color: Colors.white),
+                                  dropdownColor: AppColors.success,
+                                  decoration: _decoGreen(),
+                                  items: _types
+                                      .map((t) => DropdownMenuItem(
+                                          value: t,
+                                          child: Text(t,
+                                              style: const TextStyle(
+                                                  color: Colors.white))))
+                                      .toList(),
+                                  onChanged: (t) =>
+                                      setState(() => _type = t ?? _types.first),
+                                ),
+                                const SizedBox(height: 16),
+                                const Padding(
+                                  padding: EdgeInsets.only(left: 4, bottom: 8),
+                                  child: Text('Lieu du rendez-vous',
+                                      style: TextStyle(
+                                          color: AppColors.success,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w700)),
+                                ),
+                                Row(children: [
+                                  _modeTile(
+                                    mode: 'online',
+                                    icon: Icons.videocam_rounded,
+                                    title: 'En ligne',
+                                    subtitle: '500 DH · visio',
+                                  ),
+                                  const SizedBox(width: 12),
+                                  _modeTile(
+                                    mode: 'cabinet',
+                                    icon: Icons.local_hospital_rounded,
+                                    title: 'Au cabinet',
+                                    subtitle: '400 DH · sur place',
+                                  ),
+                                ]),
+                                const SizedBox(height: 16),
+                                Row(children: [
+                                  _pickerTile(
+                                      icon: Icons.calendar_month_rounded,
+                                      label: _date == null
+                                          ? 'Choisir une date (lun-ven)'
+                                          : _dateLabel,
+                                      onTap: _pickDate),
+                                ]),
+                                if (_date != null) ...[
+                                  const SizedBox(height: 14),
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.schedule_rounded,
+                                          color: AppColors.sage, size: 18),
+                                      const SizedBox(width: 8),
+                                      const Expanded(
                                         child: Text(
-                                          s,
+                                          'Créneaux disponibles',
                                           style: TextStyle(
-                                            color: selected
-                                                ? Colors.white
-                                                : AppColors.textPrimary,
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 13.5,
-                                          ),
+                                              color: AppColors.textPrimary,
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w700),
                                         ),
                                       ),
-                                    );
-                                  }).toList(),
-                                ),
-                            ],
-                            const SizedBox(height: 16),
-                            TextFormField(
-                              controller: _reason,
-                              style: const TextStyle(color: AppColors.textPrimary),
-                              decoration: _deco('Motif (ex. fièvre, suivi…)'),
-                              maxLength: 255,
-                            ),
-                            TextFormField(
-                              controller: _message,
-                              style: const TextStyle(color: AppColors.textPrimary),
-                              decoration: _deco('Message pour le médecin'),
-                              maxLines: 4,
-                            ),
-                            const SizedBox(height: 24),
-                            Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                onTap: _sending ? null : _submit,
-                                borderRadius: BorderRadius.circular(30),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      vertical: 15),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.sage,
-                                    borderRadius: BorderRadius.circular(30),
-                                  ),
-                                  child: Center(
-                                    child: _sending
-                                        ? const SizedBox(
-                                            height: 20,
-                                            width: 20,
+                                      if (_slotsLoading)
+                                        const SizedBox(
+                                            height: 16,
+                                            width: 16,
                                             child: CircularProgressIndicator(
-                                                strokeWidth: 2.5,
-                                                color: Colors.white))
-                                        : const Text('Payer 500 DH · 15 min',
-                                            style: TextStyle(
-                                                fontSize: 15,
-                                                fontWeight: FontWeight.w700,
-                                                color: Colors.white)),
+                                                strokeWidth: 2,
+                                                color: AppColors.sage)),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 10),
+                                  if (_slots.isEmpty && !_slotsLoading)
+                                    const Padding(
+                                      padding:
+                                          EdgeInsets.symmetric(vertical: 8),
+                                      child: Text(
+                                          'Aucun créneau libre ce jour-là.',
+                                          style: TextStyle(
+                                              color: AppColors.textSecondary,
+                                              fontSize: 13)),
+                                    )
+                                  else
+                                    Wrap(
+                                      spacing: 10,
+                                      runSpacing: 10,
+                                      children: _slots.map((s) {
+                                        final selected = _slot == s;
+                                        return GestureDetector(
+                                          onTap: () =>
+                                              setState(() => _slot = s),
+                                          child: AnimatedContainer(
+                                            duration: const Duration(
+                                                milliseconds: 150),
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 16, vertical: 10),
+                                            decoration: BoxDecoration(
+                                              color: selected
+                                                  ? AppColors.sage
+                                                  : AppColors.recess,
+                                              borderRadius:
+                                                  BorderRadius.circular(14),
+                                              border: Border.all(
+                                                  color: selected
+                                                      ? AppColors.sage
+                                                      : AppColors.border),
+                                            ),
+                                            child: Text(
+                                              s,
+                                              style: TextStyle(
+                                                color: selected
+                                                    ? Colors.white
+                                                    : AppColors.textPrimary,
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 13.5,
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      }).toList(),
+                                    ),
+                                ],
+                                const SizedBox(height: 16),
+                                TextFormField(
+                                  controller: _reason,
+                                  style: const TextStyle(
+                                      color: AppColors.textPrimary),
+                                  decoration:
+                                      _deco('Motif (ex. fièvre, suivi…)'),
+                                  maxLength: 255,
+                                ),
+                                TextFormField(
+                                  controller: _message,
+                                  style: const TextStyle(
+                                      color: AppColors.textPrimary),
+                                  decoration: _deco('Message pour le médecin'),
+                                  maxLines: 4,
+                                ),
+                                const SizedBox(height: 24),
+                                Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: _sending ? null : _submit,
+                                    borderRadius: BorderRadius.circular(30),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 15),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.sage,
+                                        borderRadius: BorderRadius.circular(30),
+                                      ),
+                                      child: Center(
+                                        child: _sending
+                                            ? const SizedBox(
+                                                height: 20,
+                                                width: 20,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                        strokeWidth: 2.5,
+                                                        color: Colors.white))
+                                            : Text(
+                                                'Payer $_priceDh DH · $_modeLabel',
+                                                style: const TextStyle(
+                                                    fontSize: 15,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: Colors.white)),
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
+                                // Nassreddin — payment mark under the CTA.
+                                const SizedBox(height: 8),
+                                const PayMark(),
+                              ],
                             ),
-                            // Nassreddin — payment mark under the CTA.
-                            const SizedBox(height: 8),
-                            const PayMark(),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
         ),
       ]),
     );
