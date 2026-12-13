@@ -101,7 +101,9 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
             Text('Ajustez la date/heure si nécessaire pour ${a.childName}.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.white54, fontSize: 13)),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
+            _placeBanner(a, compact: true),
+            const SizedBox(height: 16),
             Row(children: [
               Expanded(
                 child: OutlinedButton.icon(
@@ -218,23 +220,59 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
     }
   }
 
-  Widget _modeBadge(Appointment a) {
+  /// Where the consultation takes place, impossible to miss: a full-width
+  /// banner on the cards and inside the confirmation sheet.
+  Widget _placeBanner(Appointment a, {bool compact = false}) {
     final cabinet = a.isCabinet;
     final color = cabinet ? const Color(0xFFFBBF24) : const Color(0xFF60A5FA);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: compact ? 8 : 10,
       ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+      ),
+      child: Row(children: [
         Icon(cabinet ? Icons.local_hospital_rounded : Icons.videocam_rounded,
-            size: 12, color: color),
-        const SizedBox(width: 5),
-        Text('${a.modeLabel} · ${a.priceDh} DH',
-            style: TextStyle(
-                color: color, fontSize: 10.5, fontWeight: FontWeight.w800)),
+            size: compact ? 16 : 18, color: color),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                cabinet ? 'AU CABINET · 400 DH' : 'EN LIGNE · 500 DH',
+                style: TextStyle(
+                    color: color,
+                    fontSize: compact ? 11.5 : 12.5,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.4),
+              ),
+              if (!compact)
+                Text(
+                  cabinet
+                      ? 'Le parent vient au cabinet'
+                      : 'Consultation vidéo à distance',
+                  style: const TextStyle(color: Colors.white54, fontSize: 11.5),
+                ),
+            ],
+          ),
+        ),
+        if (cabinet)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text('SUR PLACE',
+                style: TextStyle(
+                    color: color, fontSize: 9.5, fontWeight: FontWeight.w900)),
+          ),
       ]),
     );
   }
@@ -276,7 +314,7 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
                 style: const TextStyle(color: Colors.white54, fontSize: 12)),
           ),
         const SizedBox(height: 8),
-        Align(alignment: Alignment.centerLeft, child: _modeBadge(a)),
+        _placeBanner(a),
         const SizedBox(height: 8),
         Row(children: [
           const Icon(Icons.calendar_month_rounded,
@@ -360,7 +398,7 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
             Text('${_fmtDate(a)} — ${a.displayType}',
                 style: const TextStyle(color: Colors.white54, fontSize: 12.5)),
             const SizedBox(height: 6),
-            Align(alignment: Alignment.centerLeft, child: _modeBadge(a)),
+            _placeBanner(a),
           ]),
         ),
       ]),
