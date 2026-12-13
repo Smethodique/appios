@@ -6,6 +6,7 @@ import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/core/network/api_service.dart';
 import 'package:medcin_app/data/services/call_permissions.dart';
+import 'package:medcin_app/presentation/widgets/screen_share_info.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 class RoomWebviewScreen extends StatefulWidget {
@@ -65,8 +66,12 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
         ..setUserAgent(
             'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36 Medcin')
         ..setNavigationDelegate(NavigationDelegate(
-          onPageStarted: (_) { if (mounted) setState(() => _loading = true); },
-          onPageFinished: (_) { if (mounted) setState(() => _loading = false); },
+          onPageStarted: (_) {
+            if (mounted) setState(() => _loading = true);
+          },
+          onPageFinished: (_) {
+            if (mounted) setState(() => _loading = false);
+          },
           onWebResourceError: (err) {
             if (err.errorCode == -102 || err.errorCode == -2) return;
             debugPrint('webview error: ${err.errorCode} ${err.description}');
@@ -109,14 +114,19 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
         title: const Text("Terminer l'appel ?"),
         content: const Text("L'appel sera terminé pour tous les participants."),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Terminer')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Annuler')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Terminer')),
         ],
       ),
     );
     if (ok != true) return;
     try {
-      await ApiService.post('${ApiConfig.callJoinEndpoint}/$room/end', body: {});
+      await ApiService.post('${ApiConfig.callJoinEndpoint}/$room/end',
+          body: {});
     } catch (_) {}
     if (mounted) Navigator.of(context).pop(true);
   }
@@ -145,7 +155,10 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
       final data = await ApiService.get('/live-sessions/$sid/polls');
       if (!mounted) return;
       final list = data is List
-          ? data.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+          ? data
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList()
           : <Map<String, dynamic>>[];
       final beforeIds = _polls.map((p) => (p['id'] as num?)?.toInt()).toSet();
       setState(() {
@@ -162,10 +175,12 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
           _seenPollIds.add(id);
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Text('Nouveau sondage du docteur : « ${p['question']} »'),
+              content:
+                  Text('Nouveau sondage du docteur : « ${p['question']} »'),
               backgroundColor: const Color(0xFFBD7F66),
               behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
             ));
           }
         } else {
@@ -186,7 +201,8 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
       _votingIndex = index;
     });
     try {
-      await ApiService.post('/live-sessions/polls/$id/vote', body: {'option_index': index});
+      await ApiService.post('/live-sessions/polls/$id/vote',
+          body: {'option_index': index});
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: const Text('Vote enregistré. Merci !'),
@@ -197,7 +213,8 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
       await _refreshPolls(silent: true);
     } on ApiException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
       }
     } finally {
       if (mounted) {
@@ -222,7 +239,8 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
       await _refreshPolls(silent: true);
     } on ApiException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
       }
     }
   }
@@ -240,7 +258,8 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
         builder: (dialogContext, setDialogState) => AlertDialog(
           backgroundColor: const Color(0xFF0F172A),
           title: const Text('Nouveau sondage',
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+              style:
+                  TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
           content: SizedBox(
             width: double.maxFinite,
             child: SingleChildScrollView(
@@ -269,7 +288,8 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
                         onPressed: () => setDialogState(() {
                           options.add(TextEditingController());
                         }),
-                        icon: const Icon(Icons.add_circle_outline, color: Color(0xFFBD7F66)),
+                        icon: const Icon(Icons.add_circle_outline,
+                            color: Color(0xFFBD7F66)),
                         label: const Text('Ajouter une option',
                             style: TextStyle(color: Color(0xFFBD7F66))),
                       ),
@@ -281,7 +301,8 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Annuler', style: TextStyle(color: Colors.white54))),
+                child: const Text('Annuler',
+                    style: TextStyle(color: Colors.white54))),
             TextButton(
                 onPressed: () {
                   final q = question.text.trim();
@@ -292,10 +313,13 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
                   if (q.isEmpty || opts.length < 2) {
                     return;
                   }
-                  Navigator.pop(dialogContext, {'question': q, 'options': opts});
+                  Navigator.pop(
+                      dialogContext, {'question': q, 'options': opts});
                 },
                 child: const Text('Lancer le sondage',
-                    style: TextStyle(color: Color(0xFFBD7F66), fontWeight: FontWeight.w700))),
+                    style: TextStyle(
+                        color: Color(0xFFBD7F66),
+                        fontWeight: FontWeight.w700))),
           ],
         ),
       ),
@@ -308,7 +332,8 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
         filled: true,
         fillColor: Colors.white.withValues(alpha: 0.06),
         border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none),
       );
 
   Future<void> _closePoll(Map<String, dynamic> poll) async {
@@ -320,7 +345,8 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
       await _refreshPolls(silent: true);
     } on ApiException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
       }
     } finally {
       if (mounted) setState(() => _busyPollId = null);
@@ -336,7 +362,8 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
       await _refreshPolls(silent: true);
     } on ApiException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
       }
     } finally {
       if (mounted) setState(() => _busyPollId = null);
@@ -360,7 +387,8 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
               child: Row(children: [
-                const Icon(Icons.bar_chart_rounded, color: Color(0xFFBD7F66), size: 20),
+                const Icon(Icons.bar_chart_rounded,
+                    color: Color(0xFFBD7F66), size: 20),
                 const SizedBox(width: 8),
                 const Expanded(
                   child: Text('Sondages du live',
@@ -373,7 +401,8 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
                   const SizedBox(
                       height: 16,
                       width: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFBD7F66))),
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Color(0xFFBD7F66))),
                 if (widget.isOwner)
                   TextButton.icon(
                     onPressed: _createPoll,
@@ -409,7 +438,8 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
                                 shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14)),
                               ),
-                              icon: const Icon(Icons.add_chart_rounded, size: 18),
+                              icon:
+                                  const Icon(Icons.add_chart_rounded, size: 18),
                               label: const Text('Lancer un sondage'),
                             ),
                           ],
@@ -464,19 +494,24 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
               Expanded(
                 child: Text(poll['question']?.toString() ?? '',
                     style: const TextStyle(
-                        color: Color(0xFF2C2B22), fontWeight: FontWeight.w700, fontSize: 15)),
+                        color: Color(0xFF2C2B22),
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15)),
               ),
               if (closed) ...[
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
                     color: const Color(0xFF64748B).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: const Text('Fermé',
                       style: TextStyle(
-                          color: Color(0xFF64748B), fontSize: 10, fontWeight: FontWeight.w700)),
+                          color: Color(0xFF64748B),
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700)),
                 ),
               ],
             ],
@@ -486,12 +521,15 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
             Row(mainAxisAlignment: MainAxisAlignment.end, children: [
               if (busy)
                 const SizedBox(
-                    height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    height: 16,
+                    width: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2))
               else ...[
                 if (!closed)
                   TextButton(
                     onPressed: () => _closePoll(poll),
-                    child: const Text('Fermer', style: TextStyle(color: Color(0xFFBD7F66))),
+                    child: const Text('Fermer',
+                        style: TextStyle(color: Color(0xFFBD7F66))),
                   ),
                 IconButton(
                   tooltip: 'Supprimer',
@@ -520,13 +558,16 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
                           style: TextStyle(
                             color: const Color(0xFF2C2B22),
                             fontSize: 13,
-                            fontWeight: isMine ? FontWeight.w700 : FontWeight.w500,
+                            fontWeight:
+                                isMine ? FontWeight.w700 : FontWeight.w500,
                           ),
                         ),
                       ),
                       Text('$count ($pct%)',
                           style: const TextStyle(
-                              color: Color(0xFFBD7F66), fontSize: 12, fontWeight: FontWeight.w700)),
+                              color: Color(0xFFBD7F66),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700)),
                     ]),
                     const SizedBox(height: 4),
                     ClipRRect(
@@ -535,8 +576,9 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
                         value: total > 0 ? count / total : 0,
                         minHeight: 6,
                         backgroundColor: const Color(0xFFEDE7DD),
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                            isMine ? const Color(0xFFBD7F66) : const Color(0xFF34C07B)),
+                        valueColor: AlwaysStoppedAnimation<Color>(isMine
+                            ? const Color(0xFFBD7F66)
+                            : const Color(0xFF34C07B)),
                       ),
                     ),
                   ],
@@ -557,19 +599,26 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
                     borderRadius: BorderRadius.circular(12),
                     onTap: voting ? null : () => _vote(poll, i),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 12),
                       decoration: BoxDecoration(
-                        color: selected ? const Color(0xFFBD7F66) : const Color(0xFFF4F1EB),
+                        color: selected
+                            ? const Color(0xFFBD7F66)
+                            : const Color(0xFFF4F1EB),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                            color: selected ? const Color(0xFFBD7F66) : const Color(0xFFE7E0D5)),
+                            color: selected
+                                ? const Color(0xFFBD7F66)
+                                : const Color(0xFFE7E0D5)),
                       ),
                       child: Row(children: [
                         Expanded(
                           child: Text(
                             o,
                             style: TextStyle(
-                              color: selected ? Colors.white : const Color(0xFF2C2B22),
+                              color: selected
+                                  ? Colors.white
+                                  : const Color(0xFF2C2B22),
                               fontSize: 13.5,
                               fontWeight: FontWeight.w600,
                             ),
@@ -579,7 +628,8 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
                           const SizedBox(
                               height: 16,
                               width: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: Colors.white)),
                       ]),
                     ),
                   ),
@@ -595,9 +645,12 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
           else
             Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Text(total == 0 ? 'Aucun vote pour le moment.'
-                  : '$total vote${total > 1 ? 's' : ''}',
-                  style: const TextStyle(color: Color(0xFFA69D8F), fontSize: 12)),
+              child: Text(
+                  total == 0
+                      ? 'Aucun vote pour le moment.'
+                      : '$total vote${total > 1 ? 's' : ''}',
+                  style:
+                      const TextStyle(color: Color(0xFFA69D8F), fontSize: 12)),
             ),
         ],
       ),
@@ -620,47 +673,59 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
         await _leave();
       },
       child: Scaffold(
-      backgroundColor: const Color(0xFF0A0F1D),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFBD7F66),
-        foregroundColor: Colors.white,
-        title: Text(widget.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-        actions: [
-          if (_hasPolls)
-            Badge(
-              label: Text('${_openPollCount()}'),
-              isLabelVisible: _openPollCount() > 0,
-              backgroundColor: const Color(0xFF22C55E),
-              child: IconButton(
-                tooltip: 'Sondages du live',
-                icon: const Icon(Icons.bar_chart_rounded),
-                onPressed: _togglePollPanel,
+        backgroundColor: const Color(0xFF0A0F1D),
+        appBar: AppBar(
+          backgroundColor: const Color(0xFFBD7F66),
+          foregroundColor: Colors.white,
+          title: Text(widget.title,
+              style:
+                  const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          actions: [
+            if (_hasPolls)
+              Badge(
+                label: Text('${_openPollCount()}'),
+                isLabelVisible: _openPollCount() > 0,
+                backgroundColor: const Color(0xFF22C55E),
+                child: IconButton(
+                  tooltip: 'Sondages du live',
+                  icon: const Icon(Icons.bar_chart_rounded),
+                  onPressed: _togglePollPanel,
+                ),
               ),
-            ),
-          if (widget.roomName != null && widget.roomName!.isNotEmpty && widget.isOwner)
-            TextButton(
-              onPressed: _endCall,
-              child: const Text("Terminer l'appel",
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-            )
-          else
-            TextButton(
-              onPressed: _leave,
-              child: const Text('Quitter',
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-            ),
-        ],
-      ),
-      body: _hasPolls && _showPolls
-          ? Column(children: [
-              const SizedBox(height: 6),
-              Flexible(flex: 4, child: _pollPanel()),
-              Flexible(
-                flex: 3,
-                child: _webViewArea(),
+            if (widget.isOwner && !widget.viewOnly)
+              IconButton(
+                tooltip: 'Partager mon écran',
+                icon: const Icon(Icons.screen_share_rounded),
+                onPressed: () => ScreenShareInfo.show(context),
               ),
-            ])
-          : _webViewArea(),
+            if (widget.roomName != null &&
+                widget.roomName!.isNotEmpty &&
+                widget.isOwner)
+              TextButton(
+                onPressed: _endCall,
+                child: const Text("Terminer l'appel",
+                    style: TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.w600)),
+              )
+            else
+              TextButton(
+                onPressed: _leave,
+                child: const Text('Quitter',
+                    style: TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.w600)),
+              ),
+          ],
+        ),
+        body: _hasPolls && _showPolls
+            ? Column(children: [
+                const SizedBox(height: 6),
+                Flexible(flex: 4, child: _pollPanel()),
+                Flexible(
+                  flex: 3,
+                  child: _webViewArea(),
+                ),
+              ])
+            : _webViewArea(),
       ),
     );
   }
@@ -676,9 +741,11 @@ class _RoomWebviewScreenState extends State<RoomWebviewScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.videocam_off_rounded, color: Colors.white54, size: 48),
+                const Icon(Icons.videocam_off_rounded,
+                    color: Colors.white54, size: 48),
                 const SizedBox(height: 16),
-                Text(_error!.isEmpty ? 'Impossible d\'ouvrir la salle' : _error!,
+                Text(
+                    _error!.isEmpty ? 'Impossible d\'ouvrir la salle' : _error!,
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: Colors.white70)),
                 const SizedBox(height: 20),
