@@ -43,6 +43,9 @@ class ChildRepository {
     double? weight,
     double? height,
     double? headCircumference,
+    double? temperature,
+    double? oxygenSaturation,
+    String? bloodPressure,
     required String measuredAt,
   }) async {
     final data = await ApiService.post(
@@ -51,6 +54,11 @@ class ChildRepository {
         if (weight != null) 'weight': weight,
         if (height != null) 'height': height,
         if (headCircumference != null) 'head_circumference': headCircumference,
+        if (temperature != null) 'temperature': temperature,
+        if (oxygenSaturation != null)
+          'oxygen_saturation': oxygenSaturation,
+        if (bloodPressure != null && bloodPressure.isNotEmpty)
+          'blood_pressure': bloodPressure,
         'measured_at': measuredAt,
       },
     );
@@ -200,12 +208,19 @@ class ChildRepository {
     double? weight,
     double? height,
     double? headCircumference,
+    double? temperature,
+    double? oxygenSaturation,
+    String? bloodPressure,
     required String measuredAt,
   }) async {
     await ApiService.patch('${ApiConfig.growthEndpoint}/$id', body: {
       if (weight != null) 'weight': weight,
       if (height != null) 'height': height,
       if (headCircumference != null) 'head_circumference': headCircumference,
+      if (temperature != null) 'temperature': temperature,
+      if (oxygenSaturation != null) 'oxygen_saturation': oxygenSaturation,
+      if (bloodPressure != null && bloodPressure.isNotEmpty)
+        'blood_pressure': bloodPressure,
       'measured_at': measuredAt,
     });
   }

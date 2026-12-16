@@ -11,6 +11,9 @@ class GrowthMeasurement {
   final double? weight;
   final double? height;
   final double? headCircumference;
+  final double? temperature;
+  final double? oxygenSaturation;
+  final String? bloodPressure;
   final double? bmi;
   final String measuredAt;
   final String? authorLabel;
@@ -22,6 +25,9 @@ class GrowthMeasurement {
     this.weight,
     this.height,
     this.headCircumference,
+    this.temperature,
+    this.oxygenSaturation,
+    this.bloodPressure,
     this.bmi,
     required this.measuredAt,
     this.authorLabel,
@@ -41,6 +47,9 @@ class GrowthMeasurement {
       weight: weight,
       height: height,
       headCircumference: _toDouble(json['head_circumference']),
+      temperature: _toDouble(json['temperature']),
+      oxygenSaturation: _toDouble(json['oxygen_saturation']),
+      bloodPressure: json['blood_pressure']?.toString(),
       bmi: bmi,
       measuredAt: json['measured_at'] ?? '',
       authorLabel: json['author_label'],

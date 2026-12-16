@@ -43,6 +43,9 @@ class _AddMeasureDialogState extends State<AddMeasureDialog> {
   final _weight = TextEditingController();
   final _height = TextEditingController();
   final _head = TextEditingController();
+  final _temp = TextEditingController();
+  final _spo2 = TextEditingController();
+  final _bp = TextEditingController();
   DateTime? _date;
   bool _saving = false;
   String? _error;
@@ -65,6 +68,9 @@ class _AddMeasureDialogState extends State<AddMeasureDialog> {
     _weight.dispose();
     _height.dispose();
     _head.dispose();
+    _temp.dispose();
+    _spo2.dispose();
+    _bp.dispose();
     super.dispose();
   }
 
@@ -99,6 +105,9 @@ class _AddMeasureDialogState extends State<AddMeasureDialog> {
         weight: _parse(_weight.text),
         height: _parse(_height.text),
         headCircumference: _parse(_head.text),
+        temperature: _parse(_temp.text),
+        oxygenSaturation: _parse(_spo2.text),
+        bloodPressure: _bp.text.trim().isEmpty ? null : _bp.text.trim(),
         measuredAt: _fmt(_date!),
       );
       if (mounted) Navigator.of(context).pop(result);
@@ -178,14 +187,58 @@ class _AddMeasureDialogState extends State<AddMeasureDialog> {
                 ],
               ),
               const SizedBox(height: 12),
-              TextFormField(
-                controller: _head,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                style: _inputStyle,
-                cursorColor: _brown,
-                decoration: _dec('Périmètre crânien (cm)'),
-                validator: (v) => _validate(v),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _head,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      style: _inputStyle,
+                      cursorColor: _brown,
+                      decoration: _dec('Périmètre crânien (cm)'),
+                      validator: (v) => _validate(v),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _temp,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      style: _inputStyle,
+                      cursorColor: _brown,
+                      decoration: _dec('Température (°C)'),
+                      validator: (v) => _validate(v),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _spo2,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      style: _inputStyle,
+                      cursorColor: _brown,
+                      decoration: _dec('Saturation O₂ (%)'),
+                      validator: (v) => _validate(v),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _bp,
+                      textInputAction: TextInputAction.done,
+                      style: _inputStyle,
+                      cursorColor: _brown,
+                      decoration: _dec('Tension artérielle'),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
               InkWell(

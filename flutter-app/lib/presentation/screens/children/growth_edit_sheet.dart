@@ -38,6 +38,9 @@ class _GrowthEditSheetState extends State<GrowthEditSheet> {
   final _weight = TextEditingController();
   final _height = TextEditingController();
   final _head = TextEditingController();
+  final _temp = TextEditingController();
+  final _spo2 = TextEditingController();
+  final _bp = TextEditingController();
   DateTime? _date;
   bool _saving = false;
   String? _error;
@@ -53,6 +56,9 @@ class _GrowthEditSheetState extends State<GrowthEditSheet> {
     _weight.dispose();
     _height.dispose();
     _head.dispose();
+    _temp.dispose();
+    _spo2.dispose();
+    _bp.dispose();
     super.dispose();
   }
 
@@ -87,6 +93,9 @@ class _GrowthEditSheetState extends State<GrowthEditSheet> {
         weight: _parse(_weight.text),
         height: _parse(_height.text),
         headCircumference: _parse(_head.text),
+        temperature: _parse(_temp.text),
+        oxygenSaturation: _parse(_spo2.text),
+        bloodPressure: _bp.text.trim().isEmpty ? null : _bp.text.trim(),
         measuredAt: _fmt(_date!),
       );
       // Nassreddin — saved: a firm tick before the sheet closes.
@@ -153,15 +162,59 @@ class _GrowthEditSheetState extends State<GrowthEditSheet> {
                 ],
               ),
               const SizedBox(height: 12),
-              TextFormField(
-                controller: _head,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                decoration: _dec('Périmètre crânien (cm)'),
-                validator: (v) =>
-                    ((v ?? '').trim().isEmpty || _parse(v) != null)
-                        ? null
-                        : 'Valeur invalide',
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _head,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: _dec('Périmètre crânien (cm)'),
+                      validator: (v) =>
+                          ((v ?? '').trim().isEmpty || _parse(v) != null)
+                              ? null
+                              : 'Valeur invalide',
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _temp,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: _dec('Température (°C)'),
+                      validator: (v) =>
+                          ((v ?? '').trim().isEmpty || _parse(v) != null)
+                              ? null
+                              : 'Valeur invalide',
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _spo2,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: _dec('Saturation O₂ (%)'),
+                      validator: (v) =>
+                          ((v ?? '').trim().isEmpty || _parse(v) != null)
+                              ? null
+                              : 'Valeur invalide',
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _bp,
+                      textInputAction: TextInputAction.done,
+                      decoration: _dec('Tension artérielle'),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
               InkWell(

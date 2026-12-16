@@ -19,6 +19,9 @@ class GrowthRepository {
     double? weight,
     double? height,
     double? headCircumference,
+    double? temperature,
+    double? oxygenSaturation,
+    String? bloodPressure,
     required String measuredAt,
   }) async {
     final data = await ApiService.post(
@@ -29,6 +32,11 @@ class GrowthRepository {
         if (height != null) 'height': height,
         if (headCircumference != null)
           'head_circumference': headCircumference,
+        if (temperature != null) 'temperature': temperature,
+        if (oxygenSaturation != null)
+          'oxygen_saturation': oxygenSaturation,
+        if (bloodPressure != null && bloodPressure.isNotEmpty)
+          'blood_pressure': bloodPressure,
         'measured_at': measuredAt,
       },
     );

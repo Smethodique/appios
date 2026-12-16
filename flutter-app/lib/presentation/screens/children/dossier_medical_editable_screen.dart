@@ -256,6 +256,13 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                                 if (m.height != null) '${m.height} cm',
                                 if (m.headCircumference != null)
                                   'PC ${m.headCircumference} cm',
+                                if (m.temperature != null)
+                                  'Température ${m.temperature}°C',
+                                if (m.oxygenSaturation != null)
+                                  'SpO₂ ${m.oxygenSaturation}%',
+                                if (m.bloodPressure != null &&
+                                    m.bloodPressure!.isNotEmpty)
+                                  'TA ${m.bloodPressure}',
                               ],
                               author: m.authorLabel,
                               canEdit: m.canEdit,
@@ -309,9 +316,19 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                               title: Formatters.dateTime(c.date),
                               subtitle: [
                                 c.authorLabel ?? 'Médecin',
+                                if (c.objective != null &&
+                                    c.objective!.isNotEmpty)
+                                  'Examen : ${c.objective}',
                                 if (c.assessment != null &&
                                     c.assessment!.isNotEmpty)
-                                  c.assessment!,
+                                  'Diagnostic : ${c.assessment}',
+                                if (c.plan != null && c.plan!.isNotEmpty)
+                                  'Plan : ${c.plan}',
+                                if (c.measurements.isNotEmpty)
+                                  'Mesures : ${c.measurements.join(' · ')}',
+                                if (c.prescription != null &&
+                                    c.prescription!.isNotEmpty)
+                                  'Ordonnance : ${c.prescription}',
                               ],
                               locked: true,
                             ),
@@ -847,6 +864,13 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
         TextEditingController(text: measure.weight?.toString() ?? '');
     final height =
         TextEditingController(text: measure.height?.toString() ?? '');
+    final head = TextEditingController(
+        text: measure.headCircumference?.toString() ?? '');
+    final temp =
+        TextEditingController(text: measure.temperature?.toString() ?? '');
+    final spo2 = TextEditingController(
+        text: measure.oxygenSaturation?.toString() ?? '');
+    final bp = TextEditingController(text: measure.bloodPressure ?? '');
     DateTime date = measure.measuredDateTime ?? DateTime.now();
     final saved = await showModalBottomSheet<bool>(
       context: context,
@@ -862,52 +886,95 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
             right: 20,
             top: 20,
             bottom: MediaQuery.viewInsetsOf(sheetContext).bottom + 20),
-        child: StatefulBuilder(
-          builder: (context, setSheetState) => Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Modifier la mesure',
-                  style: TextStyle(
-                      fontSize: 19, fontWeight: FontWeight.w800, color: ink)),
-              const SizedBox(height: 14),
-              _field(weight, 'Poids (kg)', Icons.monitor_weight_rounded),
-              const SizedBox(height: 10),
-              _field(height, 'Taille (cm)', Icons.straighten_rounded),
-              const SizedBox(height: 10),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.calendar_month_rounded, color: brown),
-                title: Text('${date.day}/${date.month}/${date.year}',
-                    style: const TextStyle(
-                        color: ink, fontSize: 13, fontWeight: FontWeight.w700)),
-                trailing: TextButton(
-                    onPressed: () async {
-                      final picked = await showDatePicker(
-                        context: context,
-                        initialDate: date,
-                        firstDate: DateTime(2000),
-                        lastDate: DateTime.now(),
-                      );
-                      if (picked != null) setSheetState(() => date = picked);
-                    },
-                    child: const Text('Changer')),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () => Navigator.of(context).pop(true),
-                  icon: const Icon(Icons.check_rounded),
-                  label: const Text('Enregistrer'),
-                  style: primaryButtonStyle(
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14)),
+        child: SingleChildScrollView(
+          child: StatefulBuilder(
+            builder: (context, setSheetState) => Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Modifier la mesure',
+                    style: TextStyle(
+                        fontSize: 19, fontWeight: FontWeight.w800, color: ink)),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _field(
+                          weight, 'Poids (kg)', Icons.monitor_weight_rounded),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _field(
+                          height, 'Taille (cm)', Icons.straighten_rounded),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _field(head, 'Périmètre crânien (cm)',
+                          Icons.straighten_rounded),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _field(
+                          temp, 'Température (°C)', Icons.thermostat_rounded),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _field(
+                          spo2, 'Saturation O₂ (%)', Icons.air_rounded),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _field(bp, 'Tension artérielle',
+                          Icons.favorite_border_rounded),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading:
+                      const Icon(Icons.calendar_month_rounded, color: brown),
+                  title: Text('${date.day}/${date.month}/${date.year}',
+                      style: const TextStyle(
+                          color: ink,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700)),
+                  trailing: TextButton(
+                      onPressed: () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: date,
+                          firstDate: DateTime(2000),
+                          lastDate: DateTime.now(),
+                        );
+                        if (picked != null) setSheetState(() => date = picked);
+                      },
+                      child: const Text('Changer')),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () => Navigator.of(context).pop(true),
+                    icon: const Icon(Icons.check_rounded),
+                    label: const Text('Enregistrer'),
+                    style: primaryButtonStyle(
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14)),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -918,6 +985,10 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
         measure.id,
         weight: double.tryParse(weight.text.replaceAll(',', '.')),
         height: double.tryParse(height.text.replaceAll(',', '.')),
+        headCircumference: double.tryParse(head.text.replaceAll(',', '.')),
+        temperature: double.tryParse(temp.text.replaceAll(',', '.')),
+        oxygenSaturation: double.tryParse(spo2.text.replaceAll(',', '.')),
+        bloodPressure: bp.text.trim().isEmpty ? null : bp.text.trim(),
         measuredAt: date.toIso8601String(),
       ),
       'Mesure mise à jour.',

@@ -558,9 +558,15 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
 
   List<String> _consultLines(Consultation c) {
     final lines = <String>[
+      if (c.objective != null && c.objective!.isNotEmpty)
+        'Examen : ${c.objective}',
       if (c.assessment != null && c.assessment!.isNotEmpty) c.assessment!,
       if (c.notes != null && c.notes!.isNotEmpty) c.notes!,
       if (c.plan != null && c.plan!.isNotEmpty) 'Plan : ${c.plan}',
+      if (c.measurements.isNotEmpty)
+        'Mesures : ${c.measurements.join(' · ')}',
+      if (c.prescription != null && c.prescription!.isNotEmpty)
+        'Ordonnance : ${c.prescription}',
       if (_doctor(c.doctorName) != null) _doctor(c.doctorName)!,
     ];
     return lines.isEmpty ? ['Consultation'] : lines;

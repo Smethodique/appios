@@ -143,6 +143,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
                     ),
                   if (_hasWeight(_items)) _weightChart(),
                   if (_hasHeight(_items)) _heightChart(),
+                  if (_hasHead(_items)) _headChart(),
                   // Nassreddin — no history header over an empty list.
                   if (_items.isNotEmpty)
                   const Padding(
@@ -160,6 +161,14 @@ class _GrowthScreenState extends State<GrowthScreen> {
 
   Widget _summaryCard() {
     final last = _items.last;
+    final vitals = <Widget>[
+      if (last.temperature != null)
+        _summaryItem(last.temperature, '°C', 'Température', decimals: 1),
+      if (last.oxygenSaturation != null)
+        _summaryItem(last.oxygenSaturation, '%', 'SpO₂', decimals: 0),
+      if (last.bloodPressure != null && last.bloodPressure!.isNotEmpty)
+        _vitalText(last.bloodPressure!, 'Tension'),
+    ];
     return Container(
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(16),
@@ -167,22 +176,52 @@ class _GrowthScreenState extends State<GrowthScreen> {
         color: AppColors.sage,
         borderRadius: BorderRadius.circular(22),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      child: Column(
         children: [
-          _summaryItem(last.weight, 'kg', 'Poids'),
-          _summaryItem(last.height, 'cm', 'Taille'),
-          _summaryItem(last.headCircumference, 'cm', 'Périmètre crânien'),
-          _summaryItem(last.bmi, '', 'IMC'),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _summaryItem(last.weight, 'kg', 'Poids'),
+              _summaryItem(last.height, 'cm', 'Taille'),
+              _summaryItem(last.headCircumference, 'cm', 'Périmètre crânien'),
+              _summaryItem(last.bmi, '', 'IMC'),
+            ],
+          ),
+          if (vitals.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(height: 1, color: Colors.white24),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: vitals,
+            ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _summaryItem(double? value, String unit, String label) {
+  Widget _vitalText(String value, String label) {
     return Column(
       children: [
-        Text(value == null ? '—' : '${value.toStringAsFixed(1)}$unit',
+        Text(value,
+            style: const TextStyle(
+                color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+        const SizedBox(height: 3),
+        Text(label,
+            style: const TextStyle(color: AppColors.sageTint, fontSize: 10.5)),
+      ],
+    );
+  }
+
+  Widget _summaryItem(double? value, String unit, String label,
+      {int decimals = 1}) {
+    return Column(
+      children: [
+        Text(
+            value == null
+                ? '—'
+                : '${value.toStringAsFixed(decimals)}$unit',
             style: const TextStyle(
                 color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
         const SizedBox(height: 3),
@@ -196,6 +235,8 @@ class _GrowthScreenState extends State<GrowthScreen> {
       items.where((m) => m.weight != null).length >= 2;
   bool _hasHeight(List<GrowthMeasurement> items) =>
       items.where((m) => m.height != null).length >= 2;
+  bool _hasHead(List<GrowthMeasurement> items) =>
+      items.where((m) => m.headCircumference != null).length >= 2;
 
   Widget _weightChart() {
     return _metricChartCard(
@@ -239,6 +280,28 @@ class _GrowthScreenState extends State<GrowthScreen> {
     );
   }
 
+  Widget _headChart() {
+    return _metricChartCard(
+      title: 'Périmètre crânien (cm)',
+      dataColor: AppColors.amber,
+      metric: 0,
+      unit: 'cm',
+      yPadding: 2,
+      showWho: false,
+      points: _items
+          .where((m) => m.headCircumference != null)
+          .map((m) => (
+                x: _hasRef
+                    ? _ageMonths(m.measuredDateTime!)
+                    : _indexOf(m).toDouble(),
+                y: m.headCircumference!,
+                label:
+                    '${Formatters.date(m.measuredAt)} · ${m.headCircumference!.toStringAsFixed(1)} cm',
+              ))
+          .toList(),
+    );
+  }
+
   int _indexOf(GrowthMeasurement m) => _items.indexOf(m);
 
   Widget _metricChartCard({
@@ -248,6 +311,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
     required String unit,
     required double yPadding,
     required List<({double x, double y, String label})> points,
+    bool showWho = true,
   }) {
     final ys = points.map((p) => p.y).toList();
     double axisMin;
@@ -270,7 +334,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
         points.fold<double>(0, (mx, p) => p.x > mx ? p.x : mx);
     final maxX = (math.max(maxDataX + 0.5, 1.0) * 100).round() / 100;
 
-    final who = _hasRef ? _ref : null;
+    final who = (_hasRef && showWho) ? _ref : null;
     final p3 = who == null
         ? const <FlSpot>[]
         : _whoCurve(
@@ -429,10 +493,11 @@ class _GrowthScreenState extends State<GrowthScreen> {
             runSpacing: 4,
             children: [
               _LegendDot(color: dataColor, label: 'Enfant'),
-              const _LegendDot(
-                  color: AppColors.textMuted,
-                  label: 'Percentiles OMS (P3 · P50 · P97)',
-                  dashed: true),
+              if (showWho)
+                const _LegendDot(
+                    color: AppColors.textMuted,
+                    label: 'Percentiles OMS (P3 · P50 · P97)',
+                    dashed: true),
             ],
           ),
         ],
@@ -517,6 +582,13 @@ class _GrowthScreenState extends State<GrowthScreen> {
                     if (m.height != null) '${m.height!.toStringAsFixed(2)} cm',
                     if (m.headCircumference != null)
                       'PC ${m.headCircumference!.toStringAsFixed(2)} cm',
+                    if (m.temperature != null)
+                      '${m.temperature!.toStringAsFixed(1)}°C',
+                    if (m.oxygenSaturation != null)
+                      'SpO₂ ${m.oxygenSaturation!.toStringAsFixed(0)}%',
+                    if (m.bloodPressure != null &&
+                        m.bloodPressure!.isNotEmpty)
+                      'TA ${m.bloodPressure}',
                     if (m.bmi != null) 'IMC ${m.bmi!.toStringAsFixed(1)}',
                   ].join(' · '),
                   style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),

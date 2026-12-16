@@ -1,5 +1,11 @@
 import 'package:medcin_app/domain/models/child.dart';
 
+double? _toDouble(dynamic v) {
+  if (v == null) return null;
+  if (v is num) return v.toDouble();
+  return double.tryParse(v.toString().replaceAll(',', '.'));
+}
+
 /// Older servers may omit `can_edit`; a parent-authored entry is still editable.
 bool _canEdit(Map<String, dynamic> json) {
   final flag = json['can_edit'];
@@ -85,6 +91,13 @@ class Consultation {
   final String? type;
   final String? authorLabel;
   final bool canEdit;
+  final double? weight;
+  final double? height;
+  final double? temperature;
+  final double? headCircumference;
+  final double? oxygenSaturation;
+  final String? bloodPressure;
+  final String? prescription;
 
   const Consultation({
     required this.id,
@@ -99,6 +112,13 @@ class Consultation {
     this.type,
     this.authorLabel,
     this.canEdit = false,
+    this.weight,
+    this.height,
+    this.temperature,
+    this.headCircumference,
+    this.oxygenSaturation,
+    this.bloodPressure,
+    this.prescription,
   });
 
   factory Consultation.fromJson(Map<String, dynamic> json) {
@@ -115,7 +135,27 @@ class Consultation {
       type: json['type'],
       authorLabel: json['author_label'],
       canEdit: _canEdit(json),
+      weight: _toDouble(json['weight']),
+      height: _toDouble(json['height']),
+      temperature: _toDouble(json['temperature']),
+      headCircumference: _toDouble(json['head_circumference']),
+      oxygenSaturation: _toDouble(json['oxygen_saturation']),
+      bloodPressure: json['blood_pressure']?.toString(),
+      prescription: json['prescription'],
     );
+  }
+
+  List<String> get measurements {
+    final parts = <String>[
+      if (weight != null) '$weight kg',
+      if (height != null) '$height cm',
+      if (temperature != null) '$temperature°C',
+      if (headCircumference != null) 'PC $headCircumference cm',
+      if (oxygenSaturation != null) 'SpO₂ $oxygenSaturation%',
+      if (bloodPressure != null && bloodPressure!.isNotEmpty)
+        'TA $bloodPressure',
+    ];
+    return parts;
   }
 
   String get summary {
