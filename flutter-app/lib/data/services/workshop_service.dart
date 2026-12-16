@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/core/network/api_service.dart';
+import 'package:medcin_app/domain/models/live_credits.dart';
 
 class WorkshopMaterial {
   final int id;
@@ -38,6 +39,10 @@ class WorkshopItem {
   final DateTime? doctorStartedAt;
   final String? doctorName;
   final bool enrolled;
+  final bool purchased;
+  final bool creditUsed;
+  final bool canUseCredit;
+  final bool accessible;
   final List<WorkshopMaterial> materials;
 
   const WorkshopItem({
@@ -52,10 +57,25 @@ class WorkshopItem {
     this.doctorStartedAt,
     this.doctorName,
     required this.enrolled,
+    this.purchased = false,
+    this.creditUsed = false,
+    this.canUseCredit = false,
+    this.accessible = false,
     required this.materials,
   });
 
   factory WorkshopItem.fromJson(Map<String, dynamic> json) {
+    final enrolled = json['enrolled'] == true;
+    final purchased =
+        json['purchased'] == true || (enrolled && json['credit_used'] != true);
+    final creditUsed = json['credit_used'] == true;
+    final canUseCredit = json['can_use_credit'] == true;
+    final accessible = json['accessible'] == true ||
+        enrolled ||
+        purchased ||
+        creditUsed ||
+        canUseCredit;
+
     return WorkshopItem(
       id: (json['id'] as num?)?.toInt() ?? 0,
       title: json['title']?.toString() ?? 'Atelier',
@@ -65,9 +85,14 @@ class WorkshopItem {
       durationMinutes: (json['duration_minutes'] as num?)?.toInt() ?? 60,
       price: (json['price_dh'] as num?)?.toDouble() ?? 0,
       status: json['status']?.toString() ?? 'scheduled',
-      doctorStartedAt: DateTime.tryParse(json['doctor_started_at']?.toString() ?? ''),
+      doctorStartedAt:
+          DateTime.tryParse(json['doctor_started_at']?.toString() ?? ''),
       doctorName: json['doctor_name']?.toString(),
-      enrolled: json['enrolled'] == true,
+      enrolled: enrolled,
+      purchased: purchased,
+      creditUsed: creditUsed,
+      canUseCredit: canUseCredit,
+      accessible: accessible,
       materials: ((json['materials'] as List?) ?? [])
           .whereType<Map>()
           .map((m) => WorkshopMaterial.fromJson(Map<String, dynamic>.from(m)))
@@ -76,14 +101,31 @@ class WorkshopItem {
   }
 }
 
+class WorkshopCatalog {
+  final List<WorkshopItem> workshops;
+  final LiveCredits? credits;
+
+  const WorkshopCatalog({required this.workshops, this.credits});
+}
+
 class WorkshopService {
-  static Future<List<WorkshopItem>> list() async {
+  static Future<WorkshopCatalog> fetchCatalog() async {
     final data = await ApiService.get(ApiConfig.workshopsEndpoint);
     final items = (data is Map) ? (data['workshops'] as List?) ?? [] : [];
-    return items
-        .whereType<Map>()
-        .map((e) => WorkshopItem.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
+    final rawCredits = (data is Map) ? data['credits'] : null;
+    return WorkshopCatalog(
+      workshops: items
+          .whereType<Map>()
+          .map((e) => WorkshopItem.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+      credits: rawCredits is Map
+          ? LiveCredits.fromJson(Map<String, dynamic>.from(rawCredits))
+          : null,
+    );
+  }
+
+  static Future<List<WorkshopItem>> list() async {
+    return (await fetchCatalog()).workshops;
   }
 
   static Future<String> purchase(int workshopId) async {

@@ -9,6 +9,9 @@ import 'package:medcin_app/presentation/screens/doctor/room_webview.dart';
 import 'package:medcin_app/presentation/screens/subscription_screen.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/core/network/api_service.dart';
+import 'package:medcin_app/data/services/live_credit_service.dart';
+import 'package:medcin_app/domain/models/live_credits.dart';
+import 'package:medcin_app/presentation/widgets/live_credit_pill.dart';
 import 'package:pusher_channels_flutter/pusher_channels_flutter.dart';
 
 // Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
@@ -18,7 +21,8 @@ class ParentLiveSessionsScreen extends StatefulWidget {
   const ParentLiveSessionsScreen({super.key});
 
   @override
-  State<ParentLiveSessionsScreen> createState() => _ParentLiveSessionsScreenState();
+  State<ParentLiveSessionsScreen> createState() =>
+      _ParentLiveSessionsScreenState();
 }
 
 class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
@@ -30,6 +34,7 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
   bool _loading = true;
   bool _refreshing = false;
   bool _pollsLoading = false;
+  LiveCredits? _credits;
   String? _error;
   PusherChannelsFlutter? _pusher;
   Timer? _pollsTimer;
@@ -70,7 +75,8 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
                   backgroundColor: AppColors.success,
                   duration: const Duration(seconds: 4),
                   behavior: SnackBarBehavior.floating,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
               );
             }
@@ -89,7 +95,8 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
     }
   }
 
-  Future<Map<String, dynamic>> _authorize(String? channelName, String socketId) async {
+  Future<Map<String, dynamic>> _authorize(
+      String? channelName, String socketId) async {
     final token = ApiService.token;
     try {
       final resp = await http.post(
@@ -127,9 +134,11 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
     try {
       final data = await ApiService.get(ApiConfig.liveSessionsEndpoint);
       final parsed = _parseSessions(data);
+      final credits = await LiveCreditService.fetch();
       if (mounted) {
         setState(() {
           _sessions = parsed;
+          if (credits != null) _credits = credits;
         });
         _attachPollsToLive();
       }
@@ -159,7 +168,8 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
 
   List<Map<String, dynamic>> _parseSessions(dynamic data) {
     try {
-      final raw = (data is Map) ? (data['data'] ?? []) : (data is List ? data : []);
+      final raw =
+          (data is Map) ? (data['data'] ?? []) : (data is List ? data : []);
       if (raw is List) {
         return raw
             .whereType<Map>()
@@ -174,8 +184,9 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
 
   void _attachPollsToLive() {
     final live = _sessions.where((s) => s['status'] == 'live').toList();
-    final target =
-        live.isNotEmpty ? live.first : (_sessions.isNotEmpty ? _sessions.first : null);
+    final target = live.isNotEmpty
+        ? live.first
+        : (_sessions.isNotEmpty ? _sessions.first : null);
     if (target != null) {
       final id = (target['id'] as num?)?.toInt();
       if (id != null) {
@@ -198,7 +209,8 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
       final list = data is List ? data : [];
       if (mounted) {
         setState(() {
-          _polls = list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+          _polls =
+              list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
         });
       }
     } on Exception {
@@ -224,7 +236,8 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
           content: const Text('Vote enregistré. Merci !'),
           backgroundColor: AppColors.sage,
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ));
         if (_liveSessionId != null) _loadPolls(_liveSessionId!);
       }
@@ -235,8 +248,8 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
       }
     } on Exception {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Erreur de connexion au serveur.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Erreur de connexion au serveur.')));
       }
     } finally {
       if (mounted) _removeVotingState();
@@ -270,8 +283,16 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
     setState(() => _loading = true);
     try {
       final r = await ApiService.post('/live-sessions/$id/join', body: {});
+      final rawCredits = (r is Map) ? r['credits'] : null;
+      if (rawCredits is Map && mounted) {
+        setState(() => _credits =
+            LiveCredits.fromJson(Map<String, dynamic>.from(rawCredits)));
+      }
       final url = (r is Map) ? r['prebuilt_url'] as String? : null;
-      if (url == null || url.isEmpty) throw ApiException(message: 'Impossible de rejoindre', statusCode: 0);
+      if (url == null || url.isEmpty) {
+        throw ApiException(
+            message: 'Impossible de rejoindre', statusCode: 0);
+      }
       if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => RoomWebviewScreen(
@@ -283,15 +304,43 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
       _refresh();
     } on ApiException catch (e) {
       if (mounted) {
-        if (e.statusCode == 403) {
+        if (e.code == 'live_credits_exhausted') {
+          _showCreditsExhausted(e.message);
+          _refresh();
+        } else if (e.statusCode == 403) {
           _showSubscriptionGate(session);
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(e.message)));
         }
       }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  void _showCreditsExhausted(String message) {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Plus de lives ce mois-ci'),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Fermer'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const SubscriptionScreen()));
+            },
+            child: const Text('Voir les offres'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showSubscriptionGate(Map<String, dynamic> session) {
@@ -312,15 +361,18 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Annuler', style: TextStyle(color: Colors.white54)),
+            child:
+                const Text('Annuler', style: TextStyle(color: Colors.white54)),
           ),
           TextButton(
             onPressed: () {
               Navigator.pop(context);
-              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SubscriptionScreen()));
+              Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const SubscriptionScreen()));
             },
             child: const Text('Voir les offres',
-                style: TextStyle(color: AppColors.sageText, fontWeight: FontWeight.w700)),
+                style: TextStyle(
+                    color: AppColors.sageText, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -330,30 +382,43 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
   @override
   Widget build(BuildContext context) {
     final liveSessions = _sessions.where((s) => s['status'] == 'live').toList();
-    final otherSessions = _sessions.where((s) => s['status'] != 'live').toList();
+    final otherSessions =
+        _sessions.where((s) => s['status'] != 'live').toList();
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
       appBar: AppBar(
         backgroundColor: AppColors.forest,
         foregroundColor: Colors.white,
-        title: const Text('Lives du Docteur', style: TextStyle(fontWeight: FontWeight.w700)),
+        title: const Text('Lives du Docteur',
+            style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.sage))
+          ? const Center(
+              child: CircularProgressIndicator(color: AppColors.sage))
           : _sessions.isEmpty
               ? Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.live_tv_rounded,
-                          color: AppColors.sage.withValues(alpha: 0.3), size: 64),
+                          color: AppColors.sage.withValues(alpha: 0.3),
+                          size: 64),
                       const SizedBox(height: 14),
                       const Text('Aucun live disponible',
-                          style: TextStyle(color: AppColors.textSecondary, fontSize: 16)),
+                          style: TextStyle(
+                              color: AppColors.textSecondary, fontSize: 16)),
+                      if (_credits != null && _credits!.isPaid) ...[
+                        const SizedBox(height: 18),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: LiveCreditPill(credits: _credits!),
+                        ),
+                      ],
                       if (_error != null) ...[
                         const SizedBox(height: 8),
-                        Text(_error!, style: const TextStyle(color: AppColors.danger)),
+                        Text(_error!,
+                            style: const TextStyle(color: AppColors.danger)),
                       ],
                     ],
                   ),
@@ -364,11 +429,16 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                     children: [
+                      if (_credits != null && _credits!.isPaid) ...[
+                        LiveCreditPill(credits: _credits!),
+                        const SizedBox(height: 16),
+                      ],
                       if (liveSessions.isNotEmpty) ...[
                         Row(
                           children: [
                             Container(
-                              width: 8, height: 8,
+                              width: 8,
+                              height: 8,
                               decoration: const BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: AppColors.success,
@@ -384,7 +454,8 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
                           ],
                         ),
                         const SizedBox(height: 10),
-                        ...liveSessions.map((s) => _sessionCard(s, isLive: true)),
+                        ...liveSessions
+                            .map((s) => _sessionCard(s, isLive: true)),
                         if (_polls.isNotEmpty) ...[
                           const SizedBox(height: 20),
                           _pollSection(),
@@ -399,7 +470,8 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 0.6)),
                         const SizedBox(height: 10),
-                        ...otherSessions.map((s) => _sessionCard(s, isLive: false)),
+                        ...otherSessions
+                            .map((s) => _sessionCard(s, isLive: false)),
                       ],
                     ],
                   ),
@@ -412,8 +484,7 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(children: [
-          const Icon(Icons.bar_chart_rounded,
-              color: AppColors.sage, size: 18),
+          const Icon(Icons.bar_chart_rounded, color: AppColors.sage, size: 18),
           const SizedBox(width: 6),
           const Text('Sondages du live',
               style: TextStyle(
@@ -530,9 +601,7 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
                         minHeight: 6,
                         backgroundColor: AppColors.recess,
                         valueColor: AlwaysStoppedAnimation<Color>(
-                          isMine
-                              ? AppColors.sage
-                              : AppColors.success,
+                          isMine ? AppColors.sage : AppColors.success,
                         ),
                       ),
                     ),
@@ -557,14 +626,11 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 12),
                       decoration: BoxDecoration(
-                        color: selected
-                            ? AppColors.sage
-                            : AppColors.canvas,
+                        color: selected ? AppColors.sage : AppColors.canvas,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                            color: selected
-                                ? AppColors.sage
-                                : AppColors.border),
+                            color:
+                                selected ? AppColors.sage : AppColors.border),
                       ),
                       child: Row(children: [
                         Expanded(
@@ -600,8 +666,10 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
           else
             Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Text(total == 0 ? 'Aucun vote pour le moment.'
-                  : '$total vote${total > 1 ? 's' : ''}',
+              child: Text(
+                  total == 0
+                      ? 'Aucun vote pour le moment.'
+                      : '$total vote${total > 1 ? 's' : ''}',
                   style: const TextStyle(
                       color: AppColors.textMuted, fontSize: 12)),
             ),
@@ -635,9 +703,8 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
             offset: const Offset(0, 6),
           ),
         ],
-        border: isLive
-            ? Border.all(color: AppColors.success, width: 1.2)
-            : null,
+        border:
+            isLive ? Border.all(color: AppColors.success, width: 1.2) : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -645,7 +712,8 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: _statusColor(status).withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(999),
@@ -662,7 +730,8 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
               ),
               const Spacer(),
               Text(_fmt(session['scheduled_at'] as String?),
-                  style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                  style: const TextStyle(
+                      color: AppColors.textMuted, fontSize: 12)),
             ],
           ),
           const SizedBox(height: 10),
@@ -674,12 +743,14 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
           if ((session['theme'] as String?)?.isNotEmpty == true) ...[
             const SizedBox(height: 4),
             Text(session['theme'] as String,
-                style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                style: const TextStyle(
+                    color: AppColors.textSecondary, fontSize: 13)),
           ],
           if (doctorName != null) ...[
             const SizedBox(height: 4),
             Text('Dr. $doctorName',
-                style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                style:
+                    const TextStyle(color: AppColors.textMuted, fontSize: 12)),
           ],
           if (targetLabel != null) ...[
             const SizedBox(height: 6),
@@ -690,7 +761,10 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(targetLabel,
-                  style: const TextStyle(color: AppColors.warning, fontSize: 11, fontWeight: FontWeight.w600)),
+                  style: const TextStyle(
+                      color: AppColors.warning,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600)),
             ),
           ],
           if (isLive || status == 'scheduled') ...[
@@ -699,9 +773,7 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
               width: double.infinity,
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: isLive
-                      ? AppColors.success
-                      : AppColors.sage,
+                  backgroundColor: isLive ? AppColors.success : AppColors.sage,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
@@ -713,7 +785,8 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
                   isLive ? Icons.sensors_rounded : Icons.login_rounded,
                   size: 18,
                 ),
-                label: Text(isLive ? 'Rejoindre le live' : 'S\'inscrire au live'),
+                label:
+                    Text(isLive ? 'Rejoindre le live' : 'S\'inscrire au live'),
               ),
             ),
           ],

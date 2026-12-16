@@ -16,7 +16,10 @@ import 'package:medcin_app/core/network/api_service.dart';
 import 'package:medcin_app/data/services/document_viewer.dart';
 import 'package:medcin_app/data/services/payment_service.dart';
 import 'package:medcin_app/data/services/workshop_service.dart';
+import 'package:medcin_app/domain/models/live_credits.dart';
+import 'package:medcin_app/presentation/widgets/live_credit_pill.dart';
 import 'package:medcin_app/presentation/screens/doctor/room_webview.dart';
+import 'package:medcin_app/presentation/screens/subscription_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 // Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
@@ -34,6 +37,7 @@ class ParentWorkshopsScreen extends StatefulWidget {
 
 class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
   List<WorkshopItem> _workshops = [];
+  LiveCredits? _credits;
   bool _loading = true;
   String? _error;
   Timer? _timer;
@@ -56,8 +60,13 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
   Future<void> _load({bool silent = false}) async {
     if (!silent && mounted) setState(() => _loading = true);
     try {
-      final items = await WorkshopService.list();
-      if (mounted) setState(() => _workshops = items);
+      final catalog = await WorkshopService.fetchCatalog();
+      if (mounted) {
+        setState(() {
+          _workshops = catalog.workshops;
+          _credits = catalog.credits ?? _credits;
+        });
+      }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
@@ -120,15 +129,49 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
         ),
       ));
       await _load();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.code == 'live_credits_exhausted') {
+        _showCreditsExhausted(e.message);
+        await _load(silent: true);
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+            content: Text(
+                'Impossible de rejoindre (${e.statusCode} : ${e.message})')),
+      );
     } catch (e) {
       if (mounted) {
-        final detail =
-            e is ApiException ? '${e.statusCode} : ${e.message}' : e.toString();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Impossible de rejoindre ($detail)')),
+          SnackBar(content: Text('Impossible de rejoindre ($e)')),
         );
       }
     }
+  }
+
+  void _showCreditsExhausted(String message) {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Plus de lives ce mois-ci'),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Fermer'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const SubscriptionScreen()));
+            },
+            child: const Text('Voir les offres'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _openMaterial(WorkshopMaterial material) async {
@@ -256,9 +299,14 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
                               ),
                             )
                           : Column(
-                              children: _workshops
-                                  .map((w) => _workshopCard(w))
-                                  .toList(),
+                              children: [
+                                if (_credits != null && _credits!.isPaid)
+                                  LiveCreditPill(
+                                    credits: _credits!,
+                                    margin: const EdgeInsets.only(bottom: 16),
+                                  ),
+                                ..._workshops.map((w) => _workshopCard(w)),
+                              ],
                             ),
             ),
           ),
@@ -283,8 +331,9 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
     const cream = AppColors.canvas;
 
     final ended = workshop.status == 'ended';
+    final accessible = workshop.accessible || workshop.enrolled;
     final waitingDoctor =
-        workshop.enrolled && workshop.doctorStartedAt == null && !ended;
+        accessible && workshop.doctorStartedAt == null && !ended;
     final live = workshop.doctorStartedAt != null || workshop.status == 'live';
 
     final statusColor = ended
@@ -294,11 +343,15 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
             : kWsGreen;
     final statusLabel = ended
         ? 'TERMINÉ'
-        : waitingDoctor
-            ? 'EN ATTENTE DU MÉDECIN'
-            : live
-                ? 'EN DIRECT'
-                : workshop.status.toUpperCase();
+        : workshop.creditUsed
+            ? '1 LIVE UTILISÉ'
+            : accessible && !workshop.purchased
+                ? 'INCLUS · 1 LIVE'
+                : waitingDoctor
+                    ? 'EN ATTENTE DU MÉDECIN'
+                    : live
+                        ? 'EN DIRECT'
+                        : workshop.status.toUpperCase();
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -352,11 +405,17 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text('${workshop.price.toStringAsFixed(0)} DH',
-                        style: const TextStyle(
-                            color: kWsGreen,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700)),
+                    Text(
+                      workshop.purchased
+                          ? '${workshop.price.toStringAsFixed(0)} DH'
+                          : (workshop.creditUsed || workshop.canUseCredit)
+                              ? '${workshop.price.toStringAsFixed(0)} DH · inclus dans ton abonnement'
+                              : '${workshop.price.toStringAsFixed(0)} DH',
+                      style: const TextStyle(
+                          color: kWsGreen,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700),
+                    ),
                   ],
                 ),
               ),
@@ -445,21 +504,21 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
             child: ElevatedButton.icon(
               onPressed: ended
                   ? null
-                  : !workshop.enrolled
+                  : !accessible
                       ? () => _purchase(workshop)
                       : waitingDoctor
                           ? () => _showWaiting(workshop)
                           : () => _join(workshop),
               icon: Icon(ended
                   ? Icons.check_circle_rounded
-                  : !workshop.enrolled
+                  : !accessible
                       ? Icons.lock_open_rounded
                       : waitingDoctor
                           ? Icons.schedule_rounded
                           : Icons.live_tv_rounded),
               label: Text(ended
                   ? 'Atelier terminé'
-                  : !workshop.enrolled
+                  : !accessible
                       ? 'S’inscrire · ${workshop.price.toStringAsFixed(0)} DH'
                       : waitingDoctor
                           ? 'En attente du médecin'
@@ -472,7 +531,7 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
             ),
           ),
           // Nassreddin — payment mark only when the button actually pays.
-          if (!ended && !workshop.enrolled) ...[
+          if (!ended && !accessible) ...[
             const SizedBox(height: 8),
             const PayMark(),
           ],
