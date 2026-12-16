@@ -34,6 +34,8 @@ class ChatService {
 
   int? get myId => _myId;
 
+  bool get isDoctor => ApiService.isDoctor;
+
   Future<void> init() async {
     final token = ApiService.token;
     if (token == null || token.isEmpty) return;
@@ -202,6 +204,15 @@ class ChatService {
     _activePeer = peerId;
     refreshUnread();
     return out;
+  }
+
+  Future<bool> fetchConversationClosed(int peerId) async {
+    final data = await ApiService.get(
+      ApiConfig.chatStateEndpoint,
+      queryParams: {'with': '$peerId'},
+    );
+    if (data is Map) return data['closed'] == true;
+    return false;
   }
 
   Future<ChatMessage> sendMessage(int peerId, String content) async {

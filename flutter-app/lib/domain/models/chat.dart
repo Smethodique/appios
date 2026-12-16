@@ -5,6 +5,8 @@ class ChatUser {
   final int unread;
   final String? last;
   final String? lastAt;
+  final bool closed;
+  final String? closedAt;
 
   ChatUser({
     required this.id,
@@ -13,6 +15,8 @@ class ChatUser {
     this.unread = 0,
     this.last,
     this.lastAt,
+    this.closed = false,
+    this.closedAt,
   });
 
   factory ChatUser.fromJson(Map<String, dynamic> json) => ChatUser(
@@ -22,6 +26,8 @@ class ChatUser {
         unread: (json['unread'] as num?)?.toInt() ?? 0,
         last: json['last'] as String?,
         lastAt: json['last_at'] as String?,
+        closed: json['closed'] == true,
+        closedAt: json['closed_at'] as String?,
       );
 }
 

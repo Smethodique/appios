@@ -214,6 +214,12 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Text(_fmtTime(c.lastAt), style: AppTypography.sans(10.5, color: AppColors.textMuted)),
+          if (c.closed) ...[
+            const SizedBox(height: 4),
+            Text('Fermée',
+                style: AppTypography.sans(10.5,
+                    weight: FontWeight.w700, color: AppColors.textMuted)),
+          ],
           if (unread) ...[
             const SizedBox(height: 5),
             StatusPill.amber(c.unread > 99 ? '99+' : '${c.unread}'),

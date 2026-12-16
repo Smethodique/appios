@@ -37,6 +37,7 @@ class ApiConfig {
   static const String callsEndpoint = '/calls';
   static const String callJoinEndpoint = '/calls';
   static const String chatEndpoint = '/chat/messages';
+  static const String chatStateEndpoint = '/chat/conversation-state';
   static const String documentsEndpoint = '/documents';
   static const String guidesEndpoint = '/guides';
   static const String freePdfsEndpoint = '/guides/free-pdfs';

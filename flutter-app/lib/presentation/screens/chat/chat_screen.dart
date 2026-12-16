@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 // Nassreddin — shared dome header.
 import 'package:medcin_app/presentation/widgets/dome_header.dart';
 import 'package:medcin_app/presentation/widgets/primary_button.dart';
+import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/domain/models/chat.dart';
@@ -26,14 +27,19 @@ class _ChatScreenState extends State<ChatScreen> {
   List<ChatMessage> _messages = [];
   bool _loading = true;
   bool _sending = false;
+  bool _closed = false;
   StreamSubscription? _sub;
 
   ChatService get _svc => ChatService.instance;
 
+  bool get _lockedForMe => _closed && !_svc.isDoctor;
+
   @override
   void initState() {
     super.initState();
+    _closed = widget.peer.closed;
     _load();
+    _refreshState();
     _svc.ensureConnected();
     _sub = _svc.incoming.listen((msg) {
       if (msg.senderId == widget.peer.id && mounted) {
@@ -63,6 +69,24 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> _refreshState() async {
+    try {
+      final closed = await _svc.fetchConversationClosed(widget.peer.id);
+      if (mounted && closed != _closed) {
+        setState(() => _closed = closed);
+      }
+    } catch (e) {
+      debugPrint('conversation state: $e');
+    }
+  }
+
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
   void _scrollBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
@@ -72,6 +96,10 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _send() async {
     final text = _controller.text.trim();
     if (text.isEmpty || _sending) return;
+    if (_lockedForMe) {
+      _showError('Cette conversation est fermée par le médecin. Vous ne pouvez plus envoyer de message.');
+      return;
+    }
     setState(() => _sending = true);
     _controller.clear();
     try {
@@ -80,14 +108,24 @@ class _ChatScreenState extends State<ChatScreen> {
         setState(() => _messages.add(m));
         _scrollBottom();
       }
-    } catch (e) {
+    } on ApiException catch (e) {
       _controller.text = text;
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text("Échec de l'envoi. Veuillez réessayer.")),
-        );
+      final closedByDoctor = e.code == 'conversation_closed' ||
+          (e.statusCode == 403 &&
+              e.message.toLowerCase().contains('fermée par le médecin'));
+      if (closedByDoctor) {
+        if (mounted) setState(() => _closed = true);
+        _showError(e.message.isNotEmpty
+            ? e.message
+            : 'Cette conversation a été fermée par le médecin. Vous ne pouvez plus envoyer de message.');
+      } else {
+        _showError(e.message.trim().isNotEmpty
+            ? e.message
+            : "Échec de l'envoi. Veuillez réessayer.");
       }
+    } catch (_) {
+      _controller.text = text;
+      _showError("Échec de l'envoi. Veuillez réessayer.");
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -111,7 +149,7 @@ class _ChatScreenState extends State<ChatScreen> {
         children: [
           DomeHeader(
             title: widget.peer.name,
-            subtitle: 'Votre médecin',
+            subtitle: _lockedForMe ? 'Conversation fermée' : 'Votre médecin',
             showBack: true,
             actions: [
               GestureDetector(
@@ -169,41 +207,65 @@ class _ChatScreenState extends State<ChatScreen> {
                             _bubble(_messages[i], myId),
                       ),
           ),
-          Container(
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-            color: Colors.white,
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _controller,
-                    minLines: 1,
-                    maxLines: 4,
-                    onSubmitted: (_) => _send(),
-                    style: const TextStyle(color: AppColors.textPrimary),
-                    decoration: InputDecoration(
-                      hintText: 'Écrivez votre message…',
-                      hintStyle: const TextStyle(color: AppColors.border),
-                      filled: true,
-                      fillColor: AppColors.canvas,
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 10),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(24),
-                        borderSide: BorderSide.none,
+          if (_lockedForMe)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                border: Border(top: BorderSide(color: AppColors.border)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.lock_outline_rounded,
+                      size: 18, color: AppColors.textMuted),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Conversation fermée par le médecin. Vous ne pouvez plus envoyer de message.',
+                      style: AppTypography.sans(12.5,
+                          color: AppColors.textSecondary, height: 1.35),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+              color: Colors.white,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _controller,
+                      minLines: 1,
+                      maxLines: 4,
+                      onSubmitted: (_) => _send(),
+                      style: const TextStyle(color: AppColors.textPrimary),
+                      decoration: InputDecoration(
+                        hintText: 'Écrivez votre message…',
+                        hintStyle: const TextStyle(color: AppColors.border),
+                        filled: true,
+                        fillColor: AppColors.canvas,
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 10),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(24),
+                          borderSide: BorderSide.none,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                IconButton.filled(
-                  onPressed: _send,
-                  icon: const Icon(Icons.send_rounded),
-                  style: primaryIconButtonStyle(),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    onPressed: _send,
+                    icon: const Icon(Icons.send_rounded),
+                    style: primaryIconButtonStyle(),
+                  ),
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );

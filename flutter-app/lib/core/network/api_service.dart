@@ -249,6 +249,7 @@ class ApiService {
   static ApiException _mapDioException(DioException e) {
     final data = e.response?.data;
     String message = 'Une erreur est survenue';
+    String? code;
     Map<String, List<String>> errors = {};
     if (data is Map) {
       final rawErrors = data['errors'];
@@ -262,6 +263,9 @@ class ApiService {
       }
       if (data['message'] is String && (data['message'] as String).isNotEmpty) {
         message = data['message'] as String;
+      }
+      if (data['code'] is String && (data['code'] as String).isNotEmpty) {
+        code = data['code'] as String;
       }
     } else if (data is String && data.isNotEmpty) {
       message = data;
@@ -282,7 +286,10 @@ class ApiService {
         break;
     }
     return ApiException(
-        message: message, statusCode: e.response?.statusCode ?? 0, errors: errors);
+        message: message,
+        statusCode: e.response?.statusCode ?? 0,
+        errors: errors,
+        code: code);
   }
 
   static String _getCacheKey(String endpoint, Map<String, String>? queryParams) {
