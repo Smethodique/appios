@@ -7,6 +7,7 @@ import 'package:medcin_app/presentation/widgets/primary_button.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/core/network/api_client.dart';
 import 'package:medcin_app/core/network/api_service.dart';
+import 'package:medcin_app/core/search/video_search.dart';
 import 'package:medcin_app/domain/models/guide.dart';
 import 'package:medcin_app/domain/models/video.dart';
 import 'package:medcin_app/presentation/screens/pdf_view_screen.dart';
@@ -17,6 +18,7 @@ import 'package:medcin_app/presentation/widgets/video_thumb.dart';
 import 'package:medcin_app/presentation/widgets/dome_header.dart';
 import 'package:medcin_app/presentation/widgets/skeleton.dart';
 import 'package:medcin_app/presentation/widgets/pressable.dart';
+import 'package:medcin_app/presentation/widgets/video_search.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 // Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
@@ -36,11 +38,24 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
   bool _loading = true;
   String? _error;
   int _tab = 0;
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
 
   @override
   void initState() {
     super.initState();
     _init();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() => _searchQuery = '');
   }
 
   Future<void> _init() async {
@@ -263,10 +278,31 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
         ],
       );
     }
+    final filtered = searchVideos(_videos, _searchQuery);
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        if (_tab == 0) ..._buildVideoList() else ..._buildGuideList(),
+        if (_tab == 0) ...[
+          if (_videos.isNotEmpty) ...[
+            VideoSearchField(
+              controller: _searchController,
+              onChanged: (value) => setState(() => _searchQuery = value),
+              onClear: _clearSearch,
+              hintText: 'Rechercher une vidéo, un thème, un âge…',
+            ),
+            if (_searchQuery.trim().isNotEmpty) ...[
+              const SizedBox(height: 10),
+              VideoSearchStatus(
+                query: _searchQuery,
+                resultCount: filtered.length,
+                onClear: _clearSearch,
+              ),
+            ],
+            const SizedBox(height: 14),
+          ],
+          ..._buildVideoList(filtered),
+        ] else
+          ..._buildGuideList(),
       ],
     );
   }
@@ -322,7 +358,7 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
     );
   }
 
-  List<Widget> _buildVideoList() {
+  List<Widget> _buildVideoList(List<Video> filtered) {
     if (_videos.isEmpty) {
       return const [
         Padding(
@@ -330,6 +366,17 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
           child: Center(
               child: Text('Aucune vidéo premium disponible',
                   style: TextStyle(color: AppColors.textMuted))),
+        ),
+      ];
+    }
+    if (filtered.isEmpty) {
+      return [
+        VideoSearchEmptyState(
+          title: 'Aucune vidéo trouvée',
+          message:
+              'Aucune vidéo premium ne correspond à « ${_searchQuery.trim()} ». Essayez un autre mot-clé.',
+          actionLabel: 'Effacer la recherche',
+          onAction: _clearSearch,
         ),
       ];
     }
@@ -343,14 +390,14 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
           return GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            itemCount: _videos.length,
+            itemCount: filtered.length,
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
               mainAxisExtent: extent,
             ),
-            itemBuilder: (context, index) => _videoCard(_videos[index]),
+            itemBuilder: (context, index) => _videoCard(filtered[index]),
           );
         },
       ),

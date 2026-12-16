@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/core/network/api_service.dart';
+import 'package:medcin_app/core/search/video_search.dart';
 import 'package:medcin_app/core/storage/intro_storage.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
@@ -38,6 +39,7 @@ import 'package:medcin_app/presentation/screens/public_content_screen.dart';
 import 'package:medcin_app/presentation/screens/premium_content_screen.dart';
 import 'package:medcin_app/presentation/screens/video_player_screen.dart';
 import 'package:medcin_app/presentation/widgets/spotlight_tour.dart';
+import 'package:medcin_app/presentation/widgets/video_search.dart';
 import 'package:medcin_app/presentation/widgets/video_thumb.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -51,6 +53,8 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Video> _videos = [];
   List<String> _categories = [];
   String? _selectedCategory;
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
   bool _loading = true;
   bool _hasLiveSession = false;
   String? _error;
@@ -102,6 +106,7 @@ class _HomeScreenState extends State<HomeScreen> {
     MainShell.homeRefreshTick.removeListener(_loadVideos);
     MainShell.liveNotifier.removeListener(_onLiveChanged);
     _scrollController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -311,10 +316,24 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   List<Video> get _filtered {
-    return _videos
+    final searched = searchVideos(_videos, _searchQuery);
+    return searched
         .where(
             (v) => _selectedCategory == null || v.category == _selectedCategory)
         .toList();
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() => _searchQuery = '');
+  }
+
+  void _resetVideoFilters() {
+    _searchController.clear();
+    setState(() {
+      _searchQuery = '';
+      _selectedCategory = null;
+    });
   }
 
   void _openVideo(Video video) {
@@ -532,10 +551,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         Expanded(
                             child: Text('Vidéos récentes',
                                 style: AppTypography.display(19))),
-                        if (_videos.isNotEmpty && _selectedCategory != null)
+                        if (_videos.isNotEmpty &&
+                            (_selectedCategory != null ||
+                                _searchQuery.trim().isNotEmpty))
                           TextButton(
-                            onPressed: () =>
-                                setState(() => _selectedCategory = null),
+                            onPressed: _resetVideoFilters,
                             style: TextButton.styleFrom(
                               padding: EdgeInsets.zero,
                               minimumSize: Size.zero,
@@ -546,6 +566,24 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                       ],
                     ),
+                    if (!_loading && _error == null && _videos.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      VideoSearchField(
+                        controller: _searchController,
+                        onChanged: (value) =>
+                            setState(() => _searchQuery = value),
+                        onClear: _clearSearch,
+                        hintText: 'Rechercher une vidéo, un thème…',
+                      ),
+                      if (_searchQuery.trim().isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        VideoSearchStatus(
+                          query: _searchQuery,
+                          resultCount: _filtered.length,
+                          onClear: _clearSearch,
+                        ),
+                      ],
+                    ],
                     const SizedBox(height: AppSpacing.xs),
                     _categoryRail(),
                     const SizedBox(height: AppSpacing.md),
@@ -1011,12 +1049,21 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     final filtered = _filtered;
     if (filtered.isEmpty) {
-      return SizedBox(
-        height: 240,
-        child: Center(
-          child: Text('Aucune vidéo trouvée',
-              style: AppTypography.sans(13.5, color: AppColors.textMuted)),
-        ),
+      final query = _searchQuery.trim();
+      final hasFilter = query.isNotEmpty || _selectedCategory != null;
+      if (!hasFilter) {
+        return const VideoSearchEmptyState(
+          title: 'Aucune vidéo disponible',
+          message: 'Les vidéos publiées apparaîtront ici.',
+        );
+      }
+      return VideoSearchEmptyState(
+        title: 'Aucune vidéo trouvée',
+        message: query.isNotEmpty
+            ? 'Aucune vidéo ne correspond à « $query »${_selectedCategory != null ? ' dans le thème $_selectedCategory' : ''}. Essayez un autre mot-clé.'
+            : 'Aucune vidéo dans le thème $_selectedCategory pour le moment.',
+        actionLabel: 'Effacer les filtres',
+        onAction: _resetVideoFilters,
       );
     }
     return GridView.builder(
