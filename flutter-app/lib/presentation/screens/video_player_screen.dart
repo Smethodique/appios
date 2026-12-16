@@ -1,6 +1,5 @@
 import 'package:chewie/chewie.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 // Nassreddin — shared dome header.
 import 'package:medcin_app/presentation/widgets/dome_header.dart';
@@ -8,8 +7,6 @@ import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/core/network/api_client.dart';
-import 'package:medcin_app/data/services/offline_file_service.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:video_player/video_player.dart';
 
 // Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
@@ -42,8 +39,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   ChewieController? _chewieController;
   bool _loading = true;
   String? _error;
-  bool _downloading = false;
-  double _downloadProgress = 0;
 
   @override
   void initState() {
@@ -118,106 +113,17 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     );
   }
 
-  Future<void> _share() async {
-    final url = widget.videoUrl;
-    if (url == null || url.isEmpty) return;
-    try {
-      await SharePlus.instance.share(
-        ShareParams(
-          subject: widget.title,
-          text: 'Regarde cette vidéo : $url',
-        ),
-      );
-    } catch (e) {
-      debugPrint('Share failed: $e');
-    }
-  }
-
-  Future<void> _downloadVideo() async {
-    final url = widget.videoUrl;
-    if (url == null || url.isEmpty || _downloading || kIsWeb) return;
-    setState(() {
-      _downloading = true;
-      _downloadProgress = 0;
-    });
-    try {
-      final safe = widget.title
-          .toLowerCase()
-          .replaceAll(RegExp(r'[^a-z0-9 _-]'), '')
-          .trim()
-          .replaceAll(' ', '_');
-      final name = 'video_${widget.videoId}_${safe.isEmpty ? 'clip' : safe}.mp4';
-      final path = await OfflineFileService.downloadVideo(
-        url: url,
-        fileName: name,
-        onProgress: (p) {
-          if (mounted) setState(() => _downloadProgress = p);
-        },
-      );
-      if (path != null) {
-        await OfflineFileService
-            .markTracked(OfflineFileService.videoKey, widget.videoId, path);
-        _snack('Vidéo téléchargée pour lecture hors ligne.');
-      }
-    } on Exception {
-      _snack('Échec du téléchargement de la vidéo.', error: true);
-    } finally {
-      if (mounted) {
-        setState(() {
-          _downloading = false;
-          _downloadProgress = 0;
-        });
-      }
-    }
-  }
-
-  void _snack(String msg, {bool error = false}) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(SnackBar(
-        content: Text(msg),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: error ? AppColors.danger : AppColors.sage,
-      ));
-  }
-
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      // Nassreddin — dome header with round download/share actions; the
-      // player body is unchanged.
+      // Nassreddin — dome header with back button only; no share/download.
       body: Column(
         children: [
           DomeHeader(
             title: widget.title,
             showBack: true,
-            actions: [
-              if (widget.videoUrl != null && widget.videoUrl!.isNotEmpty) ...[
-                if (!kIsWeb)
-                  if (_downloading)
-                    SizedBox(
-                      width: 40,
-                      height: 40,
-                      child: Center(
-                        child: SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: Colors.white,
-                            value: _downloadProgress == 0 ? null : _downloadProgress,
-                          ),
-                        ),
-                      ),
-                    )
-                  else
-                    RoundHeaderButton(icon: Icons.download_rounded, onTap: _downloadVideo),
-                RoundHeaderButton(icon: Icons.share_rounded, onTap: _share),
-              ],
-            ],
           ),
           Expanded(
             child: AnimatedSwitcher(
