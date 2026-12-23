@@ -481,16 +481,39 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(
-                    width: 62,
-                    child: Text(
-                      label,
-                      style: const TextStyle(
-                          color: AppColors.sageText,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800),
+                  Container(
+                    width: 82,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 7, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.sage.withValues(alpha: 0.12),
+                      borderRadius:
+                          BorderRadius.circular(parent == 'papa' ? 8 : 16),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                            parent == 'papa'
+                                ? Icons.man_rounded
+                                : Icons.woman_rounded,
+                            size: 13,
+                            color: AppColors.sageText),
+                        const SizedBox(width: 3),
+                        Expanded(
+                          child: Text(
+                            label,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                color: AppColors.sageText,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       text,

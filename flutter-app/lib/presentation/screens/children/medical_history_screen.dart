@@ -438,6 +438,9 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
     return parent == 'papa' ? 'Papa' : 'Maman';
   }
 
+  IconData _parentIcon(String parent) =>
+      parent == 'papa' ? Icons.man_rounded : Icons.woman_rounded;
+
   List<Widget> _familySummary() {
     return _familyParents.map((parent) {
       final list = _familySaved[parent] ?? const <String>[];
@@ -463,7 +466,8 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                         horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
                       color: AppColors.sage.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(30),
+                      borderRadius: BorderRadius.circular(
+                          parent == 'papa' ? 10 : 30),
                       border: Border.all(
                           color: AppColors.sage.withValues(alpha: 0.30)),
                     ),
@@ -483,16 +487,36 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              width: 62,
-              child: Text(
-                _parentLabel(parent),
-                style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.sageText),
+            Container(
+              width: 86,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              decoration: BoxDecoration(
+                color: AppColors.sage.withValues(alpha: 0.10),
+                borderRadius:
+                    BorderRadius.circular(parent == 'papa' ? 8 : 18),
+                border: Border.all(
+                    color: AppColors.sage.withValues(alpha: 0.25)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(_parentIcon(parent),
+                      size: 14, color: AppColors.sageText),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      _parentLabel(parent),
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.sageText),
+                    ),
+                  ),
+                ],
               ),
             ),
+            const SizedBox(width: 10),
             Expanded(child: body),
           ],
         ),
@@ -509,16 +533,26 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
         children: _familyParents.map((parent) {
           final active = _activeFamilyParent == parent;
           return ChoiceChip(
+            avatar: Icon(
+              _parentIcon(parent),
+              size: 16,
+              color: active ? AppColors.sageText : AppColors.textSecondary,
+            ),
             label: Text(_parentLabel(parent)),
             selected: active,
+            showCheckmark: false,
             onSelected: (_) => setState(() {
               _familyError = null;
               _activeFamilyParent = parent;
             }),
             backgroundColor: AppColors.canvas,
             selectedColor: AppColors.sage.withValues(alpha: 0.20),
-            side: BorderSide(
-                color: active ? AppColors.sage : AppColors.border),
+            shape: RoundedRectangleBorder(
+              borderRadius:
+                  BorderRadius.circular(parent == 'papa' ? 10 : 24),
+              side: BorderSide(
+                  color: active ? AppColors.sage : AppColors.border),
+            ),
             labelStyle: TextStyle(
               fontSize: 12.5,
               color: active ? AppColors.sageText : AppColors.textSecondary,
