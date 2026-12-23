@@ -123,7 +123,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(FilterChip), findsWidgets);
-    expect(find.byType(ChoiceChip), findsNWidgets(2));
+    expect(find.byType(DropdownButton<String>), findsOneWidget);
     expect(find.text('Enregistrer'), findsOneWidget);
     expect(find.text('Annuler'), findsOneWidget);
 
@@ -136,7 +136,9 @@ void main() {
       find.text('Ajouter'),
     ]);
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Papa'));
+    await tester.tap(find.byKey(const ValueKey('family-parent-dropdown')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('family-parent-option-papa')));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilterChip, 'Diabète'));
     await tester.pumpAndSettle();
@@ -156,9 +158,16 @@ void main() {
     await _pumpScreen(tester, {'maman': <String>[], 'papa': <String>[]});
 
     expect(find.byType(FilterChip), findsWidgets);
+    expect(find.byType(DropdownButton<String>), findsOneWidget);
     expect(find.text('Modifier'), findsNothing);
     expect(find.text('Enregistrer'), findsOneWidget);
     expect(find.text('Maman'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('family-parent-dropdown')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('family-parent-option-papa')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('family-parent-option-papa')));
+    await tester.pumpAndSettle();
     expect(find.text('Papa'), findsOneWidget);
 
     await _hoverAll(tester, [

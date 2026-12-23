@@ -441,6 +441,19 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
   IconData _parentIcon(String parent) =>
       parent == 'papa' ? Icons.man_rounded : Icons.woman_rounded;
 
+  Widget _parentBadge(String parent) {
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: AppColors.sage.withValues(alpha: parent == 'papa' ? 0.10 : 0.20),
+        borderRadius: BorderRadius.circular(parent == 'papa' ? 9 : 17),
+        border: Border.all(color: AppColors.sage.withValues(alpha: 0.28)),
+      ),
+      child: Icon(_parentIcon(parent), size: 18, color: AppColors.sageText),
+    );
+  }
+
   List<Widget> _familySummary() {
     return _familyParents.map((parent) {
       final list = _familySaved[parent] ?? const <String>[];
@@ -528,40 +541,108 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
     final options = _familyChipOptions(_activeFamilyParent);
     final selectedSet = _familySelected[_activeFamilyParent]!;
     return [
-      Wrap(
-        spacing: 8,
-        children: _familyParents.map((parent) {
-          final active = _activeFamilyParent == parent;
-          return ChoiceChip(
-            avatar: Icon(
-              _parentIcon(parent),
-              size: 16,
-              color: active ? AppColors.sageText : AppColors.textSecondary,
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              AppColors.sage.withValues(alpha: 0.08),
+              AppColors.sage.withValues(alpha: 0.18),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.sage.withValues(alpha: 0.35)),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.forest.withValues(alpha: 0.06),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
-            label: Text(_parentLabel(parent)),
-            selected: active,
-            showCheckmark: false,
-            onSelected: (_) => setState(() {
-              _familyError = null;
-              _activeFamilyParent = parent;
-            }),
-            backgroundColor: AppColors.canvas,
-            selectedColor: AppColors.sage.withValues(alpha: 0.20),
-            shape: RoundedRectangleBorder(
-              borderRadius:
-                  BorderRadius.circular(parent == 'papa' ? 10 : 24),
-              side: BorderSide(
-                  color: active ? AppColors.sage : AppColors.border),
-            ),
-            labelStyle: TextStyle(
-              fontSize: 12.5,
-              color: active ? AppColors.sageText : AppColors.textSecondary,
-              fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-            ),
-          );
-        }).toList(),
+          ],
+        ),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<String>(
+            key: const ValueKey('family-parent-dropdown'),
+            value: _activeFamilyParent,
+            isExpanded: true,
+            itemHeight: 64,
+            dropdownColor: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            icon: const Icon(Icons.keyboard_arrow_down_rounded,
+                color: AppColors.sageText, size: 24),
+            selectedItemBuilder: (context) => _familyParents
+                .map((parent) => Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Row(
+                        children: [
+                          _parentBadge(parent),
+                          const SizedBox(width: 10),
+                          Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(_parentLabel(parent),
+                                  style: const TextStyle(
+                                      color: AppColors.sageText,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800)),
+                              Text('Antécédents familiaux',
+                                  style: const TextStyle(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w500)),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ))
+                .toList(),
+            items: _familyParents.map((parent) {
+              final active = _activeFamilyParent == parent;
+              return DropdownMenuItem<String>(
+                key: ValueKey('family-parent-option-$parent'),
+                value: parent,
+                child: Row(
+                  children: [
+                    _parentBadge(parent),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(_parentLabel(parent),
+                              style: TextStyle(
+                                  color: AppColors.sageText,
+                                  fontSize: 14,
+                                  fontWeight: active
+                                      ? FontWeight.w800
+                                      : FontWeight.w600)),
+                          Text('Antécédents familiaux',
+                              style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 11)),
+                        ],
+                      ),
+                    ),
+                    if (active)
+                      const Icon(Icons.check_circle_rounded,
+                          color: AppColors.sage, size: 18),
+                  ],
+                ),
+              );
+            }).toList(),
+            onChanged: (value) {
+              if (value == null) return;
+              setState(() {
+                _familyError = null;
+                _activeFamilyParent = value;
+              });
+            },
+          ),
+        ),
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: 12),
       Wrap(
         spacing: 8,
         runSpacing: 8,
