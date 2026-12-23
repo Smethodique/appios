@@ -495,42 +495,40 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
               .toList(),
         );
       }
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Row(
+      return Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.sage
+              .withValues(alpha: parent == 'papa' ? 0.05 : 0.09),
+          borderRadius:
+              BorderRadius.circular(parent == 'papa' ? 12 : 22),
+          border: Border.all(
+            color: AppColors.sage
+                .withValues(alpha: parent == 'papa' ? 0.18 : 0.30),
+          ),
+        ),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 86,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-              decoration: BoxDecoration(
-                color: AppColors.sage.withValues(alpha: 0.10),
-                borderRadius:
-                    BorderRadius.circular(parent == 'papa' ? 8 : 18),
-                border: Border.all(
-                    color: AppColors.sage.withValues(alpha: 0.25)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(_parentIcon(parent),
-                      size: 14, color: AppColors.sageText),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      _parentLabel(parent),
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.sageText),
-                    ),
-                  ),
-                ],
-              ),
+            Row(
+              children: [
+                _parentBadge(parent),
+                const SizedBox(width: 10),
+                Text(
+                  _parentLabel(parent),
+                  style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.sageText),
+                ),
+              ],
             ),
-            const SizedBox(width: 10),
-            Expanded(child: body),
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 2),
+              child: body,
+            ),
           ],
         ),
       );
