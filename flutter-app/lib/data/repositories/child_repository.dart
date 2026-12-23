@@ -128,10 +128,11 @@ class ChildRepository {
 
   // ── Dossier médical (parent-éditable) ──
 
-  /// Family history declared by the parent (e.g. hypertension, "Aucune").
+  /// Family history declared by the parent, split by Maman / Papa
+  /// (e.g. {'maman': ['Diabète'], 'papa': ['Aucune']}).
   static Future<Child> updateParentAntecedents(
     int id,
-    List<String> antecedents,
+    Map<String, List<String>> antecedents,
   ) async {
     final data = await ApiService.patch(
       '${ApiConfig.childrenEndpoint}/$id',

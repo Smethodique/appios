@@ -8,7 +8,7 @@ class Child {
   final String? birthDate;
   final String? gender;
   final String? bloodGroup;
-  final List<String> parentAntecedents;
+  final Map<String, List<String>> parentAntecedents;
   final String? relationship;
   final bool validated;
   final String? parentName;
@@ -25,7 +25,7 @@ class Child {
     this.birthDate,
     this.gender,
     this.bloodGroup,
-    this.parentAntecedents = const [],
+    this.parentAntecedents = const {'maman': [], 'papa': []},
     this.relationship,
     this.validated = false,
     this.parentName,
@@ -45,7 +45,10 @@ class Child {
       birthDate: json['birth_date'],
       gender: json['gender'],
       bloodGroup: json['blood_group'],
-      parentAntecedents: _toStringList(json['parent_antecedents']),
+      parentAntecedents: _toParentAntecedentMap(
+        json['parent_antecedents'],
+        json['relationship']?.toString(),
+      ),
       relationship: json['relationship'],
       validated:
           json['validated_by_doctor'] == true || json['validated'] == true,
@@ -80,10 +83,53 @@ class Child {
   String get fullName => '$firstName $lastName';
   String get displayGender => gender == 'male' ? 'Garçon' : 'Fille';
 
+  List<String> antecedentsFor(String parent) =>
+      parentAntecedents[parent] ?? const [];
+
+  Map<String, List<String>> get normalizeParentAntecedents {
+    final maman = _cleanAntecedents(parentAntecedents['maman']);
+    final papa = _cleanAntecedents(parentAntecedents['papa']);
+    return {'maman': maman, 'papa': papa};
+  }
+
   static int? _toInt(dynamic value) {
     if (value == null) return null;
     if (value is num) return value.toInt();
     return int.tryParse(value.toString());
+  }
+
+  static Map<String, List<String>> _toParentAntecedentMap(
+    dynamic value, [
+    String? relationship,
+  ]) {
+    final result = <String, List<String>>{
+      'maman': <String>[],
+      'papa': <String>[],
+    };
+    if (value is Map) {
+      result['maman'] = _cleanAntecedents(value['maman']);
+      result['papa'] = _cleanAntecedents(value['papa']);
+      if (value['parent'] != null) {
+        final key = relationship == 'papa' ? 'papa' : 'maman';
+        result[key] = _cleanAntecedents(
+            [...result[key]!, ..._toStringList(value['parent'])]);
+      }
+      return result;
+    }
+    final legacy = _cleanAntecedents(value);
+    if (legacy.isNotEmpty) {
+      final key = relationship == 'papa' ? 'papa' : 'maman';
+      result[key] = legacy;
+    }
+    return result;
+  }
+
+  static List<String> _cleanAntecedents(dynamic value) {
+    final list = _toStringList(value).toSet().toList();
+    if (list.contains('Aucune') && list.length > 1) {
+      list.remove('Aucune');
+    }
+    return list;
   }
 
   static List<String> _toStringList(dynamic value) {

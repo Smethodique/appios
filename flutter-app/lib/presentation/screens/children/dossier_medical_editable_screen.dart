@@ -149,9 +149,10 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                 children: [
                   if (_error != null) _errorCard(_error!),
                   if (allWarnings.isNotEmpty) _warningBanner(allWarnings),
-                  if (history != null &&
-                      (history.child?.parentAntecedents.isNotEmpty ?? false))
-                    _familyCard(history.child!.parentAntecedents),
+                  if (history?.child?.normalizeParentAntecedents.values
+                          .any((list) => list.isNotEmpty) ??
+                      false)
+                    _familyCard(history!.child!.normalizeParentAntecedents),
                   if (history == null)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 60),
@@ -440,7 +441,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
     );
   }
 
-  Widget _familyCard(List<String> antecedents) {
+  Widget _familyCard(Map<String, List<String>> antecedents) {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(14),
@@ -452,23 +453,54 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
+              const
               Icon(Icons.family_restroom_rounded,
                   color: AppColors.sage, size: 18),
+              const
               SizedBox(width: 8),
-              Text('Antécédents du parent',
-                  style: TextStyle(
+              Text('Antécédents familiaux',
+                  style: const TextStyle(
                       color: AppColors.sageText,
                       fontSize: 14,
                       fontWeight: FontWeight.w800)),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            antecedents.join(' · '),
-            style: const TextStyle(color: ink, fontSize: 12.5),
-          ),
+          const SizedBox(height: 8),
+          ...['maman', 'papa'].map((parent) {
+            final list = antecedents[parent] ?? const <String>[];
+            final label = parent == 'papa' ? 'Papa' : 'Maman';
+            final text = list.isEmpty
+                ? 'Non renseigné'
+                : (list.length == 1 && list.first == 'Aucune')
+                    ? 'Aucun antécédent déclaré.'
+                    : list.where((value) => value != 'Aucune').join(' · ');
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 62,
+                    child: Text(
+                      label,
+                      style: const TextStyle(
+                          color: AppColors.sageText,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      text,
+                      style: const TextStyle(color: ink, fontSize: 12.5),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
         ],
       ),
     );
