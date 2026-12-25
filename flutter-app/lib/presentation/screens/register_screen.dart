@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/presentation/widgets/primary_button.dart';
 import 'package:go_router/go_router.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/core/utils/full_name.dart';
 import 'package:medcin_app/presentation/providers/auth_provider.dart';
+import 'package:medcin_app/presentation/screens/legal_screen.dart';
 import 'package:medcin_app/presentation/screens/privacy_policy_screen.dart';
 
 // Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
@@ -49,9 +51,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String? _validateName(String? v) {
     final server = _serverErrors['name'];
     if (server != null) return server;
-    if (v == null || v.trim().isEmpty) return 'Le nom est requis.';
+    if (v == null || v.trim().isEmpty) return context.l10n.nameRequired;
     if (!FullName.isComplete(v)) {
-      return 'Indique ton prénom et ton nom complets.';
+      return context.l10n.fullNameRequired;
     }
     return null;
   }
@@ -59,25 +61,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String? _validateEmail(String? v) {
     final server = _serverErrors['email'];
     if (server != null) return server;
-    if (v == null || v.trim().isEmpty) return 'L\'email est requis.';
+    if (v == null || v.trim().isEmpty) return context.l10n.emailRequired;
     final ok = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(v.trim());
-    if (!ok) return 'Adresse email invalide.';
+    if (!ok) return context.l10n.invalidEmail;
     return null;
   }
 
   String? _validatePassword(String? v) {
     final server = _serverErrors['password'];
     if (server != null) return server;
-    if (v == null || v.isEmpty) return 'Le mot de passe est requis.';
-    if (v.length < 8) return '8 caractères minimum.';
+    if (v == null || v.isEmpty) return context.l10n.passwordRequired;
+    if (v.length < 8) return context.l10n.passwordMin8;
     return null;
   }
 
   String? _validateConfirm(String? v) {
     final server = _serverErrors['password_confirmation'];
     if (server != null) return server;
-    if (v == null || v.isEmpty) return 'Confirmez le mot de passe.';
-    if (v != _pass.text) return 'Les mots de passe ne correspondent pas.';
+    if (v == null || v.isEmpty) return context.l10n.confirmPasswordPrompt;
+    if (v != _pass.text) return context.l10n.passwordsDontMatch;
     return null;
   }
 
@@ -90,7 +92,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!_formKey.currentState!.validate()) return;
     if (!_terms) {
       setState(
-          () => _termsError = 'Vous devez accepter les conditions générales.');
+          () => _termsError = context.l10n.mustAcceptTerms);
       return;
     }
     setState(() => _loading = true);
@@ -103,10 +105,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Inscription réussie ! Vérifiez votre email.'),
+        SnackBar(
+          content: Text(context.l10n.registerSuccess),
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
+          shape: const RoundedRectangleBorder(
               borderRadius: BorderRadius.all(Radius.circular(12))),
         ),
       );
@@ -139,10 +141,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } on Exception {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Erreur de connexion au serveur.'),
+          SnackBar(
+            content: Text(context.l10n.serverConnectionError),
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
+            shape: const RoundedRectangleBorder(
                 borderRadius: BorderRadius.all(Radius.circular(12))),
           ),
         );
@@ -193,14 +195,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Créer un compte',
-                    style: TextStyle(
+                Text(context.l10n.registerTitle,
+                    style: const TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.w700,
                         color: AppColors.sageText)),
                 const SizedBox(height: 4),
-                const Text('Pour suivre la santé de vos enfants',
-                    style: TextStyle(
+                Text(context.l10n.registerSubtitle,
+                    style: const TextStyle(
                         color: AppColors.textSecondary, fontSize: 14)),
                 const SizedBox(height: 32),
                 Container(
@@ -224,7 +226,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         textInputAction: TextInputAction.next,
                         textCapitalization: TextCapitalization.words,
                         autofillHints: const [AutofillHints.name],
-                        decoration: _d('Nom complet',
+                        decoration: _d(context.l10n.fieldFullName,
                             prefix: const Icon(Icons.person_outline_rounded,
                                 color: AppColors.sage, size: 20)),
                         validator: _validateName,
@@ -236,7 +238,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         style: const TextStyle(color: AppColors.textPrimary),
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
-                        decoration: _d('Email',
+                        decoration: _d(context.l10n.fieldEmail,
                             prefix: const Icon(Icons.mail_outline_rounded,
                                 color: AppColors.sage, size: 20)),
                         validator: _validateEmail,
@@ -249,7 +251,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         style: const TextStyle(color: AppColors.textPrimary),
                         textInputAction: TextInputAction.next,
                         // Nassreddin — shorter hints: the long ones were cut off next to the eye icon at 375pt.
-                        decoration: _d('Mot de passe (8+)',
+                        decoration: _d(context.l10n.fieldPasswordMin,
                             prefix: const Icon(Icons.lock_outline_rounded,
                                 color: AppColors.sage, size: 20),
                             suffix: IconButton(
@@ -278,7 +280,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         style: const TextStyle(color: AppColors.textPrimary),
                         textInputAction: TextInputAction.done,
                         onFieldSubmitted: (_) => _submit(),
-                        decoration: _d('Confirmation',
+                        decoration: _d(context.l10n.fieldConfirmation,
                             prefix: const Icon(Icons.lock_rounded,
                                 color: AppColors.sage, size: 20),
                             suffix: IconButton(
@@ -329,31 +331,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                       color: AppColors.textSecondary,
                                       fontSize: 13,
                                       height: 1.45),
+                                  // One checkbox for both documents, each one
+                                  // a link (same pair as on the login screen).
                                   children: [
-                                    const TextSpan(
-                                        text:
-                                            'J\'accepte les conditions générales d\'utilisation et la '),
-                                    WidgetSpan(
-                                      alignment: PlaceholderAlignment.baseline,
-                                      baseline: TextBaseline.alphabetic,
-                                      child: GestureDetector(
-                                        onTap: () => Navigator.of(context).push(
-                                          MaterialPageRoute(
-                                              builder: (_) =>
-                                                  const PrivacyPolicyScreen()),
-                                        ),
-                                        child: const Text(
-                                          'Politique de confidentialité',
-                                          style: TextStyle(
-                                            color: AppColors.sageText,
-                                            fontWeight: FontWeight.w600,
-                                            decoration:
-                                                TextDecoration.underline,
-                                            decorationColor: AppColors.sageText,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
+                                    TextSpan(text: context.l10n.acceptLegalPrefix),
+                                    _legalSpan(context, context.l10n.termsOfUseLink,
+                                        () => const LegalScreen(doc: LegalDoc.terms)),
+                                    // "and" travels with the second link, so a
+                                    // line break never leaves it alone.
+                                    _legalSpan(context, context.l10n.privacyPolicy,
+                                        () => const PrivacyPolicyScreen(),
+                                        prefix: context.l10n.acceptLegalAnd),
                                   ],
                                 ),
                               ),
@@ -386,8 +374,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   width: 20,
                                   child: CircularProgressIndicator(
                                       strokeWidth: 2, color: Colors.white))
-                              : const Text('S\'inscrire',
-                                  style: TextStyle(
+                              : Text(context.l10n.registerButton,
+                                  style: const TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w600)),
                         ),
@@ -400,14 +388,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   child: TextButton(
                     onPressed: () => context.go('/auth/login'),
                     child: RichText(
-                      text: const TextSpan(
-                        style: TextStyle(
+                      text: TextSpan(
+                        style: const TextStyle(
                             color: AppColors.textSecondary, fontSize: 14),
                         children: [
-                          TextSpan(text: 'Déjà un compte ? '),
+                          TextSpan(text: context.l10n.alreadyAccount),
                           TextSpan(
-                              text: 'Se connecter',
-                              style: TextStyle(
+                              text: context.l10n.loginButton,
+                              style: const TextStyle(
                                   color: AppColors.sageText,
                                   fontWeight: FontWeight.w700)),
                         ],
@@ -418,6 +406,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  /// Underlined teal link inside the acceptance sentence; opens [page].
+  InlineSpan _legalSpan(BuildContext context, String label, Widget Function() page,
+      {String prefix = ''}) {
+    return WidgetSpan(
+      alignment: PlaceholderAlignment.baseline,
+      baseline: TextBaseline.alphabetic,
+      child: GestureDetector(
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page())),
+        child: Text.rich(
+          TextSpan(children: [
+            if (prefix.isNotEmpty)
+              TextSpan(
+                text: prefix,
+                style: const TextStyle(
+                    color: AppColors.textSecondary, fontSize: 13, height: 1.45),
+              ),
+            TextSpan(
+              text: label,
+              style: const TextStyle(
+                color: AppColors.sageText,
+                fontSize: 13,
+                height: 1.45,
+                fontWeight: FontWeight.w600,
+                decoration: TextDecoration.underline,
+                decorationColor: AppColors.sageText,
+              ),
+            ),
+          ]),
         ),
       ),
     );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/presentation/providers/auth_provider.dart';
 import 'package:medcin_app/presentation/screens/chat/conversations_screen.dart';
 import 'package:medcin_app/presentation/screens/doctor/live_sessions_screen.dart';
@@ -113,8 +114,8 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Espace Médecin',
-                            style: TextStyle(
+                        Text(context.l10n.drDoctorSpace,
+                            style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 20,
                                 fontWeight: FontWeight.w800)),
@@ -122,7 +123,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                           children: [
                             const Icon(Icons.circle, size: 8, color: Color(0xFFB9F6CA)),
                             const SizedBox(width: 5),
-                            Text('Connecté',
+                            Text(context.l10n.drConnected,
                                 style: TextStyle(
                                     color: Colors.white.withValues(alpha: 0.7),
                                     fontSize: 12)),
@@ -132,7 +133,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Déconnexion',
+                    tooltip: context.l10n.logout,
                     onPressed: _logout,
                     icon: const Icon(Icons.logout_rounded,
                         color: Colors.white70, size: 22),
@@ -140,8 +141,8 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                 ],
               ),
               const SizedBox(height: 28),
-              const Text('Bonjour,',
-                  style: TextStyle(
+              Text(context.l10n.drHelloComma,
+                  style: const TextStyle(
                       color: Colors.white54, fontSize: 15, fontWeight: FontWeight.w600)),
               Text(AuthProvider.instance.displayName,
                   style: const TextStyle(
@@ -151,8 +152,8 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
               const SizedBox(height: 26),
               _featureCard(
                 icon: Icons.live_tv_rounded,
-                title: 'Live',
-                subtitle: 'Lancer ou rejoindre un direct\nen vidéo avec vos patients.',
+                title: context.l10n.drLiveCardTitle,
+                subtitle: context.l10n.drLiveCardSubtitle,
                 color: const Color(0xFFE11D48),
                 onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
@@ -161,8 +162,8 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
               const SizedBox(height: 14),
               _featureCard(
                 icon: Icons.videocam_rounded,
-                title: 'Appel',
-                subtitle: 'Vidéo-appel en direct avec\nun parent en 1 clic.',
+                title: context.l10n.drCallCardTitle,
+                subtitle: context.l10n.drCallCardSubtitle,
                 color: const Color(0xFFBD7F66),
                 onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const CallScreen())),
@@ -170,8 +171,8 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
               const SizedBox(height: 14),
               _featureCard(
                 icon: Icons.chat_bubble_rounded,
-                title: 'Messages',
-                subtitle: 'Discutez en temps réel avec\nvos patients.',
+                title: context.l10n.messagesTitle,
+                subtitle: context.l10n.drMessagesCardSubtitle,
                 color: const Color(0xFF2563EB),
                 onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
@@ -180,8 +181,8 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
               const SizedBox(height: 14),
               _featureCard(
                 icon: Icons.event_rounded,
-                title: 'Rendez-vous',
-                subtitle: 'Gérez les demandes de\nrendez-vous des parents.',
+                title: context.l10n.quickAppointments,
+                subtitle: context.l10n.drAppointmentsCardSubtitle,
                 color: const Color(0xFFF59E0B),
                 onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
@@ -190,8 +191,8 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
               const SizedBox(height: 14),
               _featureCard(
                 icon: Icons.calendar_month_rounded,
-                title: 'Planning',
-                subtitle: 'Définissez vos jours et\nhoraires de consultation.',
+                title: context.l10n.drPlanningCardTitle,
+                subtitle: context.l10n.drPlanningCardSubtitle,
                 color: const Color(0xFFBD7F66),
                 onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
@@ -201,9 +202,9 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
               Center(
                 child: TextButton(
                   onPressed: _logout,
-                  child: const Text('Déconnexion',
+                  child: Text(context.l10n.logout,
                       style:
-                          TextStyle(color: Colors.white38, fontSize: 13)),
+                          const TextStyle(color: Colors.white38, fontSize: 13)),
                 ),
               ),
             ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/presentation/widgets/primary_button.dart';
 import 'package:medcin_app/config/api_config.dart';
@@ -40,12 +41,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Si un compte existe, un code vous a été envoyé par email.',
+            context.l10n.forgotCodeSent,
           ),
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
+          shape: const RoundedRectangleBorder(
               borderRadius: BorderRadius.all(Radius.circular(12))),
         ),
       );
@@ -79,16 +80,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Mot de passe oublié',
-                    style: TextStyle(
+                Text(context.l10n.forgotTitle,
+                    style: const TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.w700,
                         color: AppColors.sageText)),
                 const SizedBox(height: 4),
-                const Text(
-                  'Entrez votre email pour recevoir un lien de réinitialisation.',
+                Text(
+                  context.l10n.forgotSubtitle,
                   style:
-                      TextStyle(color: AppColors.textSecondary, fontSize: 14),
+                      const TextStyle(color: AppColors.textSecondary, fontSize: 14),
                 ),
                 const SizedBox(height: 32),
                 Container(
@@ -111,7 +112,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         keyboardType: TextInputType.emailAddress,
                         style: const TextStyle(color: AppColors.textPrimary),
                         decoration: InputDecoration(
-                          hintText: 'Email',
+                          hintText: context.l10n.fieldEmail,
                           hintStyle:
                               const TextStyle(color: AppColors.textMuted),
                           prefixIcon: const Icon(Icons.mail_outline_rounded,
@@ -130,7 +131,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                   color: AppColors.sage, width: 1.5)),
                         ),
                         validator: (v) =>
-                            v?.isEmpty == true ? 'Email requis' : null,
+                            v?.isEmpty == true ? context.l10n.emailRequired : null,
                       ),
                       const SizedBox(height: 24),
                       SizedBox(
@@ -148,8 +149,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                   width: 20,
                                   child: CircularProgressIndicator(
                                       strokeWidth: 2, color: Colors.white))
-                              : const Text('Envoyer le lien',
-                                  style: TextStyle(
+                              : Text(context.l10n.sendLink,
+                                  style: const TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w600)),
                         ),

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/presentation/widgets/primary_button.dart';
 import 'package:image_picker/image_picker.dart';
@@ -53,15 +54,16 @@ class _DocumentUploadSheetState extends State<DocumentUploadSheet> {
   }
 
   String _typeLabel(String t) {
+    final l10n = context.l10n;
     switch (t) {
       case 'ordonnance':
-        return 'Ordonnance';
+        return l10n.kidDocTypePrescription;
       case 'analyse':
-        return 'Analyse';
+        return l10n.kidDocTypeAnalysis;
       case 'guide':
-        return 'Ressource';
+        return l10n.kidDocTypeResource;
       default:
-        return 'Document';
+        return l10n.kidDocTypeDocument;
     }
   }
 
@@ -89,12 +91,13 @@ class _DocumentUploadSheetState extends State<DocumentUploadSheet> {
   }
 
   Future<void> _upload() async {
+    final l10n = context.l10n;
     if (_bytes == null) {
-      setState(() => _error = 'Sélectionnez d\'abord un fichier ou une photo.');
+      setState(() => _error = l10n.kidPickFileFirst);
       return;
     }
     if (_title.text.trim().isEmpty) {
-      setState(() => _error = 'Titre requis.');
+      setState(() => _error = l10n.kidTitleRequired);
       return;
     }
     setState(() {
@@ -115,7 +118,7 @@ class _DocumentUploadSheetState extends State<DocumentUploadSheet> {
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
-      if (mounted) setState(() => _error = 'Erreur lors de l\'envoi : $e');
+      if (mounted) setState(() => _error = l10n.kidUploadError('$e'));
     } finally {
       if (mounted) setState(() => _uploading = false);
     }
@@ -135,8 +138,8 @@ class _DocumentUploadSheetState extends State<DocumentUploadSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Ajouter un document',
-                style: TextStyle(
+            Text(context.l10n.kidAddDocument,
+                style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: AppColors.textPrimary)),
@@ -147,7 +150,7 @@ class _DocumentUploadSheetState extends State<DocumentUploadSheet> {
                   child: OutlinedButton.icon(
                     onPressed: _pickPhoto,
                     icon: const Icon(Icons.photo_library_rounded),
-                    label: const Text('Photo'),
+                    label: Text(context.l10n.kidPhoto),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.sageText,
                       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -161,7 +164,7 @@ class _DocumentUploadSheetState extends State<DocumentUploadSheet> {
                   child: OutlinedButton.icon(
                     onPressed: _pickFile,
                     icon: const Icon(Icons.attach_file_rounded),
-                    label: const Text('Fichier'),
+                    label: Text(context.l10n.kidFile),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.sageText,
                       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -188,7 +191,7 @@ class _DocumentUploadSheetState extends State<DocumentUploadSheet> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        '$_source · ${_fileName ?? ''}',
+                        '${_source == 'photo' ? context.l10n.kidSourcePhoto : context.l10n.kidSourceFile} · ${_fileName ?? ''}',
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                             color: AppColors.sageText,
@@ -202,7 +205,7 @@ class _DocumentUploadSheetState extends State<DocumentUploadSheet> {
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: _type,
-              decoration: _dec('Type de document'),
+              decoration: _dec(context.l10n.kidDocumentType),
               items: ['ordonnance', 'analyse', 'guide', 'autre']
                   .map((t) =>
                       DropdownMenuItem(value: t, child: Text(_typeLabel(t))))
@@ -212,7 +215,7 @@ class _DocumentUploadSheetState extends State<DocumentUploadSheet> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _title,
-              decoration: _dec('Titre'),
+              decoration: _dec(context.l10n.kidTitle),
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
@@ -232,7 +235,7 @@ class _DocumentUploadSheetState extends State<DocumentUploadSheet> {
                         child: CircularProgressIndicator(
                             strokeWidth: 2.5, color: Colors.white))
                     : const Icon(Icons.cloud_upload_rounded, size: 20),
-                label: Text(_uploading ? 'Envoi…' : 'Envoyer'),
+                label: Text(_uploading ? context.l10n.kidUploading : context.l10n.kidSend),
                 style: primaryButtonStyle(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(

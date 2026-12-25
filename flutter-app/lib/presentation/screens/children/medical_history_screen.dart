@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/data/repositories/child_repository.dart';
 import 'package:medcin_app/domain/models/medical_history.dart';
@@ -16,6 +17,8 @@ class MedicalHistoryScreen extends StatefulWidget {
 }
 
 class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
+  // Stored values sent to the API: keep them in French. [_conditionLabel]
+  // gives the text shown to the parent.
   static const _parentConditions = <String>[
     'Aucune',
     'Hypertension (tension)',
@@ -180,6 +183,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
   }
 
   Future<void> _saveFamily() async {
+    final l10n = context.l10n;
     final values = <String, List<String>>{};
     for (final parent in _familyParents) {
       final list = <String>[...?_familySelected[parent]];
@@ -193,7 +197,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
       values[parent] = list;
     }
     if (!values.values.any((list) => list.isNotEmpty)) {
-      setState(() => _familyError = 'Choisis au moins un antécédent ou « Aucune » pour Maman ou Papa.');
+      setState(() => _familyError = l10n.medFamilyNoneError);
       return;
     }
 
@@ -215,7 +219,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Antécédents familiaux enregistrés.'),
+          content: Text(l10n.medParentAntecedentsSaved),
           backgroundColor: AppColors.sage,
         ),
       );
@@ -228,6 +232,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       backgroundColor: AppColors.canvas,
       body: _loading
@@ -247,26 +252,26 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                     ),
                   _parentAntecedentsCard(),
                   if (_history?.isEmpty ?? true)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 80),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 80),
                       child: Center(
                         child: Text(
-                          'Aucun antécédent médical pour le moment.\nLes consultations, ordonnances et allergies apparaîtront ici.',
+                          l10n.medHistoryEmpty,
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: AppColors.textMuted),
+                          style: const TextStyle(color: AppColors.textMuted),
                         ),
                       ),
                     ),
                   if ((_history?.consultations.isNotEmpty ?? false))
                     _section(
                       Icons.medical_information_rounded,
-                      'Consultations',
+                      l10n.medConsultations,
                       _history!.consultations
                           .map((c) => _EventTile(
                                 icon: Icons.favorite_rounded,
                                 color: AppColors.sage,
                                 date: Formatters.date(c.date),
-                                title: _doctor(c.doctorName) ?? 'Consultation',
+                                title: _doctor(c.doctorName) ?? l10n.medConsultation,
                                 lines: _consultLines(c),
                               ))
                           .toList(),
@@ -274,14 +279,13 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                   if ((_history?.prescriptions.isNotEmpty ?? false))
                     _section(
                       Icons.medication_rounded,
-                      'Ordonnances',
+                      l10n.medPrescriptions,
                       _history!.prescriptions
                           .map((p) => _EventTile(
                                 icon: Icons.medication_rounded,
                                 color: AppColors.sage,
                                 date: Formatters.date(p.date),
-                                title:
-                                    'Prescription${p.itemsText.isNotEmpty ? '' : ''}',
+                                title: l10n.medPrescription,
                                 lines: [
                                   if (p.itemsText.isNotEmpty) p.itemsText,
                                   if (_doctor(p.doctorName) != null)
@@ -293,13 +297,13 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                   if ((_history?.treatments.isNotEmpty ?? false))
                     _section(
                       Icons.healing_rounded,
-                      'Traitements',
+                      l10n.medTreatments,
                       _history!.treatments
                           .map((t) => _EventTile(
                                 icon: Icons.healing_rounded,
                                 color: AppColors.amber,
                                 date: Formatters.date(t.date),
-                                title: t.type ?? 'Traitement',
+                                title: t.type ?? l10n.medTreatment,
                                 lines: [
                                   if (t.plan != null && t.plan!.isNotEmpty)
                                     t.plan!,
@@ -314,17 +318,17 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                   if ((_history?.allergies.isNotEmpty ?? false))
                     _section(
                       Icons.warning_amber_rounded,
-                      'Allergies',
+                      l10n.medAllergies,
                       _history!.allergies
                           .map((a) => _EventTile(
                                 icon: Icons.warning_amber_rounded,
                                 color: AppColors.danger,
                                 date: null,
-                                title: a.name ?? 'Allergie',
+                                title: a.name ?? l10n.medAllergy,
                                 lines: [
                                   if (a.severity != null &&
                                       a.severity!.isNotEmpty)
-                                    'Sévérité : ${a.severity}',
+                                    l10n.medSeverityLine(_severityLabel(a.severity!)),
                                   if (a.notes != null && a.notes!.isNotEmpty)
                                     a.notes!,
                                 ],
@@ -334,19 +338,19 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                   if ((_history?.antecedents.isNotEmpty ?? false))
                     _section(
                       Icons.history_rounded,
-                      "Antécédents de l'enfant",
+                      l10n.medChildAntecedents,
                       _history!.antecedents
                           .map((n) => _EventTile(
                                 icon: Icons.history_rounded,
                                 color: AppColors.sage,
                                 date: Formatters.date(n.date),
-                                title: 'Antécédent',
+                                title: l10n.medAntecedent,
                                 lines: [
                                   if (n.notes != null && n.notes!.isNotEmpty)
                                     n.notes!,
                                   if (n.authorLabel != null &&
                                       n.authorLabel!.isNotEmpty)
-                                    'Déclaré par ${n.authorLabel}',
+                                    l10n.medDeclaredBy(_authorLabel(n.authorLabel!)),
                                 ],
                               ))
                           .toList(),
@@ -358,6 +362,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
   }
 
   Widget _parentAntecedentsCard() {
+    final l10n = context.l10n;
     final hasSaved = _familyParents.any(
         (parent) => _familySaved[parent]?.isNotEmpty ?? false);
     final editing = _editingFamily || !hasSaved;
@@ -396,7 +401,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Antécédents familiaux',
+                    Text(l10n.medParentAntecedents,
                         style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
@@ -404,8 +409,8 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                     const SizedBox(height: 2),
                     Text(
                       editing
-                          ? 'Choisis Maman ou Papa, puis coche les antécédents présents. Coche « Aucune » si rien.'
-                          : 'Antécédents enregistrés pour Maman et Papa.',
+                          ? l10n.medFamilyHelpEditing
+                          : l10n.medFamilyHelpSaved,
                       style: const TextStyle(
                           fontSize: 12, color: AppColors.textSecondary),
                     ),
@@ -421,7 +426,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                     visualDensity: VisualDensity.compact,
                   ),
                   icon: const Icon(Icons.edit_rounded, size: 16),
-                  label: Text('Modifier',
+                  label: Text(l10n.medEdit,
                       style: const TextStyle(
                           fontSize: 12, fontWeight: FontWeight.w700)),
                 ),
@@ -435,7 +440,8 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
   }
 
   String _parentLabel(String parent) {
-    return parent == 'papa' ? 'Papa' : 'Maman';
+    final l10n = context.l10n;
+    return parent == 'papa' ? l10n.medFather : l10n.medMother;
   }
 
   IconData _parentIcon(String parent) =>
@@ -455,17 +461,18 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
   }
 
   List<Widget> _familySummary() {
+    final l10n = context.l10n;
     return _familyParents.map((parent) {
       final list = _familySaved[parent] ?? const <String>[];
       Widget body;
       if (list.isEmpty) {
         body = Text(
-          'Non renseigné',
+          l10n.medNotFilled,
           style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
         );
       } else if (list.length == 1 && list.first == 'Aucune') {
         body = Text(
-          'Aucun antécédent déclaré.',
+          l10n.medNoParentAntecedent,
           style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
         );
       } else {
@@ -485,7 +492,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                           color: AppColors.sage.withValues(alpha: 0.30)),
                     ),
                     child: Text(
-                      value,
+                      _conditionLabel(value),
                       style: const TextStyle(
                           fontSize: 12.5,
                           color: AppColors.sageText,
@@ -536,6 +543,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
   }
 
   List<Widget> _familyEditor() {
+    final l10n = context.l10n;
     final options = _familyChipOptions(_activeFamilyParent);
     final selectedSet = _familySelected[_activeFamilyParent]!;
     return [
@@ -584,7 +592,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                                       color: AppColors.sageText,
                                       fontSize: 14,
                                       fontWeight: FontWeight.w800)),
-                              Text('Antécédents familiaux',
+                              Text(l10n.medParentAntecedents,
                                   style: const TextStyle(
                                       color: AppColors.textSecondary,
                                       fontSize: 11,
@@ -616,7 +624,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                                   fontWeight: active
                                       ? FontWeight.w800
                                       : FontWeight.w600)),
-                          Text('Antécédents familiaux',
+                          Text(l10n.medParentAntecedents,
                               style: const TextStyle(
                                   color: AppColors.textSecondary,
                                   fontSize: 11)),
@@ -647,7 +655,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
         children: options.map((condition) {
           final selected = selectedSet.contains(condition);
           return FilterChip(
-            label: Text(condition),
+            label: Text(_conditionLabel(condition)),
             selected: selected,
             onSelected: (value) => _toggleFamily(condition, value),
             backgroundColor: AppColors.canvas,
@@ -674,7 +682,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
           }
         },
         decoration: InputDecoration(
-          hintText: 'Autre antécédent (facultatif)',
+          hintText: l10n.medOtherAntecedentHint,
           hintStyle:
               const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
           filled: true,
@@ -684,7 +692,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
           suffixIcon: TextButton(
             onPressed: _addFamilyDraft,
             style: TextButton.styleFrom(foregroundColor: AppColors.sageText),
-            child: Text('Ajouter',
+            child: Text(l10n.medAdd,
                 style: const TextStyle(
                     fontSize: 12, fontWeight: FontWeight.w700)),
           ),
@@ -713,7 +721,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
               onPressed: _savingFamily ? null : _cancelFamily,
               style: TextButton.styleFrom(
                   foregroundColor: AppColors.textSecondary),
-              child: Text('Annuler'),
+              child: Text(l10n.medCancel),
             ),
             const SizedBox(width: 8),
           ],
@@ -738,7 +746,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
                     child: CircularProgressIndicator(
                         strokeWidth: 2, color: Colors.white))
                 : const Icon(Icons.check_rounded, size: 18),
-            label: Text('Enregistrer',
+            label: Text(l10n.medSave,
                 style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
@@ -748,23 +756,80 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
 
   String? _doctor(String? name) {
     if (name == null || name.isEmpty) return null;
-    return 'Dr $name';
+    return context.l10n.medDoctorName(name);
+  }
+
+  /// Display text for a stored parent condition; free-text entries typed by
+  /// the parent are shown as written.
+  String _conditionLabel(String value) {
+    final l10n = context.l10n;
+    switch (value) {
+      case 'Aucune':
+        return l10n.medCondNone;
+      case 'Hypertension (tension)':
+        return l10n.medCondHypertension;
+      case 'Diabète':
+        return l10n.medCondDiabetes;
+      case 'Asthme':
+        return l10n.medCondAsthma;
+      case 'Allergies':
+        return l10n.medAllergies;
+      case 'Maladie cardiaque':
+        return l10n.medCondHeart;
+      case 'Cholestérol':
+        return l10n.medCondCholesterol;
+      case 'Maladie rénale':
+        return l10n.medCondKidney;
+      case 'Cancer':
+        return l10n.medCondCancer;
+      default:
+        return value;
+    }
+  }
+
+  /// Display text for the allergy severity value stored by the API.
+  String _severityLabel(String value) {
+    final l10n = context.l10n;
+    switch (value) {
+      case 'faible':
+        return l10n.medSeverityLow;
+      case 'moderee':
+        return l10n.medSeverityModerate;
+      case 'severe':
+        return l10n.medSeveritySevere;
+      default:
+        return value;
+    }
+  }
+
+  /// Display text for an `author_label` from the server ('Parent',
+  /// 'Médecin' or 'Dr <name>').
+  String _authorLabel(String author) {
+    final l10n = context.l10n;
+    final lower = author.toLowerCase();
+    if (lower == 'parent') return l10n.medAuthorParent;
+    if (lower == 'médecin' || lower == 'medecin') return l10n.medAuthorDoctor;
+    if (author.startsWith('Dr ')) {
+      return l10n.medDoctorName(author.substring(3));
+    }
+    return author;
   }
 
   List<String> _consultLines(Consultation c) {
+    final l10n = context.l10n;
     final lines = <String>[
       if (c.objective != null && c.objective!.isNotEmpty)
-        'Examen : ${c.objective}',
+        l10n.medExamLine(c.objective!),
       if (c.assessment != null && c.assessment!.isNotEmpty) c.assessment!,
       if (c.notes != null && c.notes!.isNotEmpty) c.notes!,
-      if (c.plan != null && c.plan!.isNotEmpty) 'Plan : ${c.plan}',
+      if (c.plan != null && c.plan!.isNotEmpty) l10n.medPlanLine(c.plan!),
       if (c.measurements.isNotEmpty)
-        'Mesures : ${c.measurements.join(' · ')}',
+        l10n.medMeasuresLine(c.measurements.join(' · ')),
       if (c.prescription != null && c.prescription!.isNotEmpty)
-        'Ordonnance : ${c.prescription}',
+        l10n.medPrescriptionLine(c.prescription!),
       if (_doctor(c.doctorName) != null) _doctor(c.doctorName)!,
     ];
-    return lines.isEmpty ? ['Consultation'] : lines;
+    return lines.isEmpty ? [l10n.medConsultation] : lines;
   }
 
   Widget _section(IconData headerIcon, String title, List<Widget> tiles) {

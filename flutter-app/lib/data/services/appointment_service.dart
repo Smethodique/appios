@@ -1,4 +1,5 @@
 import 'package:medcin_app/config/api_config.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/network/api_service.dart';
 import 'package:medcin_app/domain/models/appointment.dart';
 
@@ -41,7 +42,7 @@ class AppointmentService {
       'return_url': 'medcinapp://payment',
     });
     if (res is Map<String, dynamic>) return res;
-    return <String, dynamic>{'message': res?.toString() ?? 'Demande envoyée.'};
+    return <String, dynamic>{'message': res?.toString() ?? appL10n.bkRequestSent};
   }
 
   Future<String> confirm(int id, {DateTime? scheduledAt}) async {
@@ -49,7 +50,7 @@ class AppointmentService {
       '${ApiConfig.appointmentsEndpoint}/$id/confirm',
       body: {if (scheduledAt != null) 'scheduled_at': _format(scheduledAt)},
     );
-    return res['message']?.toString() ?? 'Rendez-vous confirmé.';
+    return res['message']?.toString() ?? appL10n.bkAppointmentConfirmed;
   }
 
   Future<List<String>> availableSlots({
@@ -80,7 +81,7 @@ class AppointmentService {
       '${ApiConfig.appointmentsEndpoint}/my-schedule',
       body: {'days': days},
     );
-    return res['message']?.toString() ?? 'Planning enregistré.';
+    return res['message']?.toString() ?? appL10n.bkScheduleSaved;
   }
 
   Future<String> cancel(int id, {String? notes}) async {
@@ -88,7 +89,7 @@ class AppointmentService {
       '${ApiConfig.appointmentsEndpoint}/$id/cancel',
       body: {if (notes != null && notes.isNotEmpty) 'notes': notes},
     );
-    return res['message']?.toString() ?? 'Rendez-vous annulé.';
+    return res['message']?.toString() ?? appL10n.bkAppointmentCancelled;
   }
 
   static String _format(DateTime d) =>

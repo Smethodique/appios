@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:medcin_app/config/api_config.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/network/api_service.dart';
 import 'package:medcin_app/domain/models/live_credits.dart';
 
@@ -20,7 +21,7 @@ class WorkshopMaterial {
   factory WorkshopMaterial.fromJson(Map<String, dynamic> json) {
     return WorkshopMaterial(
       id: (json['id'] as num?)?.toInt() ?? 0,
-      title: json['title']?.toString() ?? 'Document',
+      title: json['title']?.toString() ?? appL10n.bkDocumentFallbackTitle,
       mime: json['mime']?.toString(),
       url: json['url']?.toString(),
     );
@@ -78,7 +79,7 @@ class WorkshopItem {
 
     return WorkshopItem(
       id: (json['id'] as num?)?.toInt() ?? 0,
-      title: json['title']?.toString() ?? 'Atelier',
+      title: json['title']?.toString() ?? appL10n.bkWorkshopFallbackTitle,
       description: json['description']?.toString(),
       theme: json['theme']?.toString(),
       scheduledAt: DateTime.tryParse(json['scheduled_at']?.toString() ?? ''),
@@ -135,7 +136,7 @@ class WorkshopService {
     );
     final url = (data is Map) ? data['payment_url']?.toString() : null;
     if (url == null || url.isEmpty) {
-      throw Exception('Lien de paiement indisponible.');
+      throw Exception(appL10n.bkPaymentLinkUnavailable);
     }
     return url;
   }
@@ -147,7 +148,7 @@ class WorkshopService {
     );
     final url = (data is Map) ? data['prebuilt_url']?.toString() : null;
     if (url == null || url.isEmpty) {
-      throw Exception('Lien de l’atelier indisponible.');
+      throw Exception(appL10n.bkWorkshopLinkUnavailable);
     }
     return url;
   }

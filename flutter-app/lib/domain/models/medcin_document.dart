@@ -1,3 +1,5 @@
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
+
 class MedcinDocument {
   final int id;
   final int childId;
@@ -41,13 +43,13 @@ class MedcinDocument {
   String get typeLabel {
     switch (type) {
       case 'ordonnance':
-        return 'Ordonnance';
+        return appL10n.kidDocTypePrescription;
       case 'analyse':
-        return 'Analyse';
+        return appL10n.kidDocTypeAnalysis;
       case 'guide':
-        return 'Guide';
+        return appL10n.kidDocTypeGuide;
       default:
-        return 'Document';
+        return appL10n.kidDocTypeDocument;
     }
   }
 }

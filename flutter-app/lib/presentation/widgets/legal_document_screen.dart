@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
+import 'package:medcin_app/core/i18n/locale_controller.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/data/services/legal_service.dart';
 import 'package:medcin_app/presentation/widgets/dome_header.dart';
@@ -25,6 +27,9 @@ class _LegalDocumentScreenState extends State<LegalDocumentScreen> {
   }
 
   Future<void> _load() async {
+    // Nassreddin — the dashboard edits the French text only: in Arabic, keep
+    // the bundled Arabic translation instead of replacing it with French.
+    if (LocaleController.instance.isArabic) return;
     final remote = await LegalService.load(widget.document.slug);
     if (!mounted || remote == null) return;
     setState(() => _remote = remote.mergeOnto(widget.document));
@@ -60,8 +65,8 @@ class _LegalDocumentScreenState extends State<LegalDocumentScreen> {
                 const SizedBox(height: 4),
                 Text(
                   doc.updatedAt == null
-                      ? 'Dernière mise à jour : décembre 2026'
-                      : 'Mis à jour le ${_date(doc.updatedAt!)}',
+                      ? context.l10n.cntLegalLastUpdatedDefault
+                      : context.l10n.cntLegalUpdatedOn(_date(doc.updatedAt!)),
                   textAlign: TextAlign.center,
                   style:
                       const TextStyle(color: AppColors.textMuted, fontSize: 12),

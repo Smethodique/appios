@@ -7,6 +7,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
+import 'package:medcin_app/presentation/widgets/language_switch.dart';
+import 'package:medcin_app/presentation/widgets/permissions_card.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/core/network/api_service.dart';
@@ -29,11 +32,12 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = AuthProvider.instance;
+    final l10n = context.l10n;
     return Scaffold(
       backgroundColor: AppColors.canvas,
       body: Column(
         children: [
-          const DomeHeader(title: 'Profil', subtitle: 'Votre compte DrImane'),
+          DomeHeader(title: l10n.profileTitle, subtitle: l10n.profileSubtitle),
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, 18, AppSpacing.gutter, 110),
@@ -48,7 +52,7 @@ class ProfileScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(28),
                       boxShadow: AppShadows.disc,
                     ),
-                    child: Text(_initial(auth.displayName), style: AppTypography.display(34, color: AppColors.forest)),
+                    child: Text(_initial(auth.displayName), style: AppTypography.display(34, color: AppColors.onAmber)),
                   ),
                   const SizedBox(height: 14),
                   Text(auth.displayName, style: AppTypography.display(21), textAlign: TextAlign.center),
@@ -56,7 +60,7 @@ class ProfileScreen extends StatelessWidget {
                   Text(auth.displayEmail, style: AppTypography.sans(13, color: AppColors.textMuted)),
                   if (auth.isDoctor) ...[
                     const SizedBox(height: 8),
-                    const StatusPill.ok('Médecin'),
+                    StatusPill.ok(l10n.roleDoctor),
                   ],
                   if (!auth.isVerified) ...[
                     const SizedBox(height: 18),
@@ -69,8 +73,8 @@ class ProfileScreen extends StatelessWidget {
                       children: [
                         BubbleTile(
                           leading: const IconBubble(icon: Icons.chat_bubble_rounded),
-                          title: 'Messages',
-                          subtitle: unread > 0 ? '$unread non lu${unread > 1 ? 's' : ''}' : 'Vos échanges avec le cabinet',
+                          title: l10n.messagesTitle,
+                          subtitle: unread > 0 ? l10n.unreadCount(unread) : l10n.messagesSubtitle,
                           trailing: unread > 0
                               ? StatusPill.amber(unread > 99 ? '99+' : '$unread')
                               : const Icon(Icons.chevron_right_rounded, color: AppColors.border),
@@ -84,13 +88,20 @@ class ProfileScreen extends StatelessWidget {
                           leading: const IconBubble(
                               icon: Icons.workspace_premium_rounded,
                               gradient: AppGradients.amber,
-                              iconColor: AppColors.forest),
-                          title: 'Mon abonnement',
-                          subtitle: 'Formules, factures et résiliation',
+                              iconColor: AppColors.onAmber),
+                          title: l10n.mySubscription,
+                          subtitle: l10n.mySubscriptionSubtitle,
                           trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.border),
                           // Same for Abonnement: switch branch, no extra route
                           // stacked above the profile screen.
                           onTap: () => context.go('/subscription'),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        // Nassreddin — Français / العربية switch (Dec 2026).
+                        BubbleTile(
+                          leading: const IconBubble(icon: Icons.translate_rounded),
+                          title: l10n.languageTitle,
+                          trailing: const LanguageSwitch(compact: true),
                         ),
                         const SizedBox(height: AppSpacing.sm),
                         BubbleTile(
@@ -100,8 +111,8 @@ class ProfileScreen extends StatelessWidget {
                             decoration: BoxDecoration(color: AppColors.dangerTint, borderRadius: BorderRadius.circular(15)),
                             child: const Icon(Icons.logout_rounded, color: AppColors.danger, size: 22),
                           ),
-                          title: 'Déconnexion',
-                          subtitle: 'Se déconnecter de cet appareil',
+                          title: l10n.logout,
+                          subtitle: l10n.logoutSubtitle,
                           onTap: () async {
                             await AuthProvider.instance.logout();
                           },
@@ -109,6 +120,9 @@ class ProfileScreen extends StatelessWidget {
                       ],
                     ),
                   ),
+                  // Nassreddin — notifications / camera / microphone switches (Dec 2026).
+                  const SizedBox(height: 22),
+                  const PermissionsCard(),
                   // Nassreddin — support footer asked by the owner (2026-11-28):
                   // one line, tappable e-mail that opens the mail app.
                   const SizedBox(height: 28),
@@ -134,14 +148,15 @@ class _EmailVerifyBannerState extends State<_EmailVerifyBanner> {
   bool _busy = false;
 
   Future<void> _resend() async {
+    final l10n = context.l10n;
     setState(() => _busy = true);
     try {
       await ApiService.post(ApiConfig.emailResend);
       if (!mounted) return;
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
-        ..showSnackBar(const SnackBar(
-          content: Text('Email de vérification renvoyé.'),
+        ..showSnackBar(SnackBar(
+          content: Text(l10n.verificationEmailResent),
           behavior: SnackBarBehavior.floating,
         ));
     } on ApiException catch (e) {
@@ -171,15 +186,15 @@ class _EmailVerifyBannerState extends State<_EmailVerifyBanner> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const IconBubble(
-              icon: Icons.mark_email_unread_rounded, gradient: AppGradients.amber, iconColor: AppColors.forest, size: 40),
+              icon: Icons.mark_email_unread_rounded, gradient: AppGradients.amber, iconColor: AppColors.onAmber, size: 40),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Email non vérifié', style: AppTypography.sans(14, weight: FontWeight.w800, color: AppColors.warning)),
+                Text(context.l10n.emailNotVerified, style: AppTypography.sans(14, weight: FontWeight.w800, color: AppColors.warning)),
                 const SizedBox(height: 3),
-                Text('Vérifiez votre adresse email pour profiter de tous les services.',
+                Text(context.l10n.emailNotVerifiedBody,
                     style: AppTypography.sans(12, color: AppColors.warning, height: 1.4)),
                 const SizedBox(height: 8),
                 Wrap(
@@ -197,7 +212,7 @@ class _EmailVerifyBannerState extends State<_EmailVerifyBanner> {
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         foregroundColor: AppColors.forest,
                       ),
-                      child: const Text('Vérifier maintenant'),
+                      child: Text(context.l10n.verifyNow),
                     ),
                     TextButton(
                       onPressed: _busy ? null : _resend,
@@ -207,7 +222,7 @@ class _EmailVerifyBannerState extends State<_EmailVerifyBanner> {
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         foregroundColor: AppColors.warning,
                       ),
-                      child: Text(_busy ? 'Envoi...' : 'Renvoyer le lien'),
+                      child: Text(_busy ? context.l10n.sending : context.l10n.resendLink),
                     ),
                   ],
                 ),
@@ -237,7 +252,7 @@ class _SupportFooter extends StatelessWidget {
     return Column(
       children: [
         Text(
-          'Un problème ou une question ?',
+          context.l10n.supportQuestion,
           textAlign: TextAlign.center,
           style: AppTypography.sans(12.5, color: AppColors.textMuted),
         ),
@@ -248,7 +263,7 @@ class _SupportFooter extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             child: Text(
-              'Écrivez-nous à $_email',
+              context.l10n.supportWriteUs(_email),
               textAlign: TextAlign.center,
               style: AppTypography.sans(12.5, weight: FontWeight.w800, color: AppColors.sageText)
                   .copyWith(decoration: TextDecoration.underline, decorationColor: AppColors.sageText),

@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
+import 'package:medcin_app/core/i18n/locale_controller.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/presentation/screens/doctor/room_webview.dart';
@@ -86,9 +88,10 @@ class _ParentCallsScreenState extends State<ParentCallsScreen> {
   }
 
   Future<void> _join(_Call call) async {
+    final l10n = context.l10n;
     if (call.status == 'ended') {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Cet appel est terminé.')));
+          .showSnackBar(SnackBar(content: Text(l10n.bkCallEnded)));
       return;
     }
     setState(() => _loading = true);
@@ -99,13 +102,14 @@ class _ParentCallsScreenState extends State<ParentCallsScreen> {
       );
       final url = (r is Map) ? r['prebuilt_url'] as String? : null;
       if (url == null || url.isEmpty) {
-        throw ApiException(message: 'Impossible de rejoindre l\'appel', statusCode: 0);
+        throw ApiException(message: l10n.bkCallJoinFailed, statusCode: 0);
       }
       if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => RoomWebviewScreen(
               url: url,
-              title: 'Appel — Dr. ${call.doctorName ?? 'Médecin'}',
+              title: l10n.bkCallWithDoctor(
+                  call.doctorName ?? l10n.bkDoctorFallback),
               roomName: call.roomName)));
       if (mounted) _refresh();
     } on ApiException catch (e) {
@@ -137,8 +141,8 @@ class _ParentCallsScreenState extends State<ParentCallsScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.forest,
         foregroundColor: Colors.white,
-        title: const Text('Appels du Médecin',
-            style: TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(context.l10n.bkCallsTitle,
+            style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: _loading
           ? const Center(
@@ -152,8 +156,8 @@ class _ParentCallsScreenState extends State<ParentCallsScreen> {
                           color: AppColors.sage.withValues(alpha: 0.3),
                           size: 64),
                       const SizedBox(height: 14),
-                      const Text('Aucun appel du médecin',
-                          style: TextStyle(color: AppColors.textSecondary, fontSize: 16)),
+                      Text(context.l10n.bkNoCalls,
+                          style: const TextStyle(color: AppColors.textSecondary, fontSize: 16)),
                       if (_error != null) ...[
                         const SizedBox(height: 8),
                         Text(_error!,
@@ -163,8 +167,8 @@ class _ParentCallsScreenState extends State<ParentCallsScreen> {
                       TextButton.icon(
                         onPressed: () => _refresh(),
                         icon: const Icon(Icons.refresh_rounded),
-                        label: const Text('Actualiser',
-                            style: TextStyle(color: AppColors.sageText)),
+                        label: Text(context.l10n.bkRefresh,
+                            style: const TextStyle(color: AppColors.sageText)),
                       ),
                     ],
                   ),
@@ -210,14 +214,20 @@ class _ParentCallsScreenState extends State<ParentCallsScreen> {
                                     borderRadius: BorderRadius.circular(999),
                                   ),
                                   child: Text(
-                                    c.status == 'active'
-                                        ? 'EN COURS'
-                                        : c.status.toUpperCase(),
+                                    switch (c.status) {
+                                      'active' => context.l10n.bkCallActive,
+                                      'ringing' => context.l10n.bkStatusRinging,
+                                      'ended' => context.l10n.bkStatusEnded,
+                                      _ => c.status.toUpperCase(),
+                                    },
                                     style: TextStyle(
                                       color: _statusColor(c.status),
                                       fontSize: 11,
                                       fontWeight: FontWeight.w800,
-                                      letterSpacing: 0.6,
+                                      letterSpacing: LocaleController
+                                              .instance.isArabic
+                                          ? 0
+                                          : 0.6,
                                     ),
                                   ),
                                 ),
@@ -228,14 +238,16 @@ class _ParentCallsScreenState extends State<ParentCallsScreen> {
                               ],
                             ),
                             const SizedBox(height: 10),
-                            Text('Dr. ${c.doctorName ?? 'Médecin'}',
+                            Text(
+                                context.l10n.bkDoctorName(c.doctorName ??
+                                    context.l10n.bkDoctorFallback),
                                 style: const TextStyle(
                                     color: AppColors.sageText,
                                     fontSize: 17,
                                     fontWeight: FontWeight.w700)),
                             const SizedBox(height: 4),
-                            const Text('Appel vidéo privé',
-                                style: TextStyle(
+                            Text(context.l10n.bkPrivateVideoCall,
+                                style: const TextStyle(
                                     color: AppColors.textSecondary, fontSize: 13)),
                             if (active) ...[
                               const SizedBox(height: 12),
@@ -254,9 +266,9 @@ class _ParentCallsScreenState extends State<ParentCallsScreen> {
                                   ),
                                   onPressed: () => _join(c),
                                   icon: const Icon(Icons.call, size: 16),
-                                  label: const FittedBox(
+                                  label: FittedBox(
                                     fit: BoxFit.scaleDown,
-                                    child: Text('Rejoindre l\'appel'),
+                                    child: Text(context.l10n.bkJoinCall),
                                   ),
                                 ),
                               ),

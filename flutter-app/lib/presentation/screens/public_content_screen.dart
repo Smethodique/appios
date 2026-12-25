@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/config/api_config.dart';
@@ -80,7 +81,8 @@ class _PublicContentScreenState extends State<PublicContentScreen> {
       debugPrint('Failed to load public content: $e');
       if (mounted) {
         setState(() {
-          _error = 'Impossible de charger le contenu public.';
+          // Nassreddin — marker only; the translated text is resolved in build.
+          _error = 'load_failed';
           _loading = false;
         });
       }
@@ -89,7 +91,7 @@ class _PublicContentScreenState extends State<PublicContentScreen> {
 
   void _watchVideo(Video video) {
     if (video.videoUrl == null || video.videoUrl!.isEmpty) {
-      _snack('Vidéo indisponible.', error: true);
+      _snack(context.l10n.cntVideoUnavailable, error: true);
       return;
     }
     if (!mounted) return;
@@ -108,9 +110,10 @@ class _PublicContentScreenState extends State<PublicContentScreen> {
   }
 
   Future<void> _openGuide(Guide guide) async {
+    final l10n = context.l10n;
     final url = guide.url;
     if (url == null) {
-      _snack('Ressource indisponible.', error: true);
+      _snack(l10n.cntResourceUnavailable, error: true);
       return;
     }
     if (!mounted) return;
@@ -118,7 +121,7 @@ class _PublicContentScreenState extends State<PublicContentScreen> {
       try {
         await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
       } catch (_) {
-        _snack('Impossible d’ouvrir la ressource.', error: true);
+        _snack(l10n.cntResourceOpenError, error: true);
       }
       return;
     }
@@ -136,7 +139,7 @@ class _PublicContentScreenState extends State<PublicContentScreen> {
         ),
       );
     } on Exception {
-      _snack('Impossible d’ouvrir la ressource.', error: true);
+      _snack(l10n.cntResourceOpenError, error: true);
     }
   }
 
@@ -160,8 +163,8 @@ class _PublicContentScreenState extends State<PublicContentScreen> {
       body: Column(
         children: [
           DomeHeader(
-            title: 'Contenu public',
-            subtitle: 'Vidéos et ressources gratuites',
+            title: context.l10n.publicTitle,
+            subtitle: context.l10n.cntPublicHeaderSubtitle,
             showBack: true,
             bottom: _tabSelector(),
           ),
@@ -197,14 +200,14 @@ class _PublicContentScreenState extends State<PublicContentScreen> {
                   color: AppColors.textMuted, size: 44)),
           const SizedBox(height: 12),
           Center(
-              child: Text(_error!,
+              child: Text(context.l10n.cntPublicLoadError,
                   style: const TextStyle(color: AppColors.textSecondary))),
           const SizedBox(height: 16),
           Center(
             child: ElevatedButton.icon(
               onPressed: _load,
               icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('Réessayer'),
+              label: Text(context.l10n.retry),
               style: primaryButtonStyle(),
             ),
           ),
@@ -221,7 +224,7 @@ class _PublicContentScreenState extends State<PublicContentScreen> {
               controller: _searchController,
               onChanged: (value) => setState(() => _searchQuery = value),
               onClear: _clearSearch,
-              hintText: 'Rechercher une vidéo, un thème, un âge…',
+              hintText: context.l10n.cntSearchVideoAgeHint,
             ),
             if (_searchQuery.trim().isNotEmpty) ...[
               const SizedBox(height: 10),
@@ -250,8 +253,8 @@ class _PublicContentScreenState extends State<PublicContentScreen> {
       ),
       child: Row(
         children: [
-          _tabButton(0, 'Vidéos', Icons.play_circle_outline_rounded),
-          _tabButton(1, 'Ressources', Icons.menu_book_rounded),
+          _tabButton(0, context.l10n.cntVideos, Icons.play_circle_outline_rounded),
+          _tabButton(1, context.l10n.cntResources, Icons.menu_book_rounded),
         ],
       ),
     );
@@ -293,22 +296,21 @@ class _PublicContentScreenState extends State<PublicContentScreen> {
 
   List<Widget> _buildVideoList(List<Video> filtered) {
     if (_videos.isEmpty) {
-      return const [
+      return [
         Padding(
-          padding: EdgeInsets.symmetric(vertical: 90),
+          padding: const EdgeInsets.symmetric(vertical: 90),
           child: Center(
-              child: Text('Aucune vidéo disponible',
-                  style: TextStyle(color: AppColors.textMuted))),
+              child: Text(context.l10n.noVideosTitle,
+                  style: const TextStyle(color: AppColors.textMuted))),
         ),
       ];
     }
     if (filtered.isEmpty) {
       return [
         VideoSearchEmptyState(
-          title: 'Aucune vidéo trouvée',
-          message:
-              'Aucune vidéo ne correspond à « ${_searchQuery.trim()} ». Essayez un autre mot-clé.',
-          actionLabel: 'Effacer la recherche',
+          title: context.l10n.noVideoFound,
+          message: context.l10n.noMatchQuery(_searchQuery.trim()),
+          actionLabel: context.l10n.clearSearch,
           onAction: _clearSearch,
         ),
       ];
@@ -339,12 +341,12 @@ class _PublicContentScreenState extends State<PublicContentScreen> {
 
   List<Widget> _buildGuideList() {
     if (_guides.isEmpty) {
-      return const [
+      return [
         Padding(
-          padding: EdgeInsets.symmetric(vertical: 90),
+          padding: const EdgeInsets.symmetric(vertical: 90),
           child: Center(
-              child: Text('Aucune ressource disponible',
-                  style: TextStyle(color: AppColors.textMuted))),
+              child: Text(context.l10n.cntNoResources,
+                  style: const TextStyle(color: AppColors.textMuted))),
         ),
       ];
     }
@@ -383,7 +385,7 @@ class _PublicContentScreenState extends State<PublicContentScreen> {
                         else
                           _thumbPlaceholder(video),
                         Container(
-                          alignment: Alignment.bottomRight,
+                          alignment: AlignmentDirectional.bottomEnd,
                           padding: const EdgeInsets.all(10),
                           child: Container(
                             width: 34,
@@ -393,7 +395,7 @@ class _PublicContentScreenState extends State<PublicContentScreen> {
                                 gradient: AppGradients.amber,
                                 boxShadow: AppShadows.disc),
                             child: const Icon(Icons.play_arrow_rounded,
-                                color: AppColors.forest, size: 22),
+                                color: AppColors.onAmber, size: 22),
                           ),
                         ),
                       ],
@@ -429,7 +431,7 @@ class _PublicContentScreenState extends State<PublicContentScreen> {
                             onPressed: () => _watchVideo(video),
                             icon:
                                 const Icon(Icons.play_arrow_rounded, size: 18),
-                            label: const Text('Regarder'),
+                            label: Text(context.l10n.cntWatch),
                             style: primaryButtonStyle(
                               textStyle: AppTypography.sans(13,
                                   weight: FontWeight.w800),

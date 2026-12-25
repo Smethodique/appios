@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 // Nassreddin — shared dome header.
 import 'package:medcin_app/presentation/widgets/dome_header.dart';
 import 'package:medcin_app/presentation/widgets/primary_button.dart';
@@ -65,7 +66,8 @@ class _GuidesScreenState extends State<GuidesScreen> {
       debugPrint('Failed to load guides: $e');
       if (mounted) {
         setState(() {
-          _error = 'Impossible de charger les ressources.';
+          // Nassreddin — marker only; the translated text is resolved in build.
+          _error = 'load_failed';
           _loading = false;
         });
       }
@@ -84,6 +86,7 @@ class _GuidesScreenState extends State<GuidesScreen> {
   }
 
   Future<void> _download(Guide guide) async {
+    final l10n = context.l10n;
     if (kIsWeb) {
       await _open(guide);
       return;
@@ -113,31 +116,32 @@ class _GuidesScreenState extends State<GuidesScreen> {
         _progress.remove(guide.id);
         if (saved) _downloaded.add(guide.id);
       });
-      if (!saved) _snack('Échec du téléchargement.', error: true);
+      if (!saved) _snack(l10n.cntDownloadFailed, error: true);
     }
   }
 
   Future<void> _open(Guide guide) async {
+    final l10n = context.l10n;
     if (kIsWeb) {
       final url = guide.url;
       if (url == null) {
-        _snack('Lien indisponible.', error: true);
+        _snack(l10n.cntLinkUnavailable, error: true);
         return;
       }
       try {
         final ok = await launchUrl(Uri.parse(url),
             mode: LaunchMode.externalApplication);
         if (!ok && mounted)
-          _snack('Impossible d’ouvrir la ressource.', error: true);
+          _snack(l10n.cntResourceOpenError, error: true);
       } catch (e) {
-        if (mounted) _snack('Impossible d’ouvrir la ressource.', error: true);
+        if (mounted) _snack(l10n.cntResourceOpenError, error: true);
       }
       return;
     }
     final path =
         await OfflineFileService.tracked(OfflineFileService.pdfKey, guide.id);
     if (path == null) {
-      _snack('Ressource introuvable sur cet appareil.', error: true);
+      _snack(l10n.cntResourceNotOnDevice, error: true);
       return;
     }
     try {
@@ -145,7 +149,7 @@ class _GuidesScreenState extends State<GuidesScreen> {
       if (!mounted) return;
       _pushViewer(guide.title, () async => bytes);
     } on Exception {
-      if (mounted) _snack('Impossible d’ouvrir la ressource.', error: true);
+      if (mounted) _snack(l10n.cntResourceOpenError, error: true);
     }
   }
 
@@ -159,6 +163,7 @@ class _GuidesScreenState extends State<GuidesScreen> {
 
   Future<void> _remove(Guide guide) async {
     if (kIsWeb) return;
+    final l10n = context.l10n;
     final path =
         await OfflineFileService.tracked(OfflineFileService.pdfKey, guide.id);
     if (path != null) {
@@ -169,7 +174,7 @@ class _GuidesScreenState extends State<GuidesScreen> {
     await OfflineFileService.untrack(OfflineFileService.pdfKey, guide.id);
     if (mounted) {
       setState(() => _downloaded.remove(guide.id));
-      _snack('Ressource supprimée de cet appareil.');
+      _snack(l10n.cntResourceRemoved);
     }
   }
 
@@ -190,9 +195,9 @@ class _GuidesScreenState extends State<GuidesScreen> {
       backgroundColor: AppColors.canvas,
       // Nassreddin — dome header; list below unchanged.
       body: Column(children: [
-        const DomeHeader(
-            title: 'Ressources',
-            subtitle: 'Guides et documents de votre médecin',
+        DomeHeader(
+            title: context.l10n.cntResources,
+            subtitle: context.l10n.cntGuidesHeaderSubtitle,
             showBack: true),
         Expanded(
           child: RefreshIndicator(
@@ -229,14 +234,14 @@ class _GuidesScreenState extends State<GuidesScreen> {
                   color: AppColors.textMuted, size: 44)),
           const SizedBox(height: 12),
           Center(
-              child: Text(_error!,
+              child: Text(context.l10n.cntResourcesLoadError,
                   style: const TextStyle(color: AppColors.textSecondary))),
           const SizedBox(height: 16),
           Center(
             child: ElevatedButton.icon(
               onPressed: _load,
               icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('Réessayer'),
+              label: Text(context.l10n.retry),
               style: primaryButtonStyle(),
             ),
           ),
@@ -247,12 +252,12 @@ class _GuidesScreenState extends State<GuidesScreen> {
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(24),
-        children: const [
+        children: [
           Padding(
-            padding: EdgeInsets.symmetric(vertical: 100),
+            padding: const EdgeInsets.symmetric(vertical: 100),
             child: Center(
-                child: Text('Aucune ressource disponible',
-                    style: TextStyle(color: AppColors.textMuted))),
+                child: Text(context.l10n.cntNoResources,
+                    style: const TextStyle(color: AppColors.textMuted))),
           ),
         ],
       );
@@ -336,13 +341,13 @@ class _GuidesScreenState extends State<GuidesScreen> {
                 children: [
                   if (downloaded && !kIsWeb)
                     IconButton(
-                      tooltip: 'Supprimer',
+                      tooltip: context.l10n.cntDelete,
                       icon: const Icon(Icons.delete_outline_rounded,
                           color: AppColors.danger, size: 20),
                       onPressed: () => _remove(guide),
                     ),
                   IconButton(
-                    tooltip: downloaded ? 'Ouvrir' : 'Télécharger',
+                    tooltip: downloaded ? context.l10n.cntOpen : context.l10n.cntDownload,
                     icon: Icon(
                       downloaded
                           ? Icons.visibility_rounded

@@ -44,7 +44,9 @@ void main() {
     }
 
     expect(find.text('Nom complet'), findsOneWidget);
-    expect(find.text('Politique de confidentialité'), findsWidgets);
+    // One checkbox, two links (Dec 2026): "… et la Politique de confidentialité".
+    expect(find.textContaining('Politique de confidentialité', findRichText: true), findsWidgets);
+    expect(find.textContaining('Conditions générales d\'utilisation', findRichText: true), findsWidgets);
     // Nassreddin — bundled fonts load asynchronously; let the fonts-changed
     // relayout frame run before the tree is torn down.
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));

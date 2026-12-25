@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/domain/models/child.dart';
 import 'package:medcin_app/presentation/screens/children/child_form_screen.dart';
@@ -66,14 +67,14 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen> {
                 Text(
                   _child.ageDays == null
                       ? _child.ageLabel!
-                      : '${_child.ageLabel} · ${_child.ageDays} jours',
+                      : '${_child.ageLabel} · ${context.l10n.kidTotalDays(_child.ageDays!)}',
                   style: const TextStyle(fontSize: 11, color: Colors.white70),
                 ),
             ],
           ),
           actions: [
             IconButton(
-              tooltip: 'Dossier médical',
+              tooltip: context.l10n.kidMedicalRecord,
               icon: const Icon(Icons.medical_information_rounded),
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(
@@ -82,21 +83,21 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen> {
               ),
             ),
             IconButton(
-              tooltip: 'Modifier le profil',
+              tooltip: context.l10n.kidEditProfile,
               icon: const Icon(Icons.edit_rounded),
               onPressed: _edit,
             ),
           ],
-          bottom: const TabBar(
+          bottom: TabBar(
             isScrollable: true,
             indicatorColor: Colors.white,
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white70,
             tabs: [
-              Tab(icon: Icon(Icons.history_rounded), text: 'Antécédents'),
-              Tab(icon: Icon(Icons.vaccines_rounded), text: 'Vaccins'),
-              Tab(icon: Icon(Icons.monitor_weight_rounded), text: 'Croissance'),
-              Tab(icon: Icon(Icons.folder_rounded), text: 'Documents'),
+              Tab(icon: const Icon(Icons.history_rounded), text: context.l10n.kidTabHistory),
+              Tab(icon: const Icon(Icons.vaccines_rounded), text: context.l10n.vaccinesLabel),
+              Tab(icon: const Icon(Icons.monitor_weight_rounded), text: context.l10n.kidTabGrowth),
+              Tab(icon: const Icon(Icons.folder_rounded), text: context.l10n.kidTabDocuments),
             ],
           ),
         ),

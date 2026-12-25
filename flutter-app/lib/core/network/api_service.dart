@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/network/api_client.dart';
 import 'package:medcin_app/core/storage/token_storage.dart';
 
@@ -170,7 +171,7 @@ class ApiService {
       return Uint8List.fromList(response.data ?? const []);
     } on DioException catch (e) {
       throw ApiException(
-        message: e.response?.data?.toString() ?? 'Téléchargement impossible',
+        message: e.response?.data?.toString() ?? appL10n.drDownloadFailed,
         statusCode: e.response?.statusCode ?? 0,
       );
     }
@@ -222,11 +223,11 @@ class ApiService {
       throw _mapDioException(e);
     } on TimeoutException {
       throw ApiException(
-          message: 'Le serveur met trop de temps à répondre.', statusCode: 0);
+          message: appL10n.drServerTooSlow, statusCode: 0);
     } on ApiException {
       rethrow;
     } catch (e) {
-      throw ApiException(message: 'Erreur inattendue ($e)', statusCode: 0);
+      throw ApiException(message: appL10n.drUnexpectedError('$e'), statusCode: 0);
     }
   }
 
@@ -238,17 +239,17 @@ class ApiService {
       throw _mapDioException(e);
     } on TimeoutException {
       throw ApiException(
-          message: 'Le serveur met trop de temps à répondre.', statusCode: 0);
+          message: appL10n.drServerTooSlow, statusCode: 0);
     } on ApiException {
       rethrow;
     } catch (e) {
-      throw ApiException(message: 'Erreur inattendue ($e)', statusCode: 0);
+      throw ApiException(message: appL10n.drUnexpectedError('$e'), statusCode: 0);
     }
   }
 
   static ApiException _mapDioException(DioException e) {
     final data = e.response?.data;
-    String message = 'Une erreur est survenue';
+    String message = appL10n.drGenericError;
     String? code;
     Map<String, List<String>> errors = {};
     if (data is Map) {
@@ -277,10 +278,10 @@ class ApiService {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
-        message = 'Le serveur met trop de temps à répondre.';
+        message = appL10n.drServerTooSlow;
         break;
       case DioExceptionType.connectionError:
-        message = 'Impossible de joindre le serveur.';
+        message = appL10n.drServerUnreachable;
         break;
       default:
         break;

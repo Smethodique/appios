@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 // Nassreddin — payment confirmation screen.
 import 'package:medcin_app/presentation/screens/payment_success_screen.dart';
 // Nassreddin — doctor presence on the cards.
@@ -77,6 +78,7 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
   }
 
   Future<void> _purchase(WorkshopItem workshop) async {
+    final l10n = context.l10n;
     try {
       final url = await WorkshopService.purchase(workshop.id);
       if (!mounted) return;
@@ -87,8 +89,7 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
       if (!mounted) return;
       if (!launched) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text('Impossible d’ouvrir la page de paiement.')),
+          SnackBar(content: Text(l10n.bkPaymentPageOpenError)),
         );
         return;
       }
@@ -100,9 +101,8 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
           if (status == 'paid') {
             // Nassreddin — full-screen confirmation instead of a snackbar.
             await PaymentSuccessScreen.show(context,
-                title: 'Inscription confirmée',
-                message:
-                    'Bienvenue à l’atelier ! Vous serez prévenu dès que le médecin lancera la session.');
+                title: l10n.bkWorkshopEnrolledTitle,
+                message: l10n.bkWorkshopEnrolledMessage);
           }
           await _load();
         }));
@@ -110,13 +110,14 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Paiement impossible : $e')),
+          SnackBar(content: Text(l10n.bkPaymentFailed('$e'))),
         );
       }
     }
   }
 
   Future<void> _join(WorkshopItem workshop) async {
+    final l10n = context.l10n;
     try {
       final url = await WorkshopService.join(workshop.id);
       if (!mounted) return;
@@ -139,12 +140,12 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
             content: Text(
-                'Impossible de rejoindre (${e.statusCode} : ${e.message})')),
+                l10n.bkJoinFailedCode('${e.statusCode}', e.message))),
       );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Impossible de rejoindre ($e)')),
+          SnackBar(content: Text(l10n.bkJoinFailedDetail('$e'))),
         );
       }
     }
@@ -154,12 +155,12 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Plus de lives ce mois-ci'),
+        title: Text(context.l10n.bkNoLivesLeftTitle),
         content: Text(message),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Fermer'),
+            child: Text(context.l10n.bkClose),
           ),
           TextButton(
             onPressed: () {
@@ -167,7 +168,7 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
               Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => const SubscriptionScreen()));
             },
-            child: const Text('Voir les offres'),
+            child: Text(context.l10n.bkSeeOffers),
           ),
         ],
       ),
@@ -175,6 +176,7 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
   }
 
   Future<void> _openMaterial(WorkshopMaterial material) async {
+    final l10n = context.l10n;
     try {
       final filename = _materialFilename(material);
       await DocumentViewer.openFromEndpoint(
@@ -185,7 +187,7 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ouverture impossible : $e')),
+          SnackBar(content: Text(l10n.bkOpenFailed('$e'))),
         );
       }
     }
@@ -248,14 +250,14 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(when.isEmpty
-            ? 'En attente du médecin. Vous serez notifié dès qu’il lancera l’atelier.'
-            : 'En attente du médecin. Début prévu $when — notification à son arrivée.'),
+            ? context.l10n.bkWaitingDoctorNoTime
+            : context.l10n.bkWaitingDoctorAt(when)),
       ),
     );
   }
 
   String _formatDate(DateTime? date) {
-    if (date == null) return 'Date à annoncer';
+    if (date == null) return context.l10n.bkDateTba;
     final local = date.toLocal();
     return '${local.day}/${local.month}/${local.year} · ${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
   }
@@ -263,7 +265,8 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
   String _formatTime(DateTime? date) {
     if (date == null) return '';
     final local = date.toLocal();
-    return 'à ${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+    return context.l10n.bkAtTime(
+        '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}');
   }
 
   @override
@@ -274,10 +277,10 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
         slivers: [
           // Nassreddin — shared dome header instead of the sage block (owner:
           // old-style screens aligned, 2026-11-28).
-          const SliverToBoxAdapter(
+          SliverToBoxAdapter(
             child: DomeHeader(
-              title: 'Ateliers thématiques',
-              subtitle: 'Sessions en direct animées par votre médecin',
+              title: context.l10n.workshopsTitle,
+              subtitle: context.l10n.bkWorkshopsSubtitle,
               showBack: true,
             ),
           ),
@@ -290,12 +293,11 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
                   : _error != null
                       ? Text(_error!, style: const TextStyle(color: kWsGreen))
                       : _workshops.isEmpty
-                          ? const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 40),
+                          ? Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 40),
                               child: Center(
-                                child: Text(
-                                    'Aucun atelier annoncé pour le moment.',
-                                    style: TextStyle(color: kWsGreen)),
+                                child: Text(context.l10n.bkNoWorkshops,
+                                    style: const TextStyle(color: kWsGreen)),
                               ),
                             )
                           : Column(
@@ -318,10 +320,10 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
   // Nassreddin — the backend sends the bare name; prefix "Dr" when missing.
   String _doctorLabel(String? name) {
     final n = (name ?? '').trim();
-    if (n.isEmpty) return 'Animé par Dr Imane El Makhloufi';
+    if (n.isEmpty) return context.l10n.bkHostedByDefault;
     return n.toLowerCase().startsWith('dr')
-        ? 'Animé par $n'
-        : 'Animé par Dr $n';
+        ? context.l10n.bkHostedBy(n)
+        : context.l10n.bkHostedByDr(n);
   }
 
   Widget _workshopCard(WorkshopItem workshop) {
@@ -341,17 +343,22 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
         : waitingDoctor
             ? AppColors.forest
             : kWsGreen;
+    final l10n = context.l10n;
     final statusLabel = ended
-        ? 'TERMINÉ'
+        ? l10n.bkWsEnded
         : workshop.creditUsed
-            ? '1 LIVE UTILISÉ'
+            ? l10n.bkWsCreditUsed
             : accessible && !workshop.purchased
-                ? 'INCLUS · 1 LIVE'
+                ? l10n.bkWsIncluded
                 : waitingDoctor
-                    ? 'EN ATTENTE DU MÉDECIN'
+                    ? l10n.bkWsWaitingDoctor
                     : live
-                        ? 'EN DIRECT'
-                        : workshop.status.toUpperCase();
+                        ? l10n.liveNow.toUpperCase()
+                        : switch (workshop.status) {
+                            'scheduled' => l10n.bkStatusScheduled,
+                            'canceled' => l10n.bkStatusCanceled,
+                            _ => workshop.status.toUpperCase(),
+                          };
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -407,10 +414,12 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
                     const SizedBox(height: 4),
                     Text(
                       workshop.purchased
-                          ? '${workshop.price.toStringAsFixed(0)} DH'
+                          ? l10n.bkPriceDh(workshop.price.toStringAsFixed(0))
                           : (workshop.creditUsed || workshop.canUseCredit)
-                              ? '${workshop.price.toStringAsFixed(0)} DH · inclus dans ton abonnement'
-                              : '${workshop.price.toStringAsFixed(0)} DH',
+                              ? l10n.bkPriceIncluded(
+                                  workshop.price.toStringAsFixed(0))
+                              : l10n.bkPriceDh(
+                                  workshop.price.toStringAsFixed(0)),
                       style: const TextStyle(
                           color: kWsGreen,
                           fontSize: 13,
@@ -441,8 +450,8 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('DATE',
-                              style: TextStyle(
+                          Text(l10n.bkDateLabel,
+                              style: const TextStyle(
                                   color: muted,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700)),
@@ -455,7 +464,7 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
                         ],
                       ),
                     ),
-                    _chip('${workshop.durationMinutes} min', kWsGreen),
+                    _chip(l10n.bkMinutes(workshop.durationMinutes), kWsGreen),
                   ],
                 ),
               ],
@@ -470,15 +479,14 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
           if (waitingDoctor) ...[
             const SizedBox(height: 12),
             Text(
-              'Le médecin lancera l’atelier ${_formatTime(workshop.scheduledAt)}. '
-              'Vous recevrez une notification sur votre téléphone dès qu’il sera en direct.',
+              l10n.bkWorkshopStartsInfo(_formatTime(workshop.scheduledAt)),
               style: const TextStyle(color: muted, fontSize: 12),
             ),
           ],
           if (workshop.enrolled && workshop.materials.isNotEmpty) ...[
             const SizedBox(height: 14),
-            const Text('Supports de l’atelier',
-                style: TextStyle(
+            Text(l10n.bkWorkshopMaterials,
+                style: const TextStyle(
                     color: ink, fontWeight: FontWeight.w800, fontSize: 13)),
             const SizedBox(height: 6),
             ...workshop.materials.map(
@@ -517,12 +525,12 @@ class _ParentWorkshopsScreenState extends State<ParentWorkshopsScreen> {
                           ? Icons.schedule_rounded
                           : Icons.live_tv_rounded),
               label: Text(ended
-                  ? 'Atelier terminé'
+                  ? l10n.bkWorkshopEndedButton
                   : !accessible
-                      ? 'S’inscrire · ${workshop.price.toStringAsFixed(0)} DH'
+                      ? l10n.bkEnrollPrice(workshop.price.toStringAsFixed(0))
                       : waitingDoctor
-                          ? 'En attente du médecin'
-                          : 'Rejoindre l’atelier'),
+                          ? l10n.bkWaitingDoctorButton
+                          : l10n.bkJoinWorkshop),
               style: primaryButtonStyle(
                 padding: const EdgeInsets.symmetric(vertical: 13),
                 shape: RoundedRectangleBorder(

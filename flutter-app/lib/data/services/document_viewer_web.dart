@@ -1,6 +1,7 @@
 // ignore_for_file: avoid_web_libraries_in_flutter, deprecated_member_use
 import 'dart:html' as html;
 import 'dart:typed_data';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 
 Future<void> openBytes(Uint8List bytes, String filename, String mime) async {
   final type = mime.trim().isEmpty ? 'application/octet-stream' : mime.trim();
@@ -26,7 +27,7 @@ Future<void> openBytes(Uint8List bytes, String filename, String mime) async {
     ..style.fontSize = '18px'
     ..style.verticalAlign = 'middle';
   closeButton.children.add(closeIcon);
-  closeButton.children.add(html.SpanElement()..text = 'Fermer');
+  closeButton.children.add(html.SpanElement()..text = appL10n.drClose);
 
   final overlay = html.DivElement()
     ..style.position = 'fixed'

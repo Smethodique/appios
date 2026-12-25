@@ -48,7 +48,7 @@ class EmptyState extends StatelessWidget {
               label: Text(actionLabel!),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.amber,
-                foregroundColor: AppColors.forest,
+                foregroundColor: AppColors.onAmber,
                 textStyle: AppTypography.sans(13.5, weight: FontWeight.w800),
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                 shape: const RoundedRectangleBorder(borderRadius: AppRadius.pillAll),

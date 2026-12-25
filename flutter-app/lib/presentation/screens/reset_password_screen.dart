@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/presentation/widgets/primary_button.dart';
 import 'package:go_router/go_router.dart';
@@ -55,10 +56,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Mot de passe réinitialisé. Connectez-vous.'),
+        SnackBar(
+          content: Text(context.l10n.resetDone),
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
+          shape: const RoundedRectangleBorder(
               borderRadius: BorderRadius.all(Radius.circular(12))),
         ),
       );
@@ -67,10 +68,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Code invalide ou expiré. Veuillez réessayer.'),
+          SnackBar(
+            content: Text(context.l10n.resetInvalidCode),
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
+            shape: const RoundedRectangleBorder(
                 borderRadius: BorderRadius.all(Radius.circular(12))),
           ),
         );
@@ -97,16 +98,16 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Nouveau mot de passe',
-                    style: TextStyle(
+                Text(context.l10n.resetTitle,
+                    style: const TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.w700,
                         color: AppColors.sageText)),
                 const SizedBox(height: 4),
-                const Text(
-                  'Entrez le code reçu par email et définissez votre nouveau mot de passe.',
+                Text(
+                  context.l10n.resetSubtitle,
                   style:
-                      TextStyle(color: AppColors.textSecondary, fontSize: 14),
+                      const TextStyle(color: AppColors.textSecondary, fontSize: 14),
                 ),
                 const SizedBox(height: 32),
                 Container(
@@ -129,7 +130,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                         keyboardType: TextInputType.emailAddress,
                         style: const TextStyle(color: AppColors.textPrimary),
                         decoration: InputDecoration(
-                          hintText: 'Email',
+                          hintText: context.l10n.fieldEmail,
                           hintStyle:
                               const TextStyle(color: AppColors.textMuted),
                           prefixIcon: const Icon(Icons.mail_outline_rounded,
@@ -148,7 +149,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                                   color: AppColors.sage, width: 1.5)),
                         ),
                         validator: (v) =>
-                            v?.isEmpty == true ? 'Email requis' : null,
+                            v?.isEmpty == true ? context.l10n.emailRequired : null,
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
@@ -180,7 +181,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                                   color: AppColors.sage, width: 1.5)),
                         ),
                         validator: (v) => (v?.trim().length ?? 0) != 4
-                            ? 'Code à 4 chiffres requis'
+                            ? context.l10n.code4Required
                             : null,
                       ),
                       const SizedBox(height: 16),
@@ -189,7 +190,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                         obscureText: _obscure,
                         style: const TextStyle(color: AppColors.textPrimary),
                         decoration: InputDecoration(
-                          hintText: 'Nouveau mot de passe',
+                          hintText: context.l10n.resetTitle,
                           hintStyle:
                               const TextStyle(color: AppColors.textMuted),
                           prefixIcon: const Icon(Icons.lock_outline_rounded,
@@ -217,7 +218,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                                   color: AppColors.sage, width: 1.5)),
                         ),
                         validator: (v) => (v?.length ?? 0) < 8
-                            ? '8 caractères minimum'
+                            ? context.l10n.passwordMin8
                             : null,
                       ),
                       const SizedBox(height: 16),
@@ -226,7 +227,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                         obscureText: _obscure,
                         style: const TextStyle(color: AppColors.textPrimary),
                         decoration: InputDecoration(
-                          hintText: 'Confirmer le mot de passe',
+                          hintText: context.l10n.fieldConfirmPassword,
                           hintStyle:
                               const TextStyle(color: AppColors.textMuted),
                           prefixIcon: const Icon(Icons.lock_outline_rounded,
@@ -245,7 +246,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                                   color: AppColors.sage, width: 1.5)),
                         ),
                         validator: (v) => v != _password.text
-                            ? 'Les mots de passe ne correspondent pas'
+                            ? context.l10n.passwordsDontMatch
                             : null,
                       ),
                       const SizedBox(height: 24),
@@ -264,8 +265,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                                   width: 20,
                                   child: CircularProgressIndicator(
                                       strokeWidth: 2, color: Colors.white))
-                              : const Text('Réinitialiser',
-                                  style: TextStyle(
+                              : Text(context.l10n.resetButton,
+                                  style: const TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w600)),
                         ),

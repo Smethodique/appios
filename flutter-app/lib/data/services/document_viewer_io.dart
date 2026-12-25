@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:open_file/open_file.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:path_provider/path_provider.dart';
 
 Future<void> openBytes(Uint8List bytes, String filename, String mime) async {
@@ -15,9 +16,9 @@ Future<void> openBytes(Uint8List bytes, String filename, String mime) async {
     type: mime.trim().isEmpty ? null : mime.trim(),
   );
   if (result.type == ResultType.noAppToOpen) {
-    throw Exception('Aucune application disponible pour ouvrir ce fichier.');
+    throw Exception(appL10n.drNoAppToOpen);
   }
   if (result.type != ResultType.done) {
-    throw Exception('Impossible d’ouvrir le fichier.');
+    throw Exception(appL10n.drCannotOpenFile);
   }
 }

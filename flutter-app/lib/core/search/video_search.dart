@@ -29,6 +29,13 @@ const Map<String, String> _searchDiacritics = {
   'ü': 'u',
   'ú': 'u',
   'ÿ': 'y',
+  // Arabic: hamza forms, taa marbuta and alif maqsura match their plain letter.
+  'أ': 'ا',
+  'إ': 'ا',
+  'آ': 'ا',
+  'ة': 'ه',
+  'ى': 'ي',
+  'ـ': '',
 };
 
 /// Lowercases, removes French accents and punctuation so "fièvre" matches
@@ -38,7 +45,7 @@ String normalizeVideoSearch(String input) {
   for (final char in input.toLowerCase().split('')) {
     buffer.write(_searchDiacritics[char] ?? char);
   }
-  return buffer.toString().replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
+  return buffer.toString().replaceAll(RegExp(r'[^a-z0-9\u0621-\u064A\u0660-\u0669]+'), ' ').trim();
 }
 
 /// Searches videos by title, description, category and age range.

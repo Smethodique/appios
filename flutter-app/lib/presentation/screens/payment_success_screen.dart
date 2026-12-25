@@ -4,24 +4,26 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 
 class PaymentSuccessScreen extends StatefulWidget {
   final String title;
   final String message;
-  final String buttonLabel;
+  /// Defaults to "Continuer" in the selected language.
+  final String? buttonLabel;
 
   const PaymentSuccessScreen({
     super.key,
     required this.title,
     required this.message,
-    this.buttonLabel = 'Continuer',
+    this.buttonLabel,
   });
 
   /// Pushes the screen on the root navigator so it covers the menu bar.
   static Future<void> show(BuildContext context,
-      {required String title, required String message, String buttonLabel = 'Continuer'}) {
+      {required String title, required String message, String? buttonLabel}) {
     HapticFeedback.mediumImpact();
     return Navigator.of(context, rootNavigator: true).push(
       PageRouteBuilder(
@@ -67,7 +69,7 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> with Single
                     width: 112,
                     height: 112,
                     decoration: BoxDecoration(shape: BoxShape.circle, gradient: AppGradients.amber, boxShadow: AppShadows.disc),
-                    child: const Icon(Icons.check_rounded, color: AppColors.forest, size: 60),
+                    child: const Icon(Icons.check_rounded, color: AppColors.onAmber, size: 60),
                   ),
                 ),
                 const SizedBox(height: 28),
@@ -92,12 +94,12 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> with Single
                     onPressed: () => Navigator.of(context).pop(),
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.amber,
-                      foregroundColor: AppColors.forest,
+                      foregroundColor: AppColors.onAmber,
                       textStyle: AppTypography.sans(15, weight: FontWeight.w800),
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: const RoundedRectangleBorder(borderRadius: AppRadius.pillAll),
                     ),
-                    child: Text(widget.buttonLabel),
+                    child: Text(widget.buttonLabel ?? context.l10n.bkContinue),
                   ),
                 ),
               ],

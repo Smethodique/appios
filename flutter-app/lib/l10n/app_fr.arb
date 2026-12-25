@@ -1,0 +1,1517 @@
+{
+  "@@locale": "fr",
+  "navHome": "Accueil",
+  "navChild": "Enfant",
+  "navSubscription": "Abonnement",
+  "navMessages": "Messages",
+  "navProfile": "Profil",
+  "languageTitle": "Langue",
+  "languageSubtitle": "Langue de l'application",
+  "fieldEmail": "Email",
+  "fieldPassword": "Mot de passe",
+  "emailRequired": "L'email est requis.",
+  "passwordRequired": "Le mot de passe est requis.",
+  "invalidEmail": "Adresse email invalide.",
+  "passwordMin8": "8 caractères minimum.",
+  "passwordsDontMatch": "Les mots de passe ne correspondent pas.",
+  "sending": "Envoi...",
+  "serverConnectionError": "Erreur de connexion au serveur.",
+  "networkErrorRetry": "Erreur de réseau. Réessayez.",
+  "resendLink": "Renvoyer le lien",
+  "loginButton": "Se connecter",
+  "termsLink": "Conditions générales",
+  "privacyLink": "Confidentialité",
+  "privacyPolicy": "Politique de confidentialité",
+  "loginHeadline": "Veillons ensemble sur vos enfants",
+  "loginTagline": "Parce que leur sourire est notre plus beau remède.",
+  "dataEncrypted": "Données chiffrées",
+  "forgotPasswordLink": "Mot de passe oublié ?",
+  "noAccount": "Pas de compte ? ",
+  "createAccount": "Créer un compte",
+  "checkYourEmail": "Vérifiez votre email",
+  "invalidCredentials": "Identifiants invalides",
+  "verificationResent": "Email de vérification renvoyé. Vérifiez votre boîte mail.",
+  "resendVerificationLink": "Renvoyer le lien de vérification",
+  "legalAcceptNote": "En vous connectant, vous acceptez nos conditions :",
+  "doctorSignature": "Dr Imane El Makhloufi · Pédiatre",
+  "doctorWelcomeMessage": "Je suis heureuse de veiller sur vos enfants avec vous.",
+  "nameRequired": "Le nom est requis.",
+  "fullNameRequired": "Indique ton prénom et ton nom complets.",
+  "confirmPasswordPrompt": "Confirmez le mot de passe.",
+  "mustAcceptTerms": "Vous devez accepter les conditions générales et la politique de confidentialité.",
+  "registerSuccess": "Inscription réussie ! Vérifiez votre email.",
+  "registerTitle": "Créer un compte",
+  "registerSubtitle": "Pour suivre la santé de vos enfants",
+  "fieldFullName": "Nom complet",
+  "fieldPasswordMin": "Mot de passe (8+)",
+  "fieldConfirmation": "Confirmation",
+  "registerButton": "S'inscrire",
+  "alreadyAccount": "Déjà un compte ? ",
+  "forgotCodeSent": "Si un compte existe, un code vous a été envoyé par email.",
+  "forgotTitle": "Mot de passe oublié",
+  "forgotSubtitle": "Entrez votre email pour recevoir un lien de réinitialisation.",
+  "sendLink": "Envoyer le lien",
+  "resetDone": "Mot de passe réinitialisé. Connectez-vous.",
+  "resetInvalidCode": "Code invalide ou expiré. Veuillez réessayer.",
+  "resetTitle": "Nouveau mot de passe",
+  "resetSubtitle": "Entrez le code reçu par email et définissez votre nouveau mot de passe.",
+  "code4Required": "Code à 4 chiffres requis",
+  "fieldNewPassword": "Nouveau mot de passe",
+  "fieldConfirmPassword": "Confirmer le mot de passe",
+  "resetButton": "Réinitialiser",
+  "verifyLinkSent": "Nouveau lien envoyé. Vérifiez votre boîte mail.",
+  "emailVerifiedSuccess": "Email vérifié avec succès ! Vous pouvez maintenant vous connecter.",
+  "emailNotVerifiedYet": "Email non vérifié pour le moment. Ouvrez le lien reçu par email.",
+  "verifyStatusError": "Impossible de vérifier le statut. Réessayez.",
+  "verifyTitle": "Vérification email",
+  "verifyHeadline": "Confirmez votre adresse",
+  "verifyLead": "Un lien de vérification vous a été envoyé par email.",
+  "verifyStepOpen": "Ouvrez votre boîte mail",
+  "verifyStepClick": "Cliquez sur le lien dans l’email envoyé à :",
+  "verifyHelp": "Après avoir cliqué sur le lien, revenez ici et appuyez sur « J’ai vérifié mon email ». Pensez à vérifier vos spams.",
+  "verifyDoneButton": "J'ai vérifié mon email",
+  "backToLogin": "Retour à la connexion",
+  "profileTitle": "Profil",
+  "profileSubtitle": "Votre compte DrImane",
+  "roleDoctor": "Médecin",
+  "messagesTitle": "Messages",
+  "unreadCount": "{count, plural, =1{1 non lu} other{{count} non lus}}",
+  "@unreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messagesSubtitle": "Vos échanges avec le cabinet",
+  "mySubscription": "Mon abonnement",
+  "mySubscriptionSubtitle": "Formules, factures et résiliation",
+  "logout": "Déconnexion",
+  "logoutSubtitle": "Se déconnecter de cet appareil",
+  "verificationEmailResent": "Email de vérification renvoyé.",
+  "emailNotVerified": "Email non vérifié",
+  "emailNotVerifiedBody": "Vérifiez votre adresse email pour profiter de tous les services.",
+  "verifyNow": "Vérifier maintenant",
+  "supportQuestion": "Un problème ou une question ?",
+  "supportWriteUs": "Écrivez-nous à {email}",
+  "@supportWriteUs": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "greetingDay": "Bonjour",
+  "greetingEvening": "Bonsoir",
+  "greetingWithName": "{hello}, {name}",
+  "@greetingWithName": {
+    "placeholders": {
+      "hello": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeTaglineNoChildren": "Des conseils fiables, à portée de main.",
+  "howIsChild": "Comment va {name} aujourd'hui ?",
+  "@howIsChild": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "howAreChildren": "Comment vont {names} aujourd'hui ?",
+  "@howAreChildren": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "namesJoin": "{first} et {last}",
+  "@namesJoin": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "listSeparator": ", ",
+  "tourRdvTitle": "Prendre rendez-vous",
+  "tourRdvBody": "Touchez ce bouton pour choisir un créneau libre et réserver en quelques secondes.",
+  "tourLivesTitle": "Lives et appels",
+  "tourLivesBody": "Le point lumineux signale un live en cours. Juste à côté, vos appels vidéo avec le médecin.",
+  "familyTitle": "Votre famille",
+  "tourFamilyBody": "Prochain rendez-vous, vaccins à prévoir et dernière mesure : l'essentiel de vos enfants en un coup d'œil. Touchez une ligne pour y aller.",
+  "workshopsTitle": "Ateliers thématiques",
+  "tourWorkshopsBody": "Des sessions en direct que votre médecin ajoute au fil de l'année. Chaque atelier se réserve séparément, à la date annoncée.",
+  "premiumTitle": "Contenu Premium",
+  "tourPremiumBody": "Vidéos exclusives et guides réservés aux familles abonnées, préparés par votre médecin.",
+  "publicTitle": "Contenu public",
+  "tourPublicBody": "Vidéos et ressources gratuites pour toute la famille, sans abonnement.",
+  "recentVideos": "Vidéos récentes",
+  "tourVideosBody": "Filtrez par thème : les vidéos se mettent à jour instantanément.",
+  "tourRecordTitle": "Le carnet de vos enfants",
+  "tourRecordBody": "Croissance, vaccins, antécédents et documents — un carnet par enfant, toujours à jour.",
+  "tourPlanTitle": "Votre formule",
+  "tourPlanBody": "Gratuit, Family ou Family Plus : débloquez les lives et le contenu quand vous en avez besoin.",
+  "tourNotifTitle": "Vos notifications",
+  "tourNotifBody": "Rappels de rendez-vous, vaccins à prévoir et nouveaux documents arrivent ici.",
+  "premiumSubtitle": "Vidéos exclusives et ressources pour votre famille",
+  "publicSubtitle": "Vidéos et ressources gratuites pour votre famille",
+  "resetAction": "Réinitialiser",
+  "searchVideoHint": "Rechercher une vidéo, un thème…",
+  "homeBrandTagline": "Espace médical familial",
+  "quickLives": "Lives",
+  "quickAppointments": "Rendez-vous",
+  "quickCalls": "Appels",
+  "liveNow": "En direct",
+  "upcomingCount": "{count, plural, other{{count} à venir}}",
+  "@upcomingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workshopsDefaultSubtitle": "Sessions en direct ajoutées par votre médecin",
+  "workshopLiveJoin": "{title} · en cours, rejoignez-le",
+  "@workshopLiveJoin": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "allCategories": "Toutes",
+  "retry": "Réessayer",
+  "videosLoadError": "Impossible de charger les vidéos.",
+  "noVideosTitle": "Aucune vidéo disponible",
+  "noVideosBody": "Les vidéos publiées apparaîtront ici.",
+  "noVideoFound": "Aucune vidéo trouvée",
+  "noMatchQuery": "Aucune vidéo ne correspond à « {query} ». Essayez un autre mot-clé.",
+  "@noMatchQuery": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "noMatchQueryInTheme": "Aucune vidéo ne correspond à « {query} » dans le thème {theme}. Essayez un autre mot-clé.",
+  "@noMatchQueryInTheme": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      },
+      "theme": {
+        "type": "String"
+      }
+    }
+  },
+  "noVideoInTheme": "Aucune vidéo dans le thème {theme} pour le moment.",
+  "@noVideoInTheme": {
+    "placeholders": {
+      "theme": {
+        "type": "String"
+      }
+    }
+  },
+  "clearFilters": "Effacer les filtres",
+  "nextAppointment": "Prochain rendez-vous",
+  "noAppointment": "Aucun rendez‑vous",
+  "vaccinesLabel": "Vaccins",
+  "recordToComplete": "Carnet à compléter",
+  "vaccinesUpToDate": "À jour, rien à prévoir",
+  "vaccinesDueCount": "{count, plural, other{{count} à prévoir}}",
+  "@vaccinesDueCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "seeRecord": "Voir le carnet",
+  "lastMeasure": "Dernière mesure",
+  "noMeasureYet": "Aucune mesure encore",
+  "addFirstMeasure": "Ajouter la première",
+  "unitKg": "kg",
+  "unitCm": "cm",
+  "clearSearch": "Effacer la recherche",
+  "searchResults": "{count, plural, =0{Aucune vidéo trouvée pour « {query} »} =1{1 vidéo trouvée pour « {query} »} other{{count} vidéos trouvées pour « {query} »}}",
+  "@searchResults": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "clearAction": "Effacer",
+  "tourStepOf": "Étape {current} sur {total}",
+  "@tourStepOf": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "tourSkip": "Passer",
+  "tourFinish": "Terminer",
+  "tourNext": "Suivant",
+  "quotedMessage": "« {text} »",
+  "@quotedMessage": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "medDossierLoadError": "Impossible de charger le dossier médical.",
+  "medGenericError": "Une erreur est survenue : {error}",
+  "@medGenericError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "medWeightHigh": "Poids élevé",
+  "medWeightLow": "Poids bas",
+  "medAllergySevere": "Allergie sévère",
+  "medAllergyDeclared": "Allergie déclarée",
+  "medDossierTitle": "Dossier médical · {name}",
+  "@medDossierTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "medRefresh": "Actualiser",
+  "medDossierUnavailable": "Dossier indisponible.",
+  "medAllergies": "Allergies",
+  "medAddAllergy": "Ajouter une allergie",
+  "medAllergy": "Allergie",
+  "medSeverityLine": "Sévérité : {severity}",
+  "@medSeverityLine": {
+    "placeholders": {
+      "severity": {
+        "type": "String"
+      }
+    }
+  },
+  "medAllergyDeleted": "Allergie supprimée.",
+  "medNoAllergy": "Aucune allergie déclarée.",
+  "medObservations": "Observations",
+  "medAddObservation": "Ajouter une observation",
+  "medObservationDeleted": "Observation supprimée.",
+  "medNoObservation": "Aucune observation. Notez ici ce que vous observez à la maison.",
+  "medAntecedents": "Antécédents",
+  "medAddAntecedent": "Ajouter un antécédent",
+  "medAntecedentDeleted": "Antécédent supprimé.",
+  "medNoAntecedent": "Aucun antécédent déclaré.",
+  "medMeasures": "Mesures",
+  "medAddMeasure": "Ajouter une mesure",
+  "medMeasureWeight": "{value} kg",
+  "@medMeasureWeight": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "medMeasureHeight": "{value} cm",
+  "@medMeasureHeight": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "medMeasureHead": "PC {value} cm",
+  "@medMeasureHead": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "medMeasureTemp": "{value}°C",
+  "@medMeasureTemp": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "medTemperatureLine": "Température {value}°C",
+  "@medTemperatureLine": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "medMeasureSpo2": "SpO₂ {value}%",
+  "@medMeasureSpo2": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "medMeasureBp": "TA {value}",
+  "@medMeasureBp": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "medMeasureDeleted": "Mesure supprimée.",
+  "medNoMeasure": "Aucune mesure enregistrée.",
+  "medDocuments": "Documents & ordonnances",
+  "medAddDocument": "Ajouter un document",
+  "medDocument": "Document",
+  "medDocumentDeleted": "Document supprimé.",
+  "medNoDocument": "Aucun document ajouté.",
+  "medConsultationsDoctor": "Consultations (médecin)",
+  "medAuthorDoctor": "Médecin",
+  "medAuthorParent": "Parent",
+  "medDoctorName": "Dr {name}",
+  "@medDoctorName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "medExamLine": "Examen : {text}",
+  "@medExamLine": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "medDiagnosisLine": "Diagnostic : {text}",
+  "@medDiagnosisLine": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "medPlanLine": "Plan : {text}",
+  "@medPlanLine": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "medMeasuresLine": "Mesures : {text}",
+  "@medMeasuresLine": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "medPrescriptionLine": "Ordonnance : {text}",
+  "@medPrescriptionLine": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "medNoConsultation": "Aucune consultation enregistrée.",
+  "medPrescriptionsDoctor": "Ordonnances (médecin)",
+  "medNoPrescription": "Aucune ordonnance du médecin.",
+  "medImage": "Image",
+  "medDownloadStarted": "Téléchargement lancé.",
+  "medAttentionPoints": "Points d’attention",
+  "medParentAntecedents": "Antécédents familiaux",
+  "medNoData": "Aucune donnée.",
+  "medAdd": "Ajouter",
+  "medNotEditable": "Non modifiable",
+  "medOpen": "Ouvrir",
+  "medEdit": "Modifier",
+  "medDelete": "Supprimer",
+  "medDeleteConfirmTitle": "Supprimer cet élément ?",
+  "medDeleteConfirmBody": "Cette action est définitive.",
+  "medCancel": "Annuler",
+  "medEditAllergy": "Modifier l’allergie",
+  "medAllergyName": "Nom de l’allergie",
+  "medSeverity": "Sévérité",
+  "medNotesOptional": "Notes (facultatif)",
+  "medSave": "Enregistrer",
+  "medAllergyAdded": "Allergie ajoutée.",
+  "medAllergyUpdated": "Allergie mise à jour.",
+  "medEditObservation": "Modifier observation",
+  "medEditAntecedent": "Modifier antécédent",
+  "medChange": "Changer",
+  "medDescription": "Description",
+  "medNoteAdded": "Note ajoutée.",
+  "medNoteUpdated": "Note mise à jour.",
+  "medEditMeasure": "Modifier la mesure",
+  "medWeightKg": "Poids (kg)",
+  "medHeightCm": "Taille (cm)",
+  "medHeadCm": "Périmètre crânien (cm)",
+  "medTempC": "Température (°C)",
+  "medSpo2": "Saturation O₂ (%)",
+  "medBloodPressure": "Tension artérielle",
+  "medMeasureUpdated": "Mesure mise à jour.",
+  "medSeverityLow": "Faible",
+  "medSeverityModerate": "Modérée",
+  "medSeveritySevere": "Sévère",
+  "medImageError": "Impossible d’afficher cette image.",
+  "medCondNone": "Aucune",
+  "medCondHypertension": "Hypertension (tension)",
+  "medCondDiabetes": "Diabète",
+  "medCondAsthma": "Asthme",
+  "medCondHeart": "Maladie cardiaque",
+  "medCondCholesterol": "Cholestérol",
+  "medCondKidney": "Maladie rénale",
+  "medCondCancer": "Cancer",
+  "medFamilyNoneError": "Choisis au moins un antécédent ou « Aucune » pour Maman ou Papa.",
+  "medParentAntecedentsSaved": "Antécédents familiaux enregistrés.",
+  "medHistoryEmpty": "Aucun antécédent médical pour le moment.\nLes consultations, ordonnances et allergies apparaîtront ici.",
+  "medConsultations": "Consultations",
+  "medConsultation": "Consultation",
+  "medPrescriptions": "Ordonnances",
+  "medPrescription": "Prescription",
+  "medTreatments": "Traitements",
+  "medTreatment": "Traitement",
+  "medChildAntecedents": "Antécédents de l'enfant",
+  "medAntecedent": "Antécédent",
+  "medObservation": "Observation",
+  "medDeclaredBy": "Déclaré par {author}",
+  "@medDeclaredBy": {
+    "placeholders": {
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "medFamilyHelpEditing": "Choisis Maman ou Papa, puis coche les antécédents présents. Coche « Aucune » si rien.",
+  "medFamilyHelpSaved": "Antécédents enregistrés pour Maman et Papa.",
+  "medNoFamilyAntecedent": "Aucun antécédent familial déclaré.",
+  "medOtherAntecedentHint": "Autre antécédent (facultatif)",
+  "medMother": "Maman",
+  "medFather": "Papa",
+  "medNotFilled": "Non renseigné",
+  "medNoParentAntecedent": "Aucun antécédent déclaré.",
+  "medBirthDate": "Date de naissance",
+  "medPickFromGallery": "Choisir depuis la galerie",
+  "medTakePhoto": "Prendre une photo",
+  "medImageLoadError": "Impossible de charger l’image.",
+  "medBirthDateRequired": "Date de naissance requise.",
+  "medSelectGenderError": "Sélectionnez le genre.",
+  "medUpdateError": "Erreur lors de la mise à jour.",
+  "medCreateError": "Erreur lors de la création.",
+  "medEditChild": "Modifier l’enfant",
+  "medNewChild": "Nouvel enfant",
+  "medFirstName": "Prénom",
+  "medFirstNameRequired": "Prénom requis",
+  "medLastName": "Nom",
+  "medLastNameRequired": "Nom requis",
+  "medSelectDate": "Sélectionner une date",
+  "medGender": "Genre",
+  "medBoy": "Garçon",
+  "medGirl": "Fille",
+  "medSelectGender": "Sélectionner le genre",
+  "medBloodGroupOptional": "Groupe sanguin (optionnel)",
+  "medSelectBloodGroup": "Sélectionner un groupe",
+  "medSaving": "Enregistrement…",
+  "medCreating": "Création…",
+  "medCreateProfile": "Créer le profil",
+  "medDoctorValidationRequired": "Validation par le médecin requise",
+  "medPhoto": "Photo",
+  "kidVaxScheduled": "Planifiée",
+  "kidVaxAdministered": "Administrée",
+  "kidVaxMissed": "Manquée",
+  "kidScheduleDone": "Fait",
+  "kidScheduleOverdue": "En retard",
+  "kidScheduleDue": "À faire",
+  "kidScheduleAtBirth": "À la naissance",
+  "kidScheduleInMonths": "{count, plural, other{Dans {count} mois}}",
+  "@kidScheduleInMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kidDocTypePrescription": "Ordonnance",
+  "kidDocTypeAnalysis": "Analyse",
+  "kidDocTypeGuide": "Guide",
+  "kidDocTypeResource": "Ressource",
+  "kidDocTypeDocument": "Document",
+  "kidSaveError": "Erreur lors de l'enregistrement.",
+  "kidNewVaccine": "Nouveau vaccin",
+  "kidEditVaccine": "Modifier le vaccin",
+  "kidVaccineName": "Nom du vaccin",
+  "kidNameRequired": "Nom requis",
+  "kidStatus": "Statut",
+  "kidScheduledDate": "Date prévue",
+  "kidAdministeredDate": "Date administrée",
+  "kidNoDate": "Aucune",
+  "kidSave": "Enregistrer",
+  "kidUpdate": "Mettre à jour",
+  "kidNewMeasure": "Nouvelle mesure",
+  "kidWeightKg": "Poids (kg)",
+  "kidHeightCm": "Taille (cm)",
+  "kidHeadCm": "Périmètre crânien (cm)",
+  "kidTemperatureC": "Température (°C)",
+  "kidSpo2Percent": "Saturation O₂ (%)",
+  "kidBloodPressure": "Tension artérielle",
+  "kidMeasureDate": "Date de la mesure",
+  "kidInvalidValue": "Valeur invalide",
+  "kidAddMeasure": "Ajouter une mesure",
+  "kidWhoNeedsProfile": "Précisez la date de naissance et le genre dans l’édition du profil pour afficher les percentiles OMS.",
+  "kidNoMeasureBody": "Poids et taille, notés à chaque visite : la courbe de croissance se dessine dès la deuxième mesure.",
+  "kidAddFirstMeasure": "Ajouter la première mesure",
+  "kidNeedTwoMeasures": "Ajoutez au moins 2 mesures pour afficher la courbe de croissance.",
+  "kidMeasureHistory": "Historique des mesures",
+  "kidTemperature": "Température",
+  "kidBloodPressureShort": "Tension",
+  "kidWeight": "Poids",
+  "kidHeight": "Taille",
+  "kidHeadCircumference": "Périmètre crânien",
+  "kidBmi": "IMC",
+  "kidMonthsShort": "{count, plural, other{{count} mois}}",
+  "@kidMonthsShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kidChild": "Enfant",
+  "kidWhoPercentiles": "Percentiles OMS (P3 · P50 · P97)",
+  "kidHeadShort": "PC",
+  "kidBloodPressureAbbr": "TA",
+  "kidFilePreviewUnsupported": "Ce type de fichier ne peut pas être prévisualisé.",
+  "kidErrorDetail": "Erreur: {error}",
+  "@kidErrorDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "kidDownloadDone": "Téléchargement terminé.",
+  "kidDownloadFailed": "Téléchargement impossible : {error}",
+  "@kidDownloadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "kidAddDocument": "Ajouter un document",
+  "kidNoDocuments": "Aucun document",
+  "kidNoDocumentsBody": "Ordonnances, analyses, comptes rendus : gardez-les ici, à portée de main pendant les consultations.",
+  "kidDownload": "Télécharger",
+  "kidAddVaccine": "Ajouter un vaccin",
+  "kidRecommendedVaccines": "Vaccins recommandés",
+  "kidNoVaccines": "Aucun vaccin enregistré",
+  "kidNoVaccinesBody": "Notez les vaccins faits et à venir : vous recevrez un rappel avant chaque échéance.",
+  "kidAlreadyGiven": "Déjà administrés",
+  "kidDoctorRecord": "Dossier du médecin",
+  "kidAgeDueOn": "{age} · dû le {date}",
+  "@kidAgeDueOn": {
+    "placeholders": {
+      "age": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "kidTotalDays": "{count, plural, other{{count} jours}}",
+  "@kidTotalDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kidAgeDays": "{count, plural, =0{0 jour} =1{1 jour} other{{count} jours}}",
+  "@kidAgeDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kidAgeMonths": "{count, plural, other{{count} mois}}",
+  "@kidAgeMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kidAgeYears": "{count, plural, =1{1 an} other{{count} ans}}",
+  "@kidAgeYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kidOneRecordPerChild": "Un carnet par enfant",
+  "kidRecordsCount": "{count, plural, =1{1 carnet} other{{count} carnets}}",
+  "@kidRecordsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kidMyChildren": "Mes enfants",
+  "kidNoChildren": "Aucun enfant pour le moment.\nAjoutez votre premier profil enfant.",
+  "kidValidated": "Validé",
+  "kidPending": "En attente",
+  "kidAddChild": "Ajouter un enfant",
+  "kidCreateRecord": "Créer un nouveau carnet",
+  "kidPickFileFirst": "Sélectionnez d'abord un fichier ou une photo.",
+  "kidTitleRequired": "Titre requis.",
+  "kidUploadError": "Erreur lors de l'envoi : {error}",
+  "@kidUploadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "kidPhoto": "Photo",
+  "kidFile": "Fichier",
+  "kidSourcePhoto": "photo",
+  "kidSourceFile": "fichier",
+  "kidDocumentType": "Type de document",
+  "kidTitle": "Titre",
+  "kidUploading": "Envoi…",
+  "kidSend": "Envoyer",
+  "kidMedicalRecord": "Dossier médical",
+  "kidEditProfile": "Modifier le profil",
+  "kidTabHistory": "Antécédents",
+  "kidTabGrowth": "Croissance",
+  "kidTabDocuments": "Documents",
+  "cntHowToTitle": "Mode d’emploi",
+  "cntHowToSubtitle": "Comment utiliser l’application",
+  "cntHowToIntro": "Bienvenue dans votre espace médical familial. Voici un aperçu simple pour profiter de toutes nos fonctionnalités.",
+  "cntHowToStep1Title": "1. Créer votre compte",
+  "cntHowToStep1Body": "Inscrivez-vous avec votre adresse e-mail et un mot de passe sécurisé, puis vérifiez votre e-mail en cliquant sur le lien reçu. Connectez-vous ensuite pour accéder à votre espace personnel.",
+  "cntHowToStep2Title": "2. Ajouter vos enfants",
+  "cntHowToStep2Body": "Depuis l'onglet « Enfants », appuyez sur « + » pour créer le profil de votre enfant : nom, prénom, date de naissance et sexe. Vous pourrez ensuite suivre sa santé en détail.",
+  "cntHowToStep3Title": "3. Suivre la croissance",
+  "cntHowToStep3Body": "Dans le dossier de votre enfant, ajoutez régulièrement son poids, sa taille et son périmètre crânien. Les courbes de croissance se mettent à jour automatiquement et vous alertent en cas d'anomalie.",
+  "cntHowToStep4Title": "4. Gérer les vaccinations",
+  "cntHowToStep4Body": "Retrouvez le calendrier vaccinal recommandé pour chaque âge, cochez les vaccins effectués et recevez des rappels pour les doses à venir.",
+  "cntHowToStep5Title": "5. Consulter le dossier médical",
+  "cntHowToStep5Body": "Accédez aux consultations, ordonnances, documents et notes médicales de votre enfant, centralisés en un seul endroit sécurisé.",
+  "cntHowToStep6Title": "6. Prendre rendez-vous",
+  "cntHowToStep6Body": "Depuis l'onglet « Rendez-vous », choisissez un créneau disponible et réservez une consultation avec votre médecin en quelques clics.",
+  "cntHowToStep7Title": "7. Regarder vidéos et ressources",
+  "cntHowToStep7Body": "Parcourez la bibliothèque de vidéos éducatives et de ressources PDF. Utilisez la barre de recherche ou les catégories pour trouver le contenu adapté à votre enfant.",
+  "cntHowToStep8Title": "8. Appels vidéo & lives",
+  "cntHowToStep8Body": "Recevez les appels vidéo privés de votre médecin depuis l'onglet « Appels », et participez aux lives interactifs pour poser vos questions en direct.",
+  "cntHowToStep9Title": "9. Passer au plan Family",
+  "cntHowToStep9Body": "Débloquez les vidéos exclusives, les ressources avancées, le chat avec les médecins et les lives en souscrivant à un plan Family ou Family Plus.",
+  "cntHowToStep10Title": "10. Besoin d'aide ?",
+  "cntHowToStep10Body": "Si vous avez une question, contactez notre support à l'adresse : support@medcin.ma. Nous sommes là pour vous aider.",
+  "cntHowToFooter": "Prendre soin de vos enfants, simplement.",
+  "cntSubscriptionRequired": "Un abonnement actif est requis pour ce contenu.",
+  "cntPremiumLoadError": "Impossible de charger le contenu premium.",
+  "cntPublicLoadError": "Impossible de charger le contenu public.",
+  "cntResourceOpenError": "Impossible d’ouvrir la ressource.",
+  "cntResourceUnavailable": "Ressource indisponible.",
+  "cntVideoUnavailable": "Vidéo indisponible.",
+  "cntLockedTitle": "Contenu verrouillé",
+  "cntLockedBody": "Cette fonctionnalité nécessite l’abonnement {plan}.",
+  "@cntLockedBody": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "cntLater": "Plus tard",
+  "cntSeeOffers": "Voir les offres",
+  "cntPremiumHeaderSubtitle": "Vidéos et guides réservés aux abonnés",
+  "cntPublicHeaderSubtitle": "Vidéos et ressources gratuites",
+  "cntSearchVideoAgeHint": "Rechercher une vidéo, un thème, un âge…",
+  "cntVideos": "Vidéos",
+  "cntResources": "Ressources",
+  "cntNoPremiumVideos": "Aucune vidéo premium disponible",
+  "cntNoPremiumResources": "Aucune ressource premium disponible",
+  "cntNoResources": "Aucune ressource disponible",
+  "cntNoPremiumMatch": "Aucune vidéo premium ne correspond à « {query} ». Essayez un autre mot-clé.",
+  "@cntNoPremiumMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "cntUnlock": "Débloquer",
+  "cntWatch": "Regarder",
+  "cntResourcesLoadError": "Impossible de charger les ressources.",
+  "cntDownloadFailed": "Échec du téléchargement.",
+  "cntLinkUnavailable": "Lien indisponible.",
+  "cntResourceNotOnDevice": "Ressource introuvable sur cet appareil.",
+  "cntResourceRemoved": "Ressource supprimée de cet appareil.",
+  "cntGuidesHeaderSubtitle": "Guides et documents de votre médecin",
+  "cntDelete": "Supprimer",
+  "cntOpen": "Ouvrir",
+  "cntDownload": "Télécharger",
+  "cntPdfDownloadError": "Impossible de télécharger ce document.",
+  "cntPdfInvalid": "Ce fichier n’est pas un PDF valide.",
+  "cntPdfInvalidHint": "Ouvrez-le avec une application externe ou téléchargez-le.",
+  "cntPdfOpening": "Ouverture du PDF…",
+  "cntPdfOpeningHint": "Le document s’ouvre dans un nouvel onglet.",
+  "cntPdfOpened": "PDF ouvert dans un nouvel onglet.",
+  "cntPdfOpenedHint": "S’il ne s’affiche pas, rouvrez-le avec le bouton ci-dessous.",
+  "cntPdfReopen": "Rouvrir le PDF",
+  "cntBack": "Retour",
+  "cntPlaybackError": "Erreur de lecture",
+  "cntVideoLoadError": "Impossible de charger la vidéo. {error}",
+  "@cntVideoLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "cntNotificationsTitle": "Notifications",
+  "cntAllRead": "Tout est lu",
+  "cntUnreadNotifications": "{count, plural, =1{1 non lue} other{{count} non lues}}",
+  "@cntUnreadNotifications": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cntNoNotifications": "Aucune notification",
+  "cntNotificationsEmptyBody": "Rappels de rendez-vous, vaccins et documents arriveront ici.",
+  "cntTermsSubtitle": "Les règles d'utilisation de l'application",
+  "cntTermsBody": "## 1. Objet\nL'application accompagne les familles dans le suivi de la santé des enfants : dossier médical numérique, vaccinations, courbes de croissance, rendez-vous, lives, ateliers et contenus éducatifs.\nElle ne remplace ni un diagnostic ni une consultation en présentiel.\n\n## 2. Compte\nLa création d'un compte est réservée aux personnes majeures, parents ou tuteurs légaux. Vous vous engagez à fournir des informations exactes et à garder votre mot de passe confidentiel.\nUn compte est strictement personnel : ne le partagez pas.\n\n## 3. Formules\nFree : accès aux contenus gratuits.\nFamily : vidéos et guides exclusifs, 2 lives par mois, dossier médical complet.\nFamily Plus : tout Family, 4 lives par mois, chat avec les médecins et coaching individuel.\nLes formules sont souscrites pour la durée choisie : 1, 3 ou 12 mois.\n\n## 4. Consultations et ateliers\nLe pack consultation comprend un échange vidéo de 15 minutes, une ordonnance et un suivi écrit pendant 1 semaine.\nLes ateliers thématiques sont des sessions de groupe d'environ 60 minutes. Les places sont confirmées après paiement.\n\n## 5. Paiement\nLes tarifs sont affichés en dirhams (MAD), taxes comprises, sur la page de chaque formule, consultation ou atelier avant tout paiement.\nLe règlement se fait par carte bancaire via la plateforme sécurisée CMI. Chaque paiement est unique : aucun prélèvement automatique et aucun renouvellement sans votre accord.\nL'application ne stocke jamais vos numéros de carte.\n\n## 6. Rétractation et remboursement\nConformément à la loi 31-08 sur la protection du consommateur, vous disposez d'un délai de 7 jours pour vous rétracter. Ce délai ne s'applique plus lorsque vous demandez l'accès immédiat au contenu numérique et que celui-ci a commencé.\nSi un atelier est annulé par nos soins, il est remboursé intégralement.\nToute demande : support@medcin.ma.\n\n## 7. Urgences médicales\nL'application n'est pas un service d'urgence. En cas de danger immédiat pour votre enfant, contactez le SAMU (141) ou rendez-vous aux urgences les plus proches.\n\n## 8. Engagements d'usage\nVous vous engagez à ne pas publier de contenu injurieux, illégal ou contraire au secret médical, notamment pendant les lives, et à respecter les autres familles et les professionnels de santé.\nTout manquement peut entraîner la suspension du compte.\n\n## 9. Propriété intellectuelle\nLes vidéos, guides, fiches et textes de l'application sont protégés. Ils sont réservés à un usage personnel et familial : toute reproduction, revente ou diffusion publique est interdite.\n\n## 10. Responsabilité\nLes informations fournies sont éducatives et générales : elles ne constituent pas une prescription. Les décisions médicales concernant votre enfant relèvent du médecin qui le suit.\n\n## 11. Suspension et résiliation\nVous pouvez supprimer votre compte à tout moment depuis votre profil. Nous pouvons suspendre un compte en cas de non-respect des présentes conditions ou d'impayé.\n\n## 12. Droit applicable et contact\nCes conditions sont soumises au droit marocain. Pour toute question : support@medcin.ma.\n",
+  "cntPrivacySubtitle": "Politique de protection de vos données",
+  "cntPrivacyBody": "## 1. Qui sommes-nous ?\nL'application est un espace médical familial permettant de suivre la santé de vos enfants : profils enfants, rendez-vous, vaccinations, courbes de croissance, documents médicaux, vidéos éducatives, consultations et abonnements.\n\n## 2. Données collectées\nNous collectons uniquement les données nécessaires au bon fonctionnement du service :\nIdentité : nom, email et mot de passe (chiffré).\nDonnées de santé déclarées : informations santé des enfants (vaccinations, mesures de croissance, documents médicaux) que vous nous transmettez volontairement.\nDonnées d'utilisation : échanges avec le service client et préférences de navigation.\n\n## 3. Finalités du traitement\nVos données sont utilisées pour :\nCréer et gérer votre compte.\nAssurer le suivi médical de vos enfants (carnet de santé numérique).\nGérer vos abonnements et facturations.\nVous envoyer des notifications liées à votre activité.\nAméliorer nos services et notre expérience utilisateur.\n\n## 4. Base légale\nLe traitement de vos données repose sur :\nVotre consentement lors de la création du compte.\nL'exécution du contrat de service que vous acceptez en vous inscrivant.\n\n## 5. Conservation des données\nVos données sont conservées aussi longtemps que nécessaire à la fourniture du service. À la suppression de votre compte, vos données sont supprimées ou anonymisées dans un délai maximal de 30 jours, sauf obligation légale contraire.\n\n## 6. Partage des données\nVos données ne sont jamais vendues à des tiers. Elles peuvent être partagées uniquement avec des prestataires techniques (hébergement, paiement, notifications) agissant sous notre contrôle et dans le respect de la confidentialité.\n\n## 7. Sécurité\nNous mettons en œuvre des mesures techniques et organisationnelles pour protéger vos données : chiffrement des mots de passe, connexion sécurisée (HTTPS), contrôle d'accès strict et audits réguliers.\n\n## 8. Vos droits\nConformément à la loi 09-08 (Maroc) et au RGPD (UE), vous disposez des droits suivants :\nDroit d'accès, de rectification et d'effacement.\nDroit à la portabilité de vos données.\nDroit d'opposition ou de limitation du traitement.\nDroit de retirer votre consentement à tout moment.\n\n## 9. Contact\nPour toute question ou demande relative à vos données personnelles, contactez-nous à : support@medcin.ma.\n\n## 10. Modifications\nLa présente politique peut être mise à jour. Toute modification significative vous sera notifiée via l'application.\n",
+  "cntLegalLastUpdatedDefault": "Dernière mise à jour : décembre 2026",
+  "cntLegalUpdatedOn": "Mis à jour le {date}",
+  "@cntLegalUpdatedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cntSizeMb": "{size} MB",
+  "@cntSizeMb": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "bkLoadError": "Erreur de chargement.",
+  "bkSlotsLoadError": "Impossible de charger les créneaux.",
+  "bkChooseDate": "Choisir une date",
+  "bkChooseDateWeekdays": "Choisir une date (lun-ven)",
+  "bkModeCabinet": "Au cabinet",
+  "bkModeOnline": "En ligne",
+  "bkModeOnlineSubtitle": "500 DH · visio",
+  "bkModeCabinetSubtitle": "400 DH · sur place",
+  "bkSelectChild": "Sélectionnez un enfant.",
+  "bkPickDateAndSlot": "Choisissez une date et un créneau disponible.",
+  "bkDateMustBeFuture": "La date doit être dans le futur.",
+  "bkPaymentLinkUnavailable": "Lien de paiement indisponible.",
+  "bkPaymentPageOpenError": "Impossible d’ouvrir la page de paiement.",
+  "bkAppointmentConfirmedTitle": "Rendez-vous confirmé",
+  "bkAppointmentPaidMessage": "Paiement de {amount} DH accepté ({mode}). Vous recevrez un rappel avant la consultation.",
+  "@bkAppointmentPaidMessage": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "bkRequestSubtitle": "Enfant, date et créneau en quelques gestes",
+  "bkAddChildFirst": "Ajoutez d'abord un enfant à votre compte pour prendre rendez-vous.",
+  "bkFieldChild": "Enfant",
+  "bkAppointmentType": "Type de rendez-vous",
+  "bkTypeNewborn": "Accueil du nouveau-né et prise en charge",
+  "bkTypeBreastfeeding": "Aide à l'allaitement maternel",
+  "bkTypeConstipation": "Constipation et fuites involontaires",
+  "bkTypeGrowthDelay": "Retard de croissance",
+  "bkTypeEnuresis": "Énurésie (pipi au lit)",
+  "bkTypeSpeechDelay": "Retard de parole",
+  "bkTypeFoodDiversity": "Diversification alimentaire",
+  "bkTypeAutism": "Trouble du spectre de l'autisme",
+  "bkTypeAppetite": "Perte d'appétit et alimentation",
+  "bkTypeMothersGroup": "Groupes d'écoute pour mamans épuisées",
+  "bkAppointmentPlace": "Lieu du rendez-vous",
+  "bkAvailableSlots": "Créneaux disponibles",
+  "bkNoSlotThatDay": "Aucun créneau libre ce jour-là.",
+  "bkReasonHint": "Motif (ex. fièvre, suivi…)",
+  "bkMessageForDoctor": "Message pour le médecin",
+  "bkPayButton": "Payer {price} DH · {mode}",
+  "@bkPayButton": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "bkCancelRequestTitle": "Annuler la demande ?",
+  "bkCancelRequestBody": "Annuler la demande de rendez-vous pour {name} du {date} ?",
+  "@bkCancelRequestBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "bkNo": "Non",
+  "bkYes": "Oui",
+  "bkYesCancel": "Oui, annuler",
+  "bkDateAtTime": "{date} à {time}",
+  "@bkDateAtTime": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "bkAtTime": "à {time}",
+  "@bkAtTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "bkStatusPending": "En attente",
+  "bkStatusConfirmed": "Confirmé",
+  "bkStatusDone": "Terminé",
+  "bkStatusCancelled": "Annulé",
+  "bkModePrice": "{mode} · {price} DH",
+  "@bkModePrice": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      },
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "bkReasonLine": "Motif : {reason}",
+  "@bkReasonLine": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "bkCancelRequest": "Annuler la demande",
+  "bkMyAppointments": "Mes rendez-vous",
+  "bkMyAppointmentsSubtitle": "Consultations à venir et passées",
+  "bkNoAppointmentsBody": "Aucun rendez-vous pour le moment.\nPrenez rendez-vous avec votre médecin.",
+  "bkPendingRequests": "Demandes en attente",
+  "bkHistory": "Historique",
+  "bkTypeVaccine": "Vaccin",
+  "bkTypeMeasure": "Mesure",
+  "bkTypeCoaching": "Coaching",
+  "bkTypeOther": "Autre",
+  "bkTypeConsultation": "Consultation",
+  "bkRequestSent": "Demande envoyée.",
+  "bkAppointmentConfirmed": "Rendez-vous confirmé.",
+  "bkScheduleSaved": "Planning enregistré.",
+  "bkAppointmentCancelled": "Rendez-vous annulé.",
+  "bkWorkshopEnrolledTitle": "Inscription confirmée",
+  "bkWorkshopEnrolledMessage": "Bienvenue à l’atelier ! Vous serez prévenu dès que le médecin lancera la session.",
+  "bkPaymentFailed": "Paiement impossible : {error}",
+  "@bkPaymentFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "bkJoinFailedCode": "Impossible de rejoindre ({code} : {message})",
+  "@bkJoinFailedCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "bkJoinFailedDetail": "Impossible de rejoindre ({error})",
+  "@bkJoinFailedDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "bkJoinFailed": "Impossible de rejoindre",
+  "bkNoLivesLeftTitle": "Plus de lives ce mois-ci",
+  "bkClose": "Fermer",
+  "bkSeeOffers": "Voir les offres",
+  "bkCancel": "Annuler",
+  "bkOpenFailed": "Ouverture impossible : {error}",
+  "@bkOpenFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "bkWaitingDoctorNoTime": "En attente du médecin. Vous serez notifié dès qu’il lancera l’atelier.",
+  "bkWaitingDoctorAt": "En attente du médecin. Début prévu {when} — notification à son arrivée.",
+  "@bkWaitingDoctorAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "bkDateTba": "Date à annoncer",
+  "bkWorkshopsSubtitle": "Sessions en direct animées par votre médecin",
+  "bkNoWorkshops": "Aucun atelier annoncé pour le moment.",
+  "bkHostedByDefault": "Animé par Dr Imane El Makhloufi",
+  "bkHostedBy": "Animé par {name}",
+  "@bkHostedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bkHostedByDr": "Animé par Dr {name}",
+  "@bkHostedByDr": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bkWsEnded": "TERMINÉ",
+  "bkWsCreditUsed": "1 LIVE UTILISÉ",
+  "bkWsIncluded": "INCLUS · 1 LIVE",
+  "bkWsWaitingDoctor": "EN ATTENTE DU MÉDECIN",
+  "bkPriceDh": "{price} DH",
+  "@bkPriceDh": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "bkPriceIncluded": "{price} DH · inclus dans ton abonnement",
+  "@bkPriceIncluded": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "bkDateLabel": "DATE",
+  "bkMinutes": "{count} min",
+  "@bkMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bkWorkshopStartsInfo": "Le médecin lancera l’atelier {when}. Vous recevrez une notification sur votre téléphone dès qu’il sera en direct.",
+  "@bkWorkshopStartsInfo": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "bkWorkshopMaterials": "Supports de l’atelier",
+  "bkWorkshopEndedButton": "Atelier terminé",
+  "bkEnrollPrice": "S’inscrire · {price} DH",
+  "@bkEnrollPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "bkWaitingDoctorButton": "En attente du médecin",
+  "bkJoinWorkshop": "Rejoindre l’atelier",
+  "bkWorkshopFallbackTitle": "Atelier",
+  "bkDocumentFallbackTitle": "Document",
+  "bkWorkshopLinkUnavailable": "Lien de l’atelier indisponible.",
+  "bkStatusScheduled": "PROGRAMMÉ",
+  "bkStatusEnded": "TERMINÉ",
+  "bkStatusCanceled": "ANNULÉ",
+  "bkStatusRinging": "APPEL ENTRANT",
+  "bkLiveJustStarted": "Un live vient de commencer !",
+  "bkVoteSaved": "Vote enregistré. Merci !",
+  "bkLiveTitle": "Live — {title}",
+  "@bkLiveTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "bkSubscriptionRequired": "Abonnement requis",
+  "bkLiveReservedFor": "Ce live est réservé aux abonnés {plan}. Souscrivez pour y accéder.",
+  "@bkLiveReservedFor": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "bkLivesTitle": "Lives du Docteur",
+  "bkNoLiveAvailable": "Aucun live disponible",
+  "bkUpcoming": "À venir",
+  "bkLivePolls": "Sondages du live",
+  "bkPollClosed": "Fermé",
+  "bkTapToVote": "Touchez une option pour voter.",
+  "bkNoVotesYet": "Aucun vote pour le moment.",
+  "bkVotesCount": "{count, plural, =1{1 vote} other{{count} votes}}",
+  "@bkVotesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bkDoctorName": "Dr. {name}",
+  "@bkDoctorName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bkJoinLive": "Rejoindre le live",
+  "bkEnrollLive": "S'inscrire au live",
+  "bkCallEnded": "Cet appel est terminé.",
+  "bkCallJoinFailed": "Impossible de rejoindre l'appel",
+  "bkCallWithDoctor": "Appel — Dr. {name}",
+  "@bkCallWithDoctor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bkDoctorFallback": "Médecin",
+  "bkCallsTitle": "Appels du Médecin",
+  "bkNoCalls": "Aucun appel du médecin",
+  "bkRefresh": "Actualiser",
+  "bkCallActive": "EN COURS",
+  "bkPrivateVideoCall": "Appel vidéo privé",
+  "bkJoinCall": "Rejoindre l'appel",
+  "bkIncomingCall": "Appel entrant",
+  "bkVideoCall": "Appel vidéo",
+  "bkDecline": "Refuser",
+  "bkAccept": "Accepter",
+  "bkPaymentUrlMissing": "URL de paiement manquante",
+  "bkPaymentStarted": "Paiement lancé — vérification automatique.",
+  "bkSubscriptionActivatedTitle": "Abonnement activé",
+  "bkSubscriptionActivatedMessage": "Paiement accepté. Les lives et le contenu Premium sont débloqués pour votre famille.",
+  "bkCancelSubscriptionTitle": "Résilier ?",
+  "bkCancelSubscriptionBody": "Votre abonnement restera actif jusqu'à la fin de la période.",
+  "bkFreePlan": "Plan Gratuit",
+  "bkPlansSection": "Plans",
+  "bkInvoicesSection": "Factures",
+  "bkUpgradeToFamily": "Passez à Family pour débloquer tous les avantages.",
+  "bkExpiresOn": "Expire le {date}",
+  "@bkExpiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "bkActive": "Actif",
+  "bkCancelSubscription": "Résilier",
+  "bkLivesPerMonth": "{count, plural, =1{1 live par mois} other{{count} lives par mois}}",
+  "@bkLivesPerMonth": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bkPriceMad": "{price} MAD",
+  "@bkPriceMad": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "bkTierMonths": "{count, plural, =1{1 mois} other{{count} mois}}",
+  "@bkTierMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bkTierYears": "{count, plural, =1{1 an} other{{count} ans}}",
+  "@bkTierYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bkSubscriptionActive": "Abonnement actif",
+  "bkSubscribe": "S'abonner",
+  "bkInvoiceNumber": "Facture #{id}",
+  "@bkInvoiceNumber": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "bkContinue": "Continuer",
+  "bkSecurePayment": "Paiement sécurisé",
+  "bkLivesRemaining": "Lives restants · {plan}",
+  "@bkLivesRemaining": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "bkCounterExhausted": "Compteur épuisé ce mois-ci",
+  "bkCreditsAvailable": "{remaining} sur {quota} disponibles",
+  "@bkCreditsAvailable": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      },
+      "quota": {
+        "type": "int"
+      }
+    }
+  },
+  "bkCreditsExhaustedHint": "Inscris-toi individuellement aux ateliers ou attends la réinitialisation.",
+  "bkCreditsRuleHint": "1 live ou atelier = 1 crédit. Revenir sur le même live est gratuit.",
+  "bkPlanFree": "Gratuit",
+  "bkChatClosedByDoctor": "Cette conversation est fermée par le médecin. Vous ne pouvez plus envoyer de message.",
+  "bkChatWasClosed": "Cette conversation a été fermée par le médecin. Vous ne pouvez plus envoyer de message.",
+  "bkSendFailed": "Échec de l'envoi. Veuillez réessayer.",
+  "bkConversationClosed": "Conversation fermée",
+  "bkYourDoctor": "Votre médecin",
+  "bkConnected": "Connecté",
+  "bkOffline": "Hors ligne",
+  "bkStartConversation": "Commencez la conversation.",
+  "bkChatClosedBanner": "Conversation fermée par le médecin. Vous ne pouvez plus envoyer de message.",
+  "bkMessageHint": "Écrivez votre message…",
+  "bkMessagingTitle": "Messagerie",
+  "bkRealtimeUnavailable": "Temps réel indisponible — {error}. Appuyez pour réessayer.",
+  "@bkRealtimeUnavailable": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "bkNoConversations": "Aucune conversation",
+  "bkNoConversationsBody": "Votre médecin ouvre la conversation quand un suivi le demande. Son premier message apparaîtra ici et vous serez prévenu.",
+  "bkConversationClosedShort": "Fermée",
+  "drCallCreateFailed": "Impossible de créer l'appel",
+  "drCallTitle": "Appel — {name}",
+  "@drCallTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "drVideoCallsTitle": "Appels vidéo",
+  "drNoParentContacts": "Aucun parent dans vos contacts",
+  "drRefresh": "Actualiser",
+  "drCallAction": "Appeler",
+  "drDoctorSpace": "Espace Médecin",
+  "drConnected": "Connecté",
+  "drHelloComma": "Bonjour,",
+  "drLiveCardTitle": "Live",
+  "drLiveCardSubtitle": "Lancer ou rejoindre un direct\nen vidéo avec vos patients.",
+  "drCallCardTitle": "Appel",
+  "drCallCardSubtitle": "Vidéo-appel en direct avec\nun parent en 1 clic.",
+  "drMessagesCardSubtitle": "Discutez en temps réel avec\nvos patients.",
+  "drAppointmentsCardSubtitle": "Gérez les demandes de\nrendez-vous des parents.",
+  "drPlanningCardTitle": "Planning",
+  "drPlanningCardSubtitle": "Définissez vos jours et\nhoraires de consultation.",
+  "drLoadError": "Erreur de chargement.",
+  "drDateAtTime": "{date} à {time}",
+  "@drDateAtTime": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "drConfirmAppointmentTitle": "Confirmer le rendez-vous",
+  "drAdjustDateFor": "Ajustez la date/heure si nécessaire pour {name}.",
+  "@drAdjustDateFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "drConfirm": "Confirmer",
+  "drRefuseRequestTitle": "Refuser la demande ?",
+  "drReasonOptional": "Motif (optionnel)",
+  "drBack": "Retour",
+  "drRefuse": "Refuser",
+  "drPlaceCabinet": "AU CABINET · 400 DH",
+  "drPlaceOnline": "EN LIGNE · 500 DH",
+  "drPlaceCabinetHint": "Le parent vient au cabinet",
+  "drPlaceOnlineHint": "Consultation vidéo à distance",
+  "drOnSite": "SUR PLACE",
+  "drPending": "En attente",
+  "drParentLabel": "Parent : {name}",
+  "@drParentLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "drReasonLabel": "Motif : {reason}",
+  "@drReasonLabel": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "drPendingRequests": "Demandes en attente",
+  "drUpcoming": "À venir",
+  "drNoAppointmentRequests": "Aucune demande de rendez-vous\npour le moment.",
+  "drDayMonday": "Lundi",
+  "drDayTuesday": "Mardi",
+  "drDayWednesday": "Mercredi",
+  "drDayThursday": "Jeudi",
+  "drDayFriday": "Vendredi",
+  "drDaySaturday": "Samedi",
+  "drDaySunday": "Dimanche",
+  "drHoursTitle": "{day} — Horaires",
+  "@drHoursTitle": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "drLeaveDayEmpty": "Laissez le jour vide pour fermer.",
+  "drStartAt": "Début {time}",
+  "@drStartAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "drEndAt": "Fin {time}",
+  "@drEndAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "drCloseDay": "Fermer le jour",
+  "drSave": "Enregistrer",
+  "drSaveError": "Erreur d'enregistrement.",
+  "drMySchedule": "Mon planning",
+  "drSaving": "Enregistrement…",
+  "drSaveSchedule": "Enregistrer le planning",
+  "drClosed": "Fermé",
+  "drCloseThisDay": "Fermer ce jour",
+  "drEdit": "Modifier",
+  "drNewLive": "Nouveau live",
+  "drLiveTitleField": "Titre du live",
+  "drTitleRequired": "Titre requis",
+  "drThemeField": "Thème (ex: Vaccins)",
+  "drThemeRequired": "Thème requis",
+  "drStartField": "Début (AAAA-MM-JJ HH:MM:SS)",
+  "drDateRequired": "Date requise",
+  "drDateAfterNow": "Date après maintenant",
+  "drLiveAudience": "Public du live",
+  "drAllSubscribers": "Tous les abonnés",
+  "drFamilyOnly": "Family uniquement",
+  "drFamilyPlusOnly": "Family Plus uniquement",
+  "drCancel": "Annuler",
+  "drCreate": "Créer",
+  "drLiveCreateFailed": "Création du live impossible",
+  "drLiveRoomTitle": "Live — {title}",
+  "@drLiveRoomTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "drEndLiveTitle": "Terminer le live ?",
+  "drYesEnd": "Oui, terminer",
+  "drMyLives": "Mes Lives",
+  "drStartLive": "Lancer un live",
+  "drNoLives": "Aucun live pour le moment",
+  "drStatusLive": "EN DIRECT",
+  "drStatusScheduled": "PROGRAMMÉ",
+  "drStatusEnded": "TERMINÉ",
+  "drStatusCanceled": "ANNULÉ",
+  "drLaunch": "Lancer",
+  "drJoin": "Rejoindre",
+  "drEndCallTitle": "Terminer l'appel ?",
+  "drEndCallBody": "L'appel sera terminé pour tous les participants.",
+  "drEnd": "Terminer",
+  "drNewPollFromDoctor": "Nouveau sondage du docteur : « {question} »",
+  "@drNewPollFromDoctor": {
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "drVoteSaved": "Vote enregistré. Merci !",
+  "drNewPoll": "Nouveau sondage",
+  "drPollQuestion": "Question du sondage",
+  "drPollOption": "Option {number}",
+  "@drPollOption": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "drAddOption": "Ajouter une option",
+  "drLaunchPoll": "Lancer le sondage",
+  "drLivePolls": "Sondages du live",
+  "drNewShort": "Nouveau",
+  "drCollapsePolls": "Réduire les sondages",
+  "drNoPolls": "Aucun sondage pour le moment.",
+  "drStartPoll": "Lancer un sondage",
+  "drClose": "Fermer",
+  "drDelete": "Supprimer",
+  "drTapToVote": "Touchez une option pour voter.",
+  "drNoVotes": "Aucun vote pour le moment.",
+  "drVotesCount": "{count, plural, =1{1 vote} other{{count} votes}}",
+  "@drVotesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "drShareMyScreen": "Partager mon écran",
+  "drEndCall": "Terminer l'appel",
+  "drLeave": "Quitter",
+  "drRoomOpenFailed": "Impossible d'ouvrir la salle",
+  "drShareScreenTitle": "Partager ton écran",
+  "drShareScreenBody": "Pendant un live, seul le docteur peut partager son écran.\n\nLe partage n'est pas possible depuis l'application du téléphone : les navigateurs intégrés aux mobiles ne savent pas capturer l'écran. Ouvre le live sur ton ordinateur, le bouton « Share screen » apparaît dans la salle et les parents voient ton écran dans l'app.",
+  "drAddressCopied": "Adresse copiée — ouvre-la sur ton ordinateur.",
+  "drCopy": "Copier",
+  "drParentsCantSeeButton": "Les parents ne voient pas ce bouton : ils ne peuvent que regarder.",
+  "drUnderstood": "Compris",
+  "drMyProfile": "Mon profil",
+  "drDownloadFailed": "Téléchargement impossible",
+  "drServerTooSlow": "Le serveur met trop de temps à répondre.",
+  "drUnexpectedError": "Erreur inattendue ({error})",
+  "@drUnexpectedError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "drGenericError": "Une erreur est survenue",
+  "drServerUnreachable": "Impossible de joindre le serveur.",
+  "drEmailRequired": "Email requis",
+  "drEmailInvalid": "Email invalide",
+  "drPasswordRequired": "Mot de passe requis",
+  "drMinChars": "{min, plural, other{Minimum {min} caractères}}",
+  "@drMinChars": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "drThisFieldRequired": "Ce champ requis",
+  "drFieldRequired": "{label} requis",
+  "@drFieldRequired": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "drInvalidValue": "Valeur invalide",
+  "drMustBePositive": "Doit être positif",
+  "drCamMicRequired": "Caméra et micro requis",
+  "drCamMicBody": "Pour passer ou recevoir un appel vidéo, autorisez la caméra et le microphone dans les réglages de votre téléphone.",
+  "drLater": "Plus tard",
+  "drOpenSettings": "Ouvrir les réglages",
+  "drEmptyFile": "Fichier vide reçu.",
+  "drCannotOpenFile": "Impossible d’ouvrir le fichier.",
+  "drNoAppToOpen": "Aucune application disponible pour ouvrir ce fichier.",
+  "acceptLegalPrefix": "J'accepte les ",
+  "acceptLegalAnd": " et la ",
+  "termsOfUseLink": "Conditions générales d'utilisation",
+  "permTitle": "Autorisations",
+  "permNotifications": "Notifications",
+  "permNotificationsHint": "Rappels de rendez-vous, vaccins et messages",
+  "permCamera": "Caméra",
+  "permCameraHint": "Pour les appels vidéo et les lives",
+  "permMicrophone": "Micro",
+  "permMicrophoneHint": "Pour qu'on vous entende pendant les appels et les lives",
+  "permSettingsNote": "Pour retirer une autorisation, les réglages de votre téléphone s'ouvrent."
+}

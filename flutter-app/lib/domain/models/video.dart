@@ -1,3 +1,5 @@
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
+
 class Video {
   final int id;
   final String title;
@@ -51,7 +53,9 @@ class Video {
   }
 
   String get sizeDisplay =>
-      size != null ? '${(size! / 1048576).toStringAsFixed(1)} MB' : '-';
+      size != null
+          ? appL10n.cntSizeMb((size! / 1048576).toStringAsFixed(1))
+          : '-';
 
   bool get isFree => visibility == 'public';
   bool get isPremium => visibility == 'family' || visibility == 'family_plus';

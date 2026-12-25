@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/presentation/widgets/primary_button.dart';
@@ -69,12 +70,13 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
       firstDate: DateTime(now.year - 18),
       lastDate: now,
       initialDate: _birth ?? now.subtract(const Duration(days: 365)),
-      helpText: 'Date de naissance',
+      helpText: context.l10n.medBirthDate,
     );
     if (picked != null) setState(() => _birth = picked);
   }
 
   Future<void> _pickPhoto() async {
+    final l10n = context.l10n;
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       // Nassreddin — root navigator: the scrim must also cover the bottom menu bar.
@@ -91,15 +93,15 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
             ListTile(
               leading: const Icon(Icons.photo_library_rounded,
                   color: AppColors.sage),
-              title: const Text('Choisir depuis la galerie',
-                  style: TextStyle(color: Colors.black, fontSize: 14)),
+              title: Text(l10n.medPickFromGallery,
+                  style: const TextStyle(color: Colors.black, fontSize: 14)),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
             ListTile(
               leading:
                   const Icon(Icons.photo_camera_rounded, color: AppColors.sage),
-              title: const Text('Prendre une photo',
-                  style: TextStyle(color: Colors.black, fontSize: 14)),
+              title: Text(l10n.medTakePhoto,
+                  style: const TextStyle(color: Colors.black, fontSize: 14)),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
             const SizedBox(height: 8),
@@ -121,19 +123,20 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
       setState(() => _photo = 'data:image/jpeg;base64,${base64Encode(bytes)}');
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Impossible de charger l’image.');
+        setState(() => _error = l10n.medImageLoadError);
       }
     }
   }
 
   Future<void> _save() async {
+    final l10n = context.l10n;
     if (!_formKey.currentState!.validate()) return;
     if (_birth == null) {
-      setState(() => _error = 'Date de naissance requise.');
+      setState(() => _error = l10n.medBirthDateRequired);
       return;
     }
     if (_gender == null) {
-      setState(() => _error = 'Sélectionnez le genre.');
+      setState(() => _error = l10n.medSelectGenderError);
       return;
     }
     setState(() {
@@ -178,8 +181,8 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
     } catch (_) {
       if (mounted) {
         setState(() => _error = _editing
-            ? 'Erreur lors de la mise à jour.'
-            : 'Erreur lors de la création.');
+            ? l10n.medUpdateError
+            : l10n.medCreateError);
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -188,13 +191,14 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       backgroundColor: AppColors.canvas,
       appBar: AppBar(
         backgroundColor: AppColors.forest,
         foregroundColor: Colors.white,
         centerTitle: true,
-        title: Text(_editing ? 'Modifier l’enfant' : 'Nouvel enfant',
+        title: Text(_editing ? l10n.medEditChild : l10n.medNewChild,
             style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: Form(
@@ -207,29 +211,30 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
             TextFormField(
               controller: _first,
               style: const TextStyle(color: AppColors.textPrimary),
-              decoration: _dec('Prénom'),
+              decoration: _dec(l10n.medFirstName),
               validator: (v) =>
-                  (v ?? '').trim().isEmpty ? 'Prénom requis' : null,
+                  (v ?? '').trim().isEmpty ? l10n.medFirstNameRequired : null,
             ),
             const SizedBox(height: 14),
             TextFormField(
               controller: _last,
               style: const TextStyle(color: AppColors.textPrimary),
-              decoration: _dec('Nom'),
-              validator: (v) => (v ?? '').trim().isEmpty ? 'Nom requis' : null,
+              decoration: _dec(l10n.medLastName),
+              validator: (v) =>
+                  (v ?? '').trim().isEmpty ? l10n.medLastNameRequired : null,
             ),
             const SizedBox(height: 22),
             InkWell(
               onTap: _editing ? null : _pickBirth,
               borderRadius: BorderRadius.circular(16),
               child: InputDecorator(
-                decoration: _dec('Date de naissance',
+                decoration: _dec(l10n.medBirthDate,
                     suffix: _editing
                         ? null
                         : const Icon(Icons.calendar_month_rounded,
                             color: AppColors.sage)),
                 child: Text(
-                  _birth == null ? 'Sélectionner une date' : _fmt(_birth!),
+                  _birth == null ? l10n.medSelectDate : _fmt(_birth!),
                   style: TextStyle(
                       color: _birth == null
                           ? AppColors.textMuted
@@ -238,40 +243,40 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            _fieldLabel('Genre'),
+            _fieldLabel(l10n.medGender),
             DropdownButtonFormField<String>(
               initialValue: _gender,
               decoration: _dropdownDec(),
               style:
                   const TextStyle(color: AppColors.textPrimary, fontSize: 14),
-              selectedItemBuilder: (context) => const [
-                Text('Garçon',
-                    style:
-                        TextStyle(color: AppColors.textPrimary, fontSize: 14)),
-                Text('Fille',
-                    style:
-                        TextStyle(color: AppColors.textPrimary, fontSize: 14)),
+              selectedItemBuilder: (context) => [
+                Text(l10n.medBoy,
+                    style: const TextStyle(
+                        color: AppColors.textPrimary, fontSize: 14)),
+                Text(l10n.medGirl,
+                    style: const TextStyle(
+                        color: AppColors.textPrimary, fontSize: 14)),
               ],
-              hint: const Text('Sélectionner le genre',
-                  style:
-                      TextStyle(color: AppColors.textSecondary, fontSize: 14)),
+              hint: Text(l10n.medSelectGender,
+                  style: const TextStyle(
+                      color: AppColors.textSecondary, fontSize: 14)),
               dropdownColor: AppColors.surface,
               isExpanded: true,
               itemHeight: 48,
-              items: const [
+              items: [
                 DropdownMenuItem(
                     value: 'male',
-                    child: Text('Garçon',
-                        style: TextStyle(color: AppColors.textPrimary))),
+                    child: Text(l10n.medBoy,
+                        style: const TextStyle(color: AppColors.textPrimary))),
                 DropdownMenuItem(
                     value: 'female',
-                    child: Text('Fille',
-                        style: TextStyle(color: AppColors.textPrimary))),
+                    child: Text(l10n.medGirl,
+                        style: const TextStyle(color: AppColors.textPrimary))),
               ],
               onChanged: (v) => setState(() => _gender = v),
             ),
             const SizedBox(height: 20),
-            _fieldLabel('Groupe sanguin (optionnel)'),
+            _fieldLabel(l10n.medBloodGroupOptional),
             DropdownButtonFormField<String>(
               initialValue: _bloodType,
               decoration: _dropdownDec(),
@@ -282,9 +287,9 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
                       style: const TextStyle(
                           color: AppColors.textPrimary, fontSize: 14)))
                   .toList(),
-              hint: const Text('Sélectionner un groupe',
-                  style:
-                      TextStyle(color: AppColors.textSecondary, fontSize: 14)),
+              hint: Text(l10n.medSelectBloodGroup,
+                  style: const TextStyle(
+                      color: AppColors.textSecondary, fontSize: 14)),
               dropdownColor: AppColors.surface,
               isExpanded: true,
               itemHeight: 48,
@@ -316,8 +321,8 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
                             strokeWidth: 2.5, color: Colors.white))
                     : const Icon(Icons.check_rounded, size: 20),
                 label: Text(_saving
-                    ? (_editing ? 'Enregistrement…' : 'Création…')
-                    : (_editing ? 'Enregistrer' : 'Créer le profil')),
+                    ? (_editing ? l10n.medSaving : l10n.medCreating)
+                    : (_editing ? l10n.medSave : l10n.medCreateProfile)),
                 style: primaryButtonStyle(
                   padding: const EdgeInsets.symmetric(vertical: 15),
                   shape: RoundedRectangleBorder(
@@ -327,15 +332,15 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
             ),
             const SizedBox(height: 12),
             if (!_editing)
-              const Center(
+              Center(
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.hourglass_top_rounded,
+                    const Icon(Icons.hourglass_top_rounded,
                         color: AppColors.warning, size: 16),
-                    SizedBox(width: 6),
-                    Text('Validation par le médecin requise',
-                        style: TextStyle(
+                    const SizedBox(width: 6),
+                    Text(l10n.medDoctorValidationRequired,
+                        style: const TextStyle(
                             color: AppColors.warning,
                             fontSize: 12,
                             fontWeight: FontWeight.w600)),
@@ -352,13 +357,13 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
     final photo = _photo;
     Widget child;
     if (photo == null) {
-      child = const Column(
+      child = Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.add_a_photo_rounded, color: AppColors.sage, size: 30),
-          SizedBox(height: 6),
-          Text('Photo',
-              style: TextStyle(
+          const Icon(Icons.add_a_photo_rounded, color: AppColors.sage, size: 30),
+          const SizedBox(height: 6),
+          Text(context.l10n.medPhoto,
+              style: const TextStyle(
                   color: Colors.black,
                   fontSize: 12,
                   fontWeight: FontWeight.w600)),
@@ -402,8 +407,8 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
             ),
             child: child,
           ),
-          Positioned(
-            right: 2,
+          PositionedDirectional(
+            end: 2,
             bottom: 2,
             child: Container(
               padding: const EdgeInsets.all(6),

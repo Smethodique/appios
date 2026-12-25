@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
+import 'package:medcin_app/core/i18n/locale_controller.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/core/network/api_service.dart';
 import 'package:medcin_app/data/services/appointment_service.dart';
@@ -59,7 +61,7 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
     } on Exception {
       if (mounted) {
         setState(() {
-          _error = 'Erreur de chargement.';
+          _error = appL10n.drLoadError;
           _loading = false;
         });
       }
@@ -69,7 +71,9 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
   String _fmtDate(Appointment a) {
     final d = a.scheduledAt;
     if (d == null) return '';
-    return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year} à ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+    return context.l10n.drDateAtTime(
+        '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}',
+        '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}');
   }
 
   void _toast(String msg) {
@@ -92,13 +96,13 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
         builder: (ctx, setSheet) => Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('Confirmer le rendez-vous',
-                style: TextStyle(
+            Text(ctx.l10n.drConfirmAppointmentTitle,
+                style: const TextStyle(
                     color: Colors.white,
                     fontSize: 17,
                     fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
-            Text('Ajustez la date/heure si nécessaire pour ${a.childName}.',
+            Text(ctx.l10n.drAdjustDateFor(a.childName),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.white54, fontSize: 13)),
             const SizedBox(height: 16),
@@ -154,8 +158,8 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16)),
                 ),
-                child: const Text('Confirmer',
-                    style: TextStyle(fontWeight: FontWeight.w700)),
+                child: Text(ctx.l10n.drConfirm,
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
             ),
           ]),
@@ -182,30 +186,30 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF131A2E),
-        title: const Text('Refuser la demande ?',
-            style: TextStyle(color: Colors.white)),
+        title: Text(ctx.l10n.drRefuseRequestTitle,
+            style: const TextStyle(color: Colors.white)),
         content: TextField(
           controller: reasonCtrl,
           maxLines: 2,
           style: const TextStyle(color: Colors.white),
-          decoration: const InputDecoration(
-            hintText: 'Motif (optionnel)',
-            hintStyle: TextStyle(color: Colors.white38),
-            enabledBorder: UnderlineInputBorder(
+          decoration: InputDecoration(
+            hintText: ctx.l10n.drReasonOptional,
+            hintStyle: const TextStyle(color: Colors.white38),
+            enabledBorder: const UnderlineInputBorder(
                 borderSide: BorderSide(color: Colors.white24)),
-            focusedBorder: UnderlineInputBorder(
+            focusedBorder: const UnderlineInputBorder(
                 borderSide: BorderSide(color: Colors.white54)),
           ),
         ),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Retour',
-                  style: TextStyle(color: Colors.white54))),
+              child: Text(ctx.l10n.drBack,
+                  style: const TextStyle(color: Colors.white54))),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Refuser',
-                  style: TextStyle(color: Color(0xFFEF4444)))),
+              child: Text(ctx.l10n.drRefuse,
+                  style: const TextStyle(color: Color(0xFFEF4444)))),
         ],
       ),
     );
@@ -245,18 +249,21 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                cabinet ? 'AU CABINET · 400 DH' : 'EN LIGNE · 500 DH',
+                cabinet
+                    ? context.l10n.drPlaceCabinet
+                    : context.l10n.drPlaceOnline,
                 style: TextStyle(
                     color: color,
                     fontSize: compact ? 11.5 : 12.5,
                     fontWeight: FontWeight.w900,
-                    letterSpacing: 0.4),
+                    letterSpacing:
+                        LocaleController.instance.isArabic ? 0 : 0.4),
               ),
               if (!compact)
                 Text(
                   cabinet
-                      ? 'Le parent vient au cabinet'
-                      : 'Consultation vidéo à distance',
+                      ? context.l10n.drPlaceCabinetHint
+                      : context.l10n.drPlaceOnlineHint,
                   style: const TextStyle(color: Colors.white54, fontSize: 11.5),
                 ),
             ],
@@ -269,7 +276,7 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
               color: color.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(999),
             ),
-            child: Text('SUR PLACE',
+            child: Text(context.l10n.drOnSite,
                 style: TextStyle(
                     color: color, fontSize: 9.5, fontWeight: FontWeight.w900)),
           ),
@@ -300,8 +307,8 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
             decoration: BoxDecoration(
                 color: const Color(0xFFFEF3C7).withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(999)),
-            child: const Text('En attente',
-                style: TextStyle(
+            child: Text(context.l10n.drPending,
+                style: const TextStyle(
                     color: Color(0xFFFBBF24),
                     fontSize: 11,
                     fontWeight: FontWeight.w700)),
@@ -310,7 +317,7 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
         if (a.parentName != null && a.parentName!.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Text('Parent : ${a.parentName}',
+            child: Text(context.l10n.drParentLabel(a.parentName!),
                 style: const TextStyle(color: Colors.white54, fontSize: 12)),
           ),
         const SizedBox(height: 8),
@@ -328,12 +335,12 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
         ]),
         if (a.reason != null && a.reason!.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text('Motif : ${a.reason}',
+          Text(context.l10n.drReasonLabel(a.reason!),
               style: const TextStyle(color: Colors.white70, fontSize: 13)),
         ],
         if (a.notes != null && a.notes!.isNotEmpty) ...[
           const SizedBox(height: 6),
-          Text('« ${a.notes} »',
+          Text(context.l10n.quotedMessage(a.notes!),
               style: const TextStyle(
                   color: Colors.white38,
                   fontSize: 12,
@@ -345,7 +352,7 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
             child: ElevatedButton.icon(
               onPressed: () => _confirm(a),
               icon: const Icon(Icons.check_rounded, size: 18),
-              label: const Text('Confirmer'),
+              label: Text(context.l10n.drConfirm),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFBD7F66),
                 foregroundColor: Colors.white,
@@ -359,7 +366,7 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
             child: OutlinedButton.icon(
               onPressed: () => _refuse(a),
               icon: const Icon(Icons.close_rounded, size: 18),
-              label: const Text('Refuser'),
+              label: Text(context.l10n.drRefuse),
               style: OutlinedButton.styleFrom(
                 foregroundColor: const Color(0xFFEF4444),
                 side: const BorderSide(color: Color(0xFFEF4444)),
@@ -416,8 +423,8 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFF0A0F1D),
       appBar: AppBar(
-        title: const Text('Rendez-vous',
-            style: TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(context.l10n.quickAppointments,
+            style: const TextStyle(fontWeight: FontWeight.w700)),
         backgroundColor: const Color(0xFF0A0F1D),
         foregroundColor: Colors.white,
         elevation: 0,
@@ -436,8 +443,8 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
                     padding: const EdgeInsets.all(20),
                     children: [
                       if (pending.isNotEmpty) ...[
-                        const Text('Demandes en attente',
-                            style: TextStyle(
+                        Text(context.l10n.drPendingRequests,
+                            style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800)),
@@ -446,8 +453,8 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
                         const SizedBox(height: 12),
                       ],
                       if (upcoming.isNotEmpty) ...[
-                        const Text('À venir',
-                            style: TextStyle(
+                        Text(context.l10n.drUpcoming,
+                            style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800)),
@@ -455,13 +462,13 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
                         ...upcoming.map(_upcomingCard),
                       ],
                       if (pending.isEmpty && upcoming.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 120),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 120),
                           child: Center(
                             child: Text(
-                              'Aucune demande de rendez-vous\npour le moment.',
+                              context.l10n.drNoAppointmentRequests,
                               textAlign: TextAlign.center,
-                              style: TextStyle(
+                              style: const TextStyle(
                                   color: Colors.white38, fontSize: 15),
                             ),
                           ),

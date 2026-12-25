@@ -50,9 +50,29 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Nassreddin — generates lib/l10n/app_localizations*.dart from the ARB files (see l10n.yaml).
+  generate: true
   assets:
     # Nassreddin — whole folder, so assets/images/doctor.jpg can be dropped in.
     - assets/images/
     # Nassreddin — bundled Fredoka/Nunito statics; google_fonts reads this folder
     # first and never fetches (no font swap on a slow connection).
     - assets/google_fonts/
+
+  # Nassreddin — Cairo for Arabic text (Dec 2026). Same files as above, declared
+  # as a family so every style can list it as fallback: Fredoka/Nunito have no
+  # Arabic glyphs, so Arabic renders in Cairo and Latin keeps the brand faces.
+  fonts:
+    - family: Cairo
+      fonts:
+        - asset: assets/google_fonts/Cairo-Regular.ttf
+        - asset: assets/google_fonts/Cairo-Medium.ttf
+          weight: 500
+        - asset: assets/google_fonts/Cairo-SemiBold.ttf
+          weight: 600
+        - asset: assets/google_fonts/Cairo-Bold.ttf
+          weight: 700
+        - asset: assets/google_fonts/Cairo-ExtraBold.ttf
+          weight: 800
+        - asset: assets/google_fonts/Cairo-Black.ttf
+          weight: 900

@@ -1,3 +1,5 @@
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
+
 class LiveCredits {
   final String plan;
   final int quota;
@@ -41,7 +43,7 @@ class LiveCredits {
       case 'family':
         return 'Family';
       default:
-        return 'Gratuit';
+        return appL10n.bkPlanFree;
     }
   }
 }

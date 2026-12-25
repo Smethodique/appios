@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/domain/models/live_credits.dart';
@@ -43,7 +44,7 @@ class LiveCreditPill extends StatelessWidget {
             ),
             child: Icon(
               exhausted ? Icons.hourglass_bottom_rounded : Icons.bolt_rounded,
-              color: AppColors.forest,
+              color: AppColors.onAmber,
               size: 22,
             ),
           ),
@@ -53,7 +54,7 @@ class LiveCreditPill extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Lives restants · ${credits.planLabel}',
+                  context.l10n.bkLivesRemaining(credits.planLabel),
                   style: AppTypography.sans(
                     12,
                     weight: FontWeight.w700,
@@ -63,8 +64,9 @@ class LiveCreditPill extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   exhausted
-                      ? 'Compteur épuisé ce mois-ci'
-                      : '${credits.remaining} sur ${credits.quota} disponibles',
+                      ? context.l10n.bkCounterExhausted
+                      : context.l10n
+                          .bkCreditsAvailable(credits.remaining, credits.quota),
                   style: AppTypography.display(
                     16,
                     color: Colors.white,
@@ -74,8 +76,8 @@ class LiveCreditPill extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   exhausted
-                      ? 'Inscris-toi individuellement aux ateliers ou attends la réinitialisation.'
-                      : '1 live ou atelier = 1 crédit. Revenir sur le même live est gratuit.',
+                      ? context.l10n.bkCreditsExhaustedHint
+                      : context.l10n.bkCreditsRuleHint,
                   style: AppTypography.sans(
                     11,
                     weight: FontWeight.w600,

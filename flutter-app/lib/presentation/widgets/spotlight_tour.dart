@@ -7,6 +7,8 @@
 //   SpotlightTour.show(context, steps: [...], onFinished: () {...});
 
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
+import 'package:medcin_app/core/i18n/locale_controller.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 
@@ -264,8 +266,12 @@ class _Callout extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'Étape ${index + 1} sur $count',
-            style: AppTypography.sans(10.5, weight: FontWeight.w800, color: AppColors.sageText, letterSpacing: 1.2),
+            context.l10n.tourStepOf(index + 1, count),
+            // No tracking in Arabic: it breaks the letter joins.
+            style: AppTypography.sans(10.5,
+                weight: FontWeight.w800,
+                color: AppColors.sageText,
+                letterSpacing: LocaleController.instance.isArabic ? 0 : 1.2),
           ),
           const SizedBox(height: 4),
           Text(title, style: AppTypography.display(19)),
@@ -280,7 +286,7 @@ class _Callout extends StatelessWidget {
                     for (var i = 0; i < count; i++)
                       AnimatedContainer(
                         duration: const Duration(milliseconds: 300),
-                        margin: const EdgeInsets.only(right: 5),
+                        margin: const EdgeInsetsDirectional.only(end: 5),
                         width: i == index ? 18 : 6,
                         height: 6,
                         decoration: BoxDecoration(
@@ -294,20 +300,20 @@ class _Callout extends StatelessWidget {
               TextButton(
                 onPressed: onSkip,
                 style: TextButton.styleFrom(foregroundColor: AppColors.textMuted),
-                child: const Text('Passer'),
+                child: Text(context.l10n.tourSkip),
               ),
               const SizedBox(width: 4),
               FilledButton(
                 onPressed: onNext,
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.amber,
-                  foregroundColor: AppColors.forest,
+                  foregroundColor: AppColors.onAmber,
                   minimumSize: const Size(0, 40),
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   shape: const RoundedRectangleBorder(borderRadius: AppRadius.smAll),
                   textStyle: AppTypography.sans(13, weight: FontWeight.w800),
                 ),
-                child: Text(index == count - 1 ? 'Terminer' : 'Suivant'),
+                child: Text(index == count - 1 ? context.l10n.tourFinish : context.l10n.tourNext),
               ),
             ],
           ),

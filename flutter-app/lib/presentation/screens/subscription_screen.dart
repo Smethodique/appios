@@ -6,6 +6,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
+import 'package:medcin_app/core/i18n/locale_controller.dart';
 import 'package:go_router/go_router.dart';
 // Nassreddin — payment confirmation screen.
 import 'package:medcin_app/presentation/screens/payment_success_screen.dart';
@@ -95,6 +97,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   Future<void> _subscribe(Plan plan, PlanTier tier) async {
+    final l10n = context.l10n;
     setState(() => _subscribingPlan = plan.key);
     try {
       final data = await ApiService.post(
@@ -107,7 +110,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       );
       final paymentUrl = data['payment_url'] as String?;
       if (paymentUrl == null) {
-        throw ApiException(message: 'URL de paiement manquante', statusCode: 0);
+        throw ApiException(message: l10n.bkPaymentUrlMissing, statusCode: 0);
       }
       if (!mounted) return;
       final launched = await launchUrl(
@@ -118,12 +121,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       setState(() => _subscribingPlan = null);
       if (!launched) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Impossible d’ouvrir la page de paiement.')),
+          SnackBar(content: Text(l10n.bkPaymentPageOpenError)),
         );
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Paiement lancé — vérification automatique.')),
+        SnackBar(content: Text(l10n.bkPaymentStarted)),
       );
       final reference = PaymentService.referenceFromUrl(paymentUrl);
       if (reference != null) {
@@ -132,8 +135,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           if (status == 'paid') {
             // Nassreddin — full-screen confirmation instead of a snackbar.
             await PaymentSuccessScreen.show(context,
-                title: 'Abonnement activé',
-                message: 'Paiement accepté. Les lives et le contenu Premium sont débloqués pour votre famille.');
+                title: l10n.bkSubscriptionActivatedTitle,
+                message: l10n.bkSubscriptionActivatedMessage);
           }
           await _load();
         }));
@@ -151,14 +154,15 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   Future<void> _cancel() async {
+    final l10n = context.l10n;
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Résilier ?'),
-        content: const Text('Votre abonnement restera actif jusqu\'à la fin de la période.'),
+        title: Text(l10n.bkCancelSubscriptionTitle),
+        content: Text(l10n.bkCancelSubscriptionBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Non')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Oui')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.bkNo)),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.bkYes)),
         ],
       ),
     );
@@ -180,14 +184,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   @override
   Widget build(BuildContext context) {
     final planName = _current == null
-        ? 'Plan Gratuit'
+        ? context.l10n.bkFreePlan
         : (_plans.where((p) => p.key == _current!.plan).firstOrNull?.name ?? _current!.plan);
     return Scaffold(
       backgroundColor: AppColors.canvas,
       body: Column(
         children: [
           DomeHeader(
-            title: 'Mon abonnement',
+            title: context.l10n.mySubscription,
             subtitle: planName,
             showBack: widget.showBack ? true : null,
             // Opened from the profile: always return to the profile tab.
@@ -205,7 +209,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                         if (_error != null) _errorCard(),
                         if (_current != null) _currentCard() else _freeCard(),
                         const SizedBox(height: AppSpacing.lg),
-                        _sectionLabel('Plans'),
+                        _sectionLabel(context.l10n.bkPlansSection),
                         const SizedBox(height: AppSpacing.xs),
                         ..._plans.map((p) => Padding(
                               padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -213,7 +217,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                             )),
                         if (_invoices.isNotEmpty) ...[
                           const SizedBox(height: AppSpacing.xs),
-                          _sectionLabel('Factures'),
+                          _sectionLabel(context.l10n.bkInvoicesSection),
                           const SizedBox(height: AppSpacing.xs),
                           ..._invoices.map((inv) => Padding(
                                 padding: const EdgeInsets.only(bottom: AppSpacing.xs),
@@ -231,7 +235,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
   Widget _sectionLabel(String text) => Text(
         text.toUpperCase(),
-        style: AppTypography.sans(10.5, weight: FontWeight.w800, color: AppColors.textMuted, letterSpacing: 1.2),
+        style: AppTypography.sans(10.5,
+            weight: FontWeight.w800,
+            color: AppColors.textMuted,
+            letterSpacing: LocaleController.instance.isArabic ? 0 : 1.2),
       );
 
   Widget _errorCard() {
@@ -277,9 +284,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Plan Gratuit', style: AppTypography.display(16, color: Colors.white)),
+                Text(context.l10n.bkFreePlan, style: AppTypography.display(16, color: Colors.white)),
                 const SizedBox(height: 2),
-                Text('Passez à Family pour débloquer tous les avantages.',
+                Text(context.l10n.bkUpgradeToFamily,
                     style: AppTypography.sans(11.5, color: Colors.white.withValues(alpha: 0.8), height: 1.35)),
               ],
             ),
@@ -302,7 +309,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(gradient: AppGradients.amber, borderRadius: BorderRadius.circular(15)),
-                child: const Icon(Icons.verified_rounded, color: AppColors.forest, size: 22),
+                child: const Icon(Icons.verified_rounded, color: AppColors.onAmber, size: 22),
               ),
               const SizedBox(width: 13),
               Expanded(
@@ -311,21 +318,21 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   children: [
                     Text(plan?.name ?? _current!.plan, style: AppTypography.display(17, color: Colors.white)),
                     const SizedBox(height: 2),
-                    Text('Expire le $expires',
+                    Text(context.l10n.bkExpiresOn(expires),
                         style: AppTypography.sans(11.5, color: Colors.white.withValues(alpha: 0.8))),
                   ],
                 ),
               ),
-              const StatusPill.amber('Actif'),
+              StatusPill.amber(context.l10n.bkActive),
             ],
           ),
           const SizedBox(height: 10),
           Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
               onPressed: _cancel,
               icon: const Icon(Icons.close_rounded, size: 18),
-              label: const Text('Résilier'),
+              label: Text(context.l10n.bkCancelSubscription),
               style: TextButton.styleFrom(
                 foregroundColor: Colors.white.withValues(alpha: 0.85),
                 padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -366,7 +373,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   children: [
                     Text(plan.name, style: AppTypography.display(17)),
                     if (plan.livesPerMonth > 0)
-                      Text('${plan.livesPerMonth} live${plan.livesPerMonth > 1 ? 's' : ''} par mois',
+                      Text(context.l10n.bkLivesPerMonth(plan.livesPerMonth),
                           style: AppTypography.sans(11.5, color: AppColors.textMuted)),
                   ],
                 ),
@@ -374,9 +381,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text('${tier.priceDh.toStringAsFixed(0)} MAD',
+                  Text(context.l10n.bkPriceMad(tier.priceDh.toStringAsFixed(0)),
                       style: AppTypography.display(18, color: AppColors.tanText)),
-                  Text(tier.label, style: AppTypography.sans(10.5, color: AppColors.textMuted)),
+                  Text(_tierLabel(tier), style: AppTypography.sans(10.5, color: AppColors.textMuted)),
                 ],
               ),
             ],
@@ -392,7 +399,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             children: plan.tiers.map((t) {
               final active = t.durationMonths == selected;
               return ChoiceChip(
-                label: Text(t.label),
+                label: Text(_tierLabel(t)),
                 selected: active,
                 onSelected: (_) => setState(() => _selectedDuration[plan.key] = t.durationMonths),
                 showCheckmark: false,
@@ -427,7 +434,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 ? OutlinedButton.icon(
                     onPressed: null,
                     icon: const Icon(Icons.verified_rounded, size: 18),
-                    label: const Text('Abonnement actif'),
+                    label: Text(context.l10n.bkSubscriptionActive),
                     style: OutlinedButton.styleFrom(
                       disabledForegroundColor: AppColors.forest,
                       side: const BorderSide(color: AppColors.amber, width: 1.5),
@@ -460,7 +467,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                             15.5,
                             weight: FontWeight.w800,
                             color: Colors.white,
-                            letterSpacing: 0.3,
+                            letterSpacing: LocaleController.instance.isArabic ? 0 : 0.3,
                           ),
                         ),
                         child: busy
@@ -469,12 +476,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                                 width: 20,
                                 child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                               )
-                            : const Row(
+                            : Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text('S\'abonner'),
-                                  SizedBox(width: 8),
-                                  Icon(Icons.arrow_forward_rounded, size: 18),
+                                  Text(context.l10n.bkSubscribe),
+                                  const SizedBox(width: 8),
+                                  const Icon(Icons.arrow_forward_rounded, size: 18),
                                 ],
                               ),
                       ),
@@ -491,12 +498,22 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     );
   }
 
+  /// Duration chip text. French keeps the server label ("3 mois", "1 an");
+  /// Arabic is built from the number of months.
+  String _tierLabel(PlanTier t) {
+    if (!LocaleController.instance.isArabic) return t.label;
+    final m = t.durationMonths;
+    return m >= 12 && m % 12 == 0
+        ? context.l10n.bkTierYears(m ~/ 12)
+        : context.l10n.bkTierMonths(m);
+  }
+
   Widget _invoiceCard(Map<String, dynamic> invoice) {
     return BubbleTile(
       leading: const IconBubble(icon: Icons.receipt_long_rounded, size: 40),
-      title: 'Facture #${invoice['id']}',
+      title: context.l10n.bkInvoiceNumber('${invoice['id']}'),
       subtitle: '${invoice['issued_at'] ?? ''}',
-      trailing: Text('${invoice['amount']} MAD',
+      trailing: Text(context.l10n.bkPriceMad('${invoice['amount']}'),
           style: AppTypography.sans(13, weight: FontWeight.w800, color: AppColors.tanText)),
     );
   }

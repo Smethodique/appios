@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/presentation/widgets/primary_button.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
@@ -82,6 +83,7 @@ class _GrowthEditSheetState extends State<GrowthEditSheet> {
   }
 
   Future<void> _save() async {
+    final l10n = context.l10n;
     if (!_formKey.currentState!.validate()) return;
     setState(() {
       _saving = true;
@@ -104,7 +106,7 @@ class _GrowthEditSheetState extends State<GrowthEditSheet> {
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Erreur lors de l\'enregistrement.');
+      if (mounted) setState(() => _error = l10n.kidSaveError);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -126,8 +128,8 @@ class _GrowthEditSheetState extends State<GrowthEditSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Nouvelle mesure',
-                  style: TextStyle(
+              Text(context.l10n.kidNewMeasure,
+                  style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
                       color: AppColors.textPrimary)),
@@ -139,11 +141,11 @@ class _GrowthEditSheetState extends State<GrowthEditSheet> {
                       controller: _weight,
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
-                      decoration: _dec('Poids (kg)'),
+                      decoration: _dec(context.l10n.kidWeightKg),
                       validator: (v) =>
                           ((v ?? '').trim().isEmpty || _parse(v) != null)
                               ? null
-                              : 'Valeur invalide',
+                              : context.l10n.kidInvalidValue,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -152,11 +154,11 @@ class _GrowthEditSheetState extends State<GrowthEditSheet> {
                       controller: _height,
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
-                      decoration: _dec('Taille (cm)'),
+                      decoration: _dec(context.l10n.kidHeightCm),
                       validator: (v) =>
                           ((v ?? '').trim().isEmpty || _parse(v) != null)
                               ? null
-                              : 'Valeur invalide',
+                              : context.l10n.kidInvalidValue,
                     ),
                   ),
                 ],
@@ -169,11 +171,11 @@ class _GrowthEditSheetState extends State<GrowthEditSheet> {
                       controller: _head,
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
-                      decoration: _dec('Périmètre crânien (cm)'),
+                      decoration: _dec(context.l10n.kidHeadCm),
                       validator: (v) =>
                           ((v ?? '').trim().isEmpty || _parse(v) != null)
                               ? null
-                              : 'Valeur invalide',
+                              : context.l10n.kidInvalidValue,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -182,11 +184,11 @@ class _GrowthEditSheetState extends State<GrowthEditSheet> {
                       controller: _temp,
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
-                      decoration: _dec('Température (°C)'),
+                      decoration: _dec(context.l10n.kidTemperatureC),
                       validator: (v) =>
                           ((v ?? '').trim().isEmpty || _parse(v) != null)
                               ? null
-                              : 'Valeur invalide',
+                              : context.l10n.kidInvalidValue,
                     ),
                   ),
                 ],
@@ -199,11 +201,11 @@ class _GrowthEditSheetState extends State<GrowthEditSheet> {
                       controller: _spo2,
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
-                      decoration: _dec('Saturation O₂ (%)'),
+                      decoration: _dec(context.l10n.kidSpo2Percent),
                       validator: (v) =>
                           ((v ?? '').trim().isEmpty || _parse(v) != null)
                               ? null
-                              : 'Valeur invalide',
+                              : context.l10n.kidInvalidValue,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -211,7 +213,7 @@ class _GrowthEditSheetState extends State<GrowthEditSheet> {
                     child: TextFormField(
                       controller: _bp,
                       textInputAction: TextInputAction.done,
-                      decoration: _dec('Tension artérielle'),
+                      decoration: _dec(context.l10n.kidBloodPressure),
                     ),
                   ),
                 ],
@@ -221,7 +223,7 @@ class _GrowthEditSheetState extends State<GrowthEditSheet> {
                 onTap: _pickDate,
                 borderRadius: BorderRadius.circular(16),
                 child: InputDecorator(
-                  decoration: _dec('Date de la mesure'),
+                  decoration: _dec(context.l10n.kidMeasureDate),
                   child: Text(_fmt(_date!)),
                 ),
               ),
@@ -247,7 +249,7 @@ class _GrowthEditSheetState extends State<GrowthEditSheet> {
                           width: 20,
                           child: CircularProgressIndicator(
                               strokeWidth: 2.5, color: Colors.white))
-                      : const Text('Enregistrer'),
+                      : Text(context.l10n.kidSave),
                 ),
               ),
             ],

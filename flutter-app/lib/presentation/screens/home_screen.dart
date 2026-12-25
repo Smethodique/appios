@@ -7,6 +7,8 @@
 // tour (spotlight_tour.dart), which also runs once on first launch.
 
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
+import 'package:medcin_app/core/i18n/app_dates.dart';
 import 'package:go_router/go_router.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/core/network/api_service.dart';
@@ -153,8 +155,9 @@ class _HomeScreenState extends State<HomeScreen> {
         debugPrint('Failed to load video categories: $e');
       }
       for (final v in videos) {
-        if (v.category != null && v.category!.isNotEmpty)
+        if (v.category != null && v.category!.isNotEmpty) {
           categories.add(v.category!);
+        }
       }
       if (!mounted) return;
       setState(() {
@@ -170,7 +173,7 @@ class _HomeScreenState extends State<HomeScreen> {
       debugPrint('Failed to load free videos: $e');
       if (mounted) {
         setState(() {
-          _error = 'Impossible de charger les vidéos.';
+          _error = 'load'; // shown as l10n.videosLoadError
           _loading = false;
         });
       }
@@ -271,28 +274,6 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  static const _frMonths = [
-    '',
-    'janv.',
-    'févr.',
-    'mars',
-    'avr.',
-    'mai',
-    'juin',
-    'juil.',
-    'août',
-    'sept.',
-    'oct.',
-    'nov.',
-    'déc.'
-  ];
-
-  String _workshopWhen(DateTime d) {
-    final l = d.toLocal();
-    final hh = l.hour.toString().padLeft(2, '0');
-    final mm = l.minute.toString().padLeft(2, '0');
-    return '${l.day} ${_frMonths[l.month]} · $hh:$mm';
-  }
 
   Future<void> _loadChildren() async {
     try {
@@ -374,64 +355,64 @@ class _HomeScreenState extends State<HomeScreen> {
       steps: [
         TourStep(
             target: _rdvKey,
-            title: 'Prendre rendez-vous',
+            title: context.l10n.tourRdvTitle,
             body:
-                'Touchez ce bouton pour choisir un créneau libre et réserver en quelques secondes.'),
+                context.l10n.tourRdvBody),
         TourStep(
             target: _livesKey,
-            title: 'Lives et appels',
+            title: context.l10n.tourLivesTitle,
             body:
-                'Le point lumineux signale un live en cours. Juste à côté, vos appels vidéo avec le médecin.'),
+                context.l10n.tourLivesBody),
         // Nassreddin — the family strip is the first thing under the discs.
         TourStep(
             target: _familyKey,
-            title: 'Votre famille',
+            title: context.l10n.familyTitle,
             radius: AppRadius.lg + 8,
             body:
-                'Prochain rendez-vous, vaccins à prévoir et dernière mesure : l\'essentiel de vos enfants en un coup d\'œil. Touchez une ligne pour y aller.'),
+                context.l10n.tourFamilyBody),
         // Nassreddin — owner: the workshops matter, they get their own step.
         TourStep(
             target: _ateliersKey,
-            title: 'Ateliers thématiques',
+            title: context.l10n.workshopsTitle,
             radius: AppRadius.lg + 8,
             body:
-                'Des sessions en direct que votre médecin ajoute au fil de l\'année. Chaque atelier se réserve séparément, à la date annoncée.'),
+                context.l10n.tourWorkshopsBody),
         TourStep(
             target: _premiumKey,
-            title: 'Contenu Premium',
+            title: context.l10n.premiumTitle,
             radius: AppRadius.lg + 8,
             body:
-                'Vidéos exclusives et guides réservés aux familles abonnées, préparés par votre médecin.'),
+                context.l10n.tourPremiumBody),
         // Nassreddin — owner: the free library gets its own step too.
         TourStep(
             target: _publicKey,
-            title: 'Contenu public',
+            title: context.l10n.publicTitle,
             radius: AppRadius.lg + 8,
             body:
-                'Vidéos et ressources gratuites pour toute la famille, sans abonnement.'),
+                context.l10n.tourPublicBody),
         TourStep(
             target: _chipsKey,
-            title: 'Vidéos récentes',
+            title: context.l10n.recentVideos,
             radius: 24,
             body:
-                'Filtrez par thème : les vidéos se mettent à jour instantanément.'),
+                context.l10n.tourVideosBody),
         TourStep(
             target: MainShell.tabEnfantKey,
-            title: 'Le carnet de vos enfants',
+            title: context.l10n.tourRecordTitle,
             radius: 20,
             body:
-                'Croissance, vaccins, antécédents et documents — un carnet par enfant, toujours à jour.'),
+                context.l10n.tourRecordBody),
         TourStep(
             target: MainShell.tabAbonnementKey,
-            title: 'Votre formule',
+            title: context.l10n.tourPlanTitle,
             radius: 20,
             body:
-                'Gratuit, Family ou Family Plus : débloquez les lives et le contenu quand vous en avez besoin.'),
+                context.l10n.tourPlanBody),
         TourStep(
             target: _bellKey,
-            title: 'Vos notifications',
+            title: context.l10n.tourNotifTitle,
             body:
-                'Rappels de rendez-vous, vaccins à prévoir et nouveaux documents arrivent ici.'),
+                context.l10n.tourNotifBody),
       ],
       onFinished: IntroStorage.markSeen,
     );
@@ -443,19 +424,24 @@ class _HomeScreenState extends State<HomeScreen> {
 
   String get _greeting {
     final hour = DateTime.now().hour;
-    final hello = (hour >= 18 || hour < 5) ? 'Bonsoir' : 'Bonjour';
+    final l10n = context.l10n;
+    final hello = (hour >= 18 || hour < 5) ? l10n.greetingEvening : l10n.greetingDay;
     final full = AuthProvider.instance.user?.name.trim() ?? '';
     final first = full.isEmpty ? '' : full.split(RegExp(r'\s+')).first;
-    return first.isEmpty ? hello : '$hello, $first';
+    return first.isEmpty ? hello : l10n.greetingWithName(hello, first);
   }
 
   /// Agrees in number: "Comment va Yasmine", "Comment vont Yasmine et Adam".
   String get _question {
-    final n = _childNames;
-    if (n.isEmpty) return 'Des conseils fiables, à portée de main.';
-    if (n.length == 1) return "Comment va ${n.first} aujourd'hui ?";
-    final joined = '${n.sublist(0, n.length - 1).join(', ')} et ${n.last}';
-    return "Comment vont $joined aujourd'hui ?";
+    // Nassreddin — each name wrapped in invisible Unicode isolates so Latin
+    // names keep their order inside Arabic text ("Jamil، Jihad وLana").
+    final n = [for (final name in _childNames) "\u2068$name\u2069"];
+    final l10n = context.l10n;
+    if (n.isEmpty) return l10n.homeTaglineNoChildren;
+    if (n.length == 1) return l10n.howIsChild(n.first);
+    final joined = l10n.namesJoin(
+        n.sublist(0, n.length - 1).join(l10n.listSeparator), n.last);
+    return l10n.howAreChildren(joined);
   }
 
   // ---------------------------------------------------------------------------
@@ -520,11 +506,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     _tile(
                       key: _premiumKey,
                       gradient: AppGradients.amber,
-                      iconColor: AppColors.forest,
+                      iconColor: AppColors.onAmber,
                       icon: Icons.workspace_premium_rounded,
-                      title: 'Contenu Premium',
+                      title: context.l10n.premiumTitle,
                       subtitle:
-                          'Vidéos exclusives et ressources pour votre famille',
+                          context.l10n.premiumSubtitle,
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
                             builder: (_) => const PremiumContentScreen()),
@@ -536,9 +522,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       gradient: AppGradients.tan,
                       iconColor: AppColors.forest,
                       icon: Icons.auto_stories_rounded,
-                      title: 'Contenu public',
+                      title: context.l10n.publicTitle,
                       subtitle:
-                          'Vidéos et ressources gratuites pour votre famille',
+                          context.l10n.publicSubtitle,
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
                             builder: (_) => const PublicContentScreen()),
@@ -549,7 +535,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Row(
                       children: [
                         Expanded(
-                            child: Text('Vidéos récentes',
+                            child: Text(context.l10n.recentVideos,
                                 style: AppTypography.display(19))),
                         if (_videos.isNotEmpty &&
                             (_selectedCategory != null ||
@@ -562,7 +548,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               foregroundColor: AppColors.tanText,
                             ),
-                            child: const Text('Réinitialiser'),
+                            child: Text(context.l10n.resetAction),
                           ),
                       ],
                     ),
@@ -573,7 +559,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         onChanged: (value) =>
                             setState(() => _searchQuery = value),
                         onClear: _clearSearch,
-                        hintText: 'Rechercher une vidéo, un thème…',
+                        hintText: context.l10n.searchVideoHint,
                       ),
                       if (_searchQuery.trim().isNotEmpty) ...[
                         const SizedBox(height: 10),
@@ -646,7 +632,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         Text('DrImane',
                             style: AppTypography.display(18,
                                 color: Colors.white, height: 1.1)),
-                        Text('Espace médical familial',
+                        Text(context.l10n.homeBrandTagline,
                             style: AppTypography.sans(11,
                                 color: Colors.white.withValues(alpha: 0.72))),
                       ],
@@ -693,7 +679,7 @@ class _HomeScreenState extends State<HomeScreen> {
         count: badge,
         isLabelVisible: badge > 0,
         backgroundColor: AppColors.amber,
-        textColor: AppColors.forest,
+        textColor: AppColors.onAmber,
         child: Container(
           width: 40,
           height: 40,
@@ -720,7 +706,7 @@ class _HomeScreenState extends State<HomeScreen> {
             gradient: AppGradients.sage,
             iconColor: Colors.white,
             icon: Icons.live_tv_rounded,
-            label: 'Lives',
+            label: context.l10n.quickLives,
             live: _hasLiveSession,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
@@ -732,9 +718,9 @@ class _HomeScreenState extends State<HomeScreen> {
           child: _disc(
             key: _rdvKey,
             gradient: AppGradients.amber,
-            iconColor: AppColors.forest,
+            iconColor: AppColors.onAmber,
             icon: Icons.calendar_month_rounded,
-            label: 'Rendez-vous',
+            label: context.l10n.quickAppointments,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                   builder: (_) => const ParentAppointmentsScreen()),
@@ -746,7 +732,7 @@ class _HomeScreenState extends State<HomeScreen> {
             gradient: AppGradients.tan,
             iconColor: AppColors.forest,
             icon: Icons.call_rounded,
-            label: 'Appels',
+            label: context.l10n.quickCalls,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const ParentCallsScreen()),
             ),
@@ -786,9 +772,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Icon(icon, color: iconColor, size: 28),
                   if (live)
-                    Positioned(
+                    PositionedDirectional(
                       top: 4,
-                      right: 4,
+                      end: 4,
                       child: Container(
                         width: 13,
                         height: 13,
@@ -883,17 +869,17 @@ class _HomeScreenState extends State<HomeScreen> {
     final String? badge = next == null
         ? null
         : live
-            ? 'En direct'
+            ? context.l10n.liveNow
             : (_upcomingWorkshops.length == 1
-                ? '1 à venir'
-                : '${_upcomingWorkshops.length} à venir');
+                ? context.l10n.upcomingCount(1)
+                : context.l10n.upcomingCount(_upcomingWorkshops.length));
     final subtitle = next == null
-        ? 'Sessions en direct ajoutées par votre médecin'
+        ? context.l10n.workshopsDefaultSubtitle
         : live
-            ? '${next.title} · en cours, rejoignez-le'
+            ? context.l10n.workshopLiveJoin(next.title)
             : (next.scheduledAt == null
                 ? next.title
-                : '${next.title} · ${_workshopWhen(next.scheduledAt!)}');
+                : '${next.title} · ${AppDates.dayMonthTime(next.scheduledAt!)}');
     return Pressable(
       child: Material(
         key: _ateliersKey,
@@ -928,7 +914,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Row(
                         children: [
                           Flexible(
-                            child: Text('Ateliers thématiques',
+                            child: Text(context.l10n.workshopsTitle,
                                 style: AppTypography.display(15,
                                     color: Colors.white),
                                 overflow: TextOverflow.ellipsis),
@@ -1001,7 +987,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     color: selected ? Colors.transparent : AppColors.border),
               ),
               child: Text(
-                cat ?? 'Toutes',
+                cat ?? context.l10n.allCategories,
                 style: AppTypography.sans(12,
                     weight: FontWeight.w800,
                     color: selected ? Colors.white : AppColors.textSecondary),
@@ -1032,14 +1018,14 @@ class _HomeScreenState extends State<HomeScreen> {
               const Icon(Icons.videocam_off_rounded,
                   color: AppColors.textMuted, size: 44),
               const SizedBox(height: 12),
-              Text(_error!,
+              Text(context.l10n.videosLoadError,
                   style:
                       AppTypography.sans(13.5, color: AppColors.textSecondary)),
               const SizedBox(height: 16),
               ElevatedButton.icon(
                 onPressed: _loadVideos,
                 icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Réessayer'),
+                label: Text(context.l10n.retry),
                 style: primaryButtonStyle(minimumSize: const Size(0, 44)),
               ),
             ],
@@ -1052,17 +1038,19 @@ class _HomeScreenState extends State<HomeScreen> {
       final query = _searchQuery.trim();
       final hasFilter = query.isNotEmpty || _selectedCategory != null;
       if (!hasFilter) {
-        return const VideoSearchEmptyState(
-          title: 'Aucune vidéo disponible',
-          message: 'Les vidéos publiées apparaîtront ici.',
+        return VideoSearchEmptyState(
+          title: context.l10n.noVideosTitle,
+          message: context.l10n.noVideosBody,
         );
       }
       return VideoSearchEmptyState(
-        title: 'Aucune vidéo trouvée',
+        title: context.l10n.noVideoFound,
         message: query.isNotEmpty
-            ? 'Aucune vidéo ne correspond à « $query »${_selectedCategory != null ? ' dans le thème $_selectedCategory' : ''}. Essayez un autre mot-clé.'
-            : 'Aucune vidéo dans le thème $_selectedCategory pour le moment.',
-        actionLabel: 'Effacer les filtres',
+            ? (_selectedCategory != null
+                ? context.l10n.noMatchQueryInTheme(query, _selectedCategory!)
+                : context.l10n.noMatchQuery(query))
+            : context.l10n.noVideoInTheme(_selectedCategory ?? ''),
+        actionLabel: context.l10n.clearFilters,
         onAction: _resetVideoFilters,
       );
     }
@@ -1126,8 +1114,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                 )
                               : _thumbnailFallback(video),
                           if (video.ageRange != null)
-                            Positioned(
-                              left: 8,
+                            PositionedDirectional(
+                              start: 8,
                               top: 8,
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
@@ -1184,8 +1172,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
               // Play button sits on the seam between image and text.
-              Positioned(
-                right: 10,
+              PositionedDirectional(
+                end: 10,
                 top: 96 - 17,
                 child: Container(
                   width: 34,
@@ -1195,7 +1183,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       gradient: AppGradients.amber,
                       boxShadow: AppShadows.disc),
                   child: const Icon(Icons.play_arrow_rounded,
-                      color: AppColors.forest, size: 22),
+                      color: AppColors.onAmber, size: 22),
                 ),
               ),
             ],

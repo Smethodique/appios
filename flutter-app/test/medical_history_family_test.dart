@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:medcin_app/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medcin_app/core/network/api_client.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
@@ -65,6 +66,9 @@ Future<_HistoryAdapter> _pumpScreen(
   ApiClient.instance.dio.httpClientAdapter = adapter;
 
   await tester.pumpWidget(MaterialApp(
+        locale: const Locale('fr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
     theme: AppTheme.light(),
     home: const MedicalHistoryScreen(childId: 1),
   ));

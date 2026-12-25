@@ -1,3 +1,4 @@
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/domain/models/child.dart';
 
 double? _toDouble(dynamic v) {
@@ -146,14 +147,15 @@ class Consultation {
   }
 
   List<String> get measurements {
+    final l10n = appL10n;
     final parts = <String>[
-      if (weight != null) '$weight kg',
-      if (height != null) '$height cm',
-      if (temperature != null) '$temperature°C',
-      if (headCircumference != null) 'PC $headCircumference cm',
-      if (oxygenSaturation != null) 'SpO₂ $oxygenSaturation%',
+      if (weight != null) l10n.medMeasureWeight('$weight'),
+      if (height != null) l10n.medMeasureHeight('$height'),
+      if (temperature != null) l10n.medMeasureTemp('$temperature'),
+      if (headCircumference != null) l10n.medMeasureHead('$headCircumference'),
+      if (oxygenSaturation != null) l10n.medMeasureSpo2('$oxygenSaturation'),
       if (bloodPressure != null && bloodPressure!.isNotEmpty)
-        'TA $bloodPressure',
+        l10n.medMeasureBp(bloodPressure!),
     ];
     return parts;
   }
@@ -161,9 +163,11 @@ class Consultation {
   String get summary {
     final parts = <String>[
       if (assessment != null && assessment!.isNotEmpty) assessment!,
-      if (plan != null && plan!.isNotEmpty) 'Plan : $plan',
+      if (plan != null && plan!.isNotEmpty) appL10n.medPlanLine(plan!),
     ];
-    return parts.isEmpty ? (notes ?? 'Consultation') : parts.join('\n');
+    return parts.isEmpty
+        ? (notes ?? appL10n.medConsultation)
+        : parts.join('\n');
   }
 }
 
@@ -304,7 +308,8 @@ class DossierEntry {
     );
   }
 
-  String get label => type == 'antecedent' ? 'Antécédent' : 'Observation';
+  String get label =>
+      type == 'antecedent' ? appL10n.medAntecedent : appL10n.medObservation;
 }
 
 class DossierDocument {

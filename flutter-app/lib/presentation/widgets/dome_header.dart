@@ -120,7 +120,7 @@ class RoundHeaderButton extends StatelessWidget {
         count: badge,
         isLabelVisible: badge > 0,
         backgroundColor: AppColors.amber,
-        textColor: AppColors.forest,
+        textColor: AppColors.onAmber,
         child: Container(
           width: 40,
           height: 40,
@@ -130,7 +130,7 @@ class RoundHeaderButton extends StatelessWidget {
             color: primary ? null : Colors.white.withValues(alpha: 0.14),
           ),
           child: Icon(icon,
-              color: primary ? AppColors.forest : Colors.white, size: 20),
+              color: primary ? AppColors.onAmber : Colors.white, size: 20),
         ),
       ),
     );

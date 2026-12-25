@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 // Nassreddin — empty state + add sheet.
 import 'package:medcin_app/presentation/screens/children/document_upload_sheet.dart';
 import 'package:medcin_app/presentation/widgets/empty_state.dart';
@@ -48,6 +49,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   }
 
   Future<void> _view(MedcinDocument doc) async {
+    final l10n = context.l10n;
     try {
       if (doc.isPdf) {
         if (!mounted) return;
@@ -75,18 +77,19 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       } else {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Ce type de fichier ne peut pas être prévisualisé.')),
+          SnackBar(content: Text(l10n.kidFilePreviewUnsupported)),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Erreur: $e')));
+            .showSnackBar(SnackBar(content: Text(l10n.kidErrorDetail('$e'))));
       }
     }
   }
 
   Future<void> _download(MedcinDocument doc) async {
+    final l10n = context.l10n;
     try {
       await DocumentDownloader.downloadAndOpen(
         '${DocumentRepository.downloadEndpoint}/${doc.id}/download',
@@ -94,12 +97,12 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Téléchargement terminé.')),
+        SnackBar(content: Text(l10n.kidDownloadDone)),
       );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Téléchargement impossible : $e')));
+            .showSnackBar(SnackBar(content: Text(l10n.kidDownloadFailed('$e'))));
       }
     }
   }
@@ -117,10 +120,10 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                 if (saved == true) _load();
               },
               backgroundColor: AppColors.amber,
-              foregroundColor: AppColors.forest,
+              foregroundColor: AppColors.onAmber,
               shape: const RoundedRectangleBorder(borderRadius: AppRadius.pillAll),
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Ajouter un document', style: TextStyle(fontWeight: FontWeight.w800)),
+              label: Text(context.l10n.kidAddDocument, style: const TextStyle(fontWeight: FontWeight.w800)),
             )
           : null,
       body: _loading
@@ -141,9 +144,9 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                   if (_docs.isEmpty)
                     EmptyState(
                       icon: Icons.folder_rounded,
-                      title: 'Aucun document',
-                      body: 'Ordonnances, analyses, comptes rendus : gardez-les ici, à portée de main pendant les consultations.',
-                      actionLabel: 'Ajouter un document',
+                      title: context.l10n.kidNoDocuments,
+                      body: context.l10n.kidNoDocumentsBody,
+                      actionLabel: context.l10n.kidAddDocument,
                       onAction: () async {
                         final saved = await showDocumentUploadSheet(context, childId: widget.childId);
                         if (saved == true) _load();
@@ -213,7 +216,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
               ),
             ),
             IconButton(
-              tooltip: 'Télécharger',
+              tooltip: context.l10n.kidDownload,
               onPressed: () => _download(doc),
               icon: const Icon(Icons.download_rounded,
                   color: AppColors.sage, size: 20),

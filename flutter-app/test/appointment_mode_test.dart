@@ -3,7 +3,9 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:medcin_app/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medcin_app/core/i18n/locale_controller.dart';
 import 'package:medcin_app/core/network/api_client.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
 import 'package:medcin_app/domain/models/appointment.dart';
@@ -94,12 +96,17 @@ void main() {
     ApiClient.instance.dio.httpClientAdapter = _ChildrenAdapter();
 
     await tester.pumpWidget(MaterialApp(
+        locale: const Locale('fr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
       theme: AppTheme.light(),
       home: const AppointmentRequestScreen(),
     ));
     await tester.pumpAndSettle();
 
     expect(find.text('Lieu du rendez-vous'), findsOneWidget);
+    expect(find.text('Accueil du nouveau-né et prise en charge'), findsOneWidget);
+    expect(find.text('استقبال المولود والاعتناء به'), findsNothing);
     expect(find.text('En ligne'), findsOneWidget);
     expect(find.text('Au cabinet'), findsOneWidget);
     expect(find.text('Payer 500 DH · En ligne'), findsOneWidget);
@@ -114,5 +121,33 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Payer 500 DH · En ligne'), findsOneWidget);
+  });
+
+  test('appointment types follow the selected language', () async {
+    addTearDown(() async {
+      await LocaleController.instance.setLocale(const Locale('fr'));
+    });
+
+    final appointment = Appointment.fromJson({
+      'id': 10,
+      'child_id': 2,
+      'child_name': 'Nour Alaoui',
+      'type': 'المساعدة على الرضاعة الطبيعية',
+      'status': 'pending',
+    });
+
+    await LocaleController.instance.setLocale(const Locale('ar'));
+    expect(appointment.displayType, 'المساعدة على الرضاعة الطبيعية');
+    expect(
+      Appointment.localizedType('التبول اللارادي'),
+      'التبول اللاإرادي',
+    );
+
+    await LocaleController.instance.setLocale(const Locale('fr'));
+    expect(appointment.displayType, "Aide à l'allaitement maternel");
+    expect(
+      Appointment.localizedType('التبول اللارادي'),
+      'Énurésie (pipi au lit)',
+    );
   });
 }

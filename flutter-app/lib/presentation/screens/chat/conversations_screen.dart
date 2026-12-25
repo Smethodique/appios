@@ -6,6 +6,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:go_router/go_router.dart';
 import 'package:medcin_app/presentation/widgets/empty_state.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
@@ -102,7 +103,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                   ),
                 ),
                 const SizedBox(width: 6),
-                Text(connected ? 'Connecté' : 'Hors ligne',
+                Text(connected ? context.l10n.bkConnected : context.l10n.bkOffline,
                     style: AppTypography.sans(11, weight: FontWeight.w800, color: Colors.white)),
               ],
             ),
@@ -119,8 +120,8 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
       body: Column(
         children: [
           DomeHeader(
-            title: 'Messagerie',
-            subtitle: 'Vos échanges avec le cabinet',
+            title: context.l10n.bkMessagingTitle,
+            subtitle: context.l10n.messagesSubtitle,
             showBack: widget.showBack ? true : null,
             // Opened from the profile: the arrow must land on the profile tab,
             // not on a previous router entry (the bottom shell keeps branches).
@@ -153,7 +154,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Temps réel indisponible — $err. Appuyez pour réessayer.',
+                              context.l10n.bkRealtimeUnavailable(err),
                               style: AppTypography.sans(12, color: AppColors.danger),
                             ),
                           ),
@@ -187,15 +188,15 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
   }
 
   Widget _empty() {
-    return const Center(
+    return Center(
       child: Padding(
-        padding: EdgeInsets.all(32),
+        padding: const EdgeInsets.all(32),
         // Nassreddin — empty state; the doctor opens conversations, so no action.
         child: EmptyState(
           icon: Icons.chat_bubble_outline_rounded,
-          title: 'Aucune conversation',
+          title: context.l10n.bkNoConversations,
           // Owner: only the doctor opens a conversation, so no action here.
-          body: 'Votre médecin ouvre la conversation quand un suivi le demande. Son premier message apparaîtra ici et vous serez prévenu.',
+          body: context.l10n.bkNoConversationsBody,
         ),
       ),
     );
@@ -216,7 +217,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
           Text(_fmtTime(c.lastAt), style: AppTypography.sans(10.5, color: AppColors.textMuted)),
           if (c.closed) ...[
             const SizedBox(height: 4),
-            Text('Fermée',
+            Text(context.l10n.bkConversationClosedShort,
                 style: AppTypography.sans(10.5,
                     weight: FontWeight.w700, color: AppColors.textMuted)),
           ],

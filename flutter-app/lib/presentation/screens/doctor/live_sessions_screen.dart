@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
+import 'package:medcin_app/core/i18n/locale_controller.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/presentation/screens/doctor/room_webview.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
@@ -75,6 +77,7 @@ class _LiveSessionsScreenState extends State<LiveSessionsScreen> {
   }
 
   Future<void> _createDialog() async {
+    final l10n = context.l10n;
     final title = TextEditingController();
     final theme = TextEditingController();
     final schedule =
@@ -86,8 +89,8 @@ class _LiveSessionsScreenState extends State<LiveSessionsScreen> {
       builder: (_) => StatefulBuilder(
         builder: (ctx, setDialState) => AlertDialog(
         backgroundColor: const Color(0xFF0F172A),
-        title: const Text('Nouveau live',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+        title: Text(l10n.drNewLive,
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
         content: Form(
           key: form,
           child: Column(
@@ -96,26 +99,26 @@ class _LiveSessionsScreenState extends State<LiveSessionsScreen> {
               TextFormField(
                 controller: title,
                 style: const TextStyle(color: Colors.white),
-                decoration: _in('Titre du live'),
-                validator: (v) => v?.isEmpty == true ? 'Titre requis' : null,
+                decoration: _in(l10n.drLiveTitleField),
+                validator: (v) => v?.isEmpty == true ? l10n.drTitleRequired : null,
               ),
               const SizedBox(height: 10),
               TextFormField(
                 controller: theme,
                 style: const TextStyle(color: Colors.white),
-                decoration: _in('Thème (ex: Vaccins)'),
-                validator: (v) => v?.isEmpty == true ? 'Thème requis' : null,
+                decoration: _in(l10n.drThemeField),
+                validator: (v) => v?.isEmpty == true ? l10n.drThemeRequired : null,
               ),
               const SizedBox(height: 10),
               TextFormField(
                 controller: schedule,
                 style: const TextStyle(color: Colors.white),
-                decoration: _in('Début (AAAA-MM-JJ HH:MM:SS)'),
+                decoration: _in(l10n.drStartField),
                 validator: (v) {
-                  if (v == null || v.isEmpty) return 'Date requise';
+                  if (v == null || v.isEmpty) return l10n.drDateRequired;
                   final parsed = DateTime.tryParse(v.replaceFirst(' ', 'T'));
                   if (parsed == null || !parsed.isAfter(DateTime.now())) {
-                    return 'Date après maintenant';
+                    return l10n.drDateAfterNow;
                   }
                   return null;
                 },
@@ -125,11 +128,11 @@ class _LiveSessionsScreenState extends State<LiveSessionsScreen> {
                 initialValue: targetPlan,
                 dropdownColor: const Color(0xFF0F172A),
                 style: const TextStyle(color: Colors.white, fontSize: 13),
-                decoration: _in('Public du live'),
-                items: const [
-                  DropdownMenuItem(value: 'all', child: Text('Tous les abonnés')),
-                  DropdownMenuItem(value: 'family', child: Text('Family uniquement')),
-                  DropdownMenuItem(value: 'family_plus', child: Text('Family Plus uniquement')),
+                decoration: _in(l10n.drLiveAudience),
+                items: [
+                  DropdownMenuItem(value: 'all', child: Text(l10n.drAllSubscribers)),
+                  DropdownMenuItem(value: 'family', child: Text(l10n.drFamilyOnly)),
+                  DropdownMenuItem(value: 'family_plus', child: Text(l10n.drFamilyPlusOnly)),
                 ],
                 onChanged: (v) => setDialState(() => targetPlan = v ?? 'all'),
               ),
@@ -139,14 +142,14 @@ class _LiveSessionsScreenState extends State<LiveSessionsScreen> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Annuler', style: TextStyle(color: Colors.white54))),
+              child: Text(l10n.drCancel, style: const TextStyle(color: Colors.white54))),
           TextButton(
               onPressed: () {
                 if (form.currentState!.validate()) {
                   Navigator.pop(context, true);
                 }
               },
-              child: const Text('Créer', style: TextStyle(color: Color(0xFFBD7F66), fontWeight: FontWeight.w700))),
+              child: Text(l10n.drCreate, style: const TextStyle(color: Color(0xFFBD7F66), fontWeight: FontWeight.w700))),
         ],
       ),
     ),
@@ -155,7 +158,7 @@ class _LiveSessionsScreenState extends State<LiveSessionsScreen> {
     setState(() => _loading = true);
     try {
       final s = await _createSession(title.text.trim(), theme.text.trim(), schedule.text.trim(), targetPlan);
-      if (s == null) throw ApiException(message: 'Création du live impossible', statusCode: 0);
+      if (s == null) throw ApiException(message: l10n.drLiveCreateFailed, statusCode: 0);
       await _goLive(s, announce: true);
     } on ApiException catch (e) {
       if (mounted) {
@@ -169,6 +172,7 @@ class _LiveSessionsScreenState extends State<LiveSessionsScreen> {
 
   Future<void> _goLive(Map<String, dynamic> session,
       {bool announce = false}) async {
+    final l10n = context.l10n;
     final id = (session['id'] as num?)?.toInt();
     String? url;
     try {
@@ -184,29 +188,30 @@ class _LiveSessionsScreenState extends State<LiveSessionsScreen> {
     await Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => RoomWebviewScreen(
             url: url!,
-            title: 'Live — ${session['title']}',
+            title: l10n.drLiveRoomTitle('${session['title']}'),
             sessionId: id,
             isOwner: true)));
     _refresh();
   }
 
   Future<void> _endSession(Map<String, dynamic> session) async {
+    final l10n = context.l10n;
     final id = (session['id'] as num?)?.toInt();
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: const Color(0xFF0F172A),
-        title: const Text('Terminer le live ?',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+        title: Text(l10n.drEndLiveTitle,
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Annuler',
-                  style: TextStyle(color: Colors.white54))),
+              child: Text(l10n.drCancel,
+                  style: const TextStyle(color: Colors.white54))),
           TextButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Oui, terminer',
-                  style: TextStyle(
+              child: Text(l10n.drYesEnd,
+                  style: const TextStyle(
                       color: Color(0xFFEF4444), fontWeight: FontWeight.w700))),
         ],
       ),
@@ -235,8 +240,9 @@ class _LiveSessionsScreenState extends State<LiveSessionsScreen> {
   String _fmt(String? iso) {
     final d = DateTime.tryParse(iso ?? '');
     if (d == null) return '—';
-    return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')} à '
-        '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+    return context.l10n.drDateAtTime(
+        '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}',
+        '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}');
   }
 
   Color _statusColor(String s) => switch (s) {
@@ -247,6 +253,14 @@ class _LiveSessionsScreenState extends State<LiveSessionsScreen> {
         _ => const Color(0xFF64748B),
       };
 
+  String _statusLabel(String s) => switch (s) {
+        'live' => context.l10n.drStatusLive,
+        'scheduled' => context.l10n.drStatusScheduled,
+        'ended' => context.l10n.drStatusEnded,
+        'canceled' => context.l10n.drStatusCanceled,
+        _ => s.toUpperCase(),
+      };
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -254,14 +268,14 @@ class _LiveSessionsScreenState extends State<LiveSessionsScreen> {
       appBar: AppBar(
         backgroundColor: const Color(0xFFBD7F66),
         foregroundColor: Colors.white,
-        title: const Text('Mes Lives', style: TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(context.l10n.drMyLives, style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: const Color(0xFFE11D48),
         foregroundColor: Colors.white,
         onPressed: _loading ? null : _createDialog,
         icon: const Icon(Icons.live_tv_rounded),
-        label: const Text('Lancer un live'),
+        label: Text(context.l10n.drStartLive),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator(color: Color(0xFFBD7F66)))
@@ -272,8 +286,8 @@ class _LiveSessionsScreenState extends State<LiveSessionsScreen> {
                     children: [
                       const Icon(Icons.live_tv_rounded, color: Colors.white24, size: 64),
                       const SizedBox(height: 14),
-                      const Text('Aucun live pour le moment',
-                          style: TextStyle(color: Colors.white54)),
+                      Text(context.l10n.drNoLives,
+                          style: const TextStyle(color: Colors.white54)),
                       if (_error != null) ...[
                         const SizedBox(height: 8),
                         Text(_error!, style: const TextStyle(color: Color(0xFFFCA5A5))),
@@ -314,14 +328,15 @@ class _LiveSessionsScreenState extends State<LiveSessionsScreen> {
                                     borderRadius: BorderRadius.circular(999),
                                   ),
                                   child: Text(
-                                    status == 'live'
-                                        ? 'EN DIRECT'
-                                        : status.toUpperCase(),
+                                    _statusLabel(status),
                                     style: TextStyle(
                                         color: _statusColor(status),
                                         fontSize: 11,
                                         fontWeight: FontWeight.w800,
-                                        letterSpacing: 0.6),
+                                        letterSpacing: LocaleController
+                                                .instance.isArabic
+                                            ? 0
+                                            : 0.6),
                                   ),
                                 ),
                                 const Spacer(),
@@ -365,7 +380,7 @@ class _LiveSessionsScreenState extends State<LiveSessionsScreen> {
                                           backgroundColor: const Color(0xFF22C55E)),
                                       onPressed: () => _goLive(s),
                                       icon: const Icon(Icons.sensors_rounded, size: 18),
-                                      label: const Text('Lancer'),
+                                      label: Text(context.l10n.drLaunch),
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -386,7 +401,7 @@ class _LiveSessionsScreenState extends State<LiveSessionsScreen> {
                                           backgroundColor: const Color(0xFFBD7F66)),
                                       onPressed: () => _goLive(s),
                                       icon: const Icon(Icons.videocam_rounded, size: 18),
-                                      label: const Text('Rejoindre'),
+                                      label: Text(context.l10n.drJoin),
                                     ),
                                   ),
                                   const SizedBox(width: 8),

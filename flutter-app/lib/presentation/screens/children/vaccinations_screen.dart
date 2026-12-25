@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/app_dates.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
+import 'package:medcin_app/core/i18n/locale_controller.dart';
 // Nassreddin — empty state + add sheet.
 import 'package:medcin_app/presentation/screens/children/vaccination_edit_sheet.dart';
 import 'package:medcin_app/presentation/widgets/empty_state.dart';
@@ -72,6 +75,7 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
   Widget build(BuildContext context) {
     final due = _schedule.where((s) => !s.isDone).toList();
     final done = _schedule.where((s) => s.isDone).toList();
+    final isAr = LocaleController.instance.isArabic;
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -84,10 +88,10 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
                 if (saved == true) _load();
               },
               backgroundColor: AppColors.amber,
-              foregroundColor: AppColors.forest,
+              foregroundColor: AppColors.onAmber,
               shape: const RoundedRectangleBorder(borderRadius: AppRadius.pillAll),
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Ajouter un vaccin', style: TextStyle(fontWeight: FontWeight.w800)),
+              label: Text(context.l10n.kidAddVaccine, style: const TextStyle(fontWeight: FontWeight.w800)),
             )
           : null,
       body: _loading
@@ -142,9 +146,19 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
                         selectedDecoration: BoxDecoration(color: AppColors.forest, shape: BoxShape.circle),
                         selectedTextStyle: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
                       ),
-                      headerStyle: const HeaderStyle(
+                      // Nassreddin — Arabic month/day names without loading intl
+                      // locale data; French keeps the package default.
+                      headerStyle: HeaderStyle(
                         formatButtonVisible: false,
                         titleCentered: true,
+                        titleTextFormatter: isAr
+                            ? (date, _) => '${AppDates.month(date.month)} ${date.year}'
+                            : null,
+                      ),
+                      daysOfWeekStyle: DaysOfWeekStyle(
+                        dowTextFormatter: isAr
+                            ? (date, _) => AppDates.weekday(date.weekday).replaceFirst('ال', '')
+                            : null,
                       ),
                       calendarBuilders: CalendarBuilders(
                         markerBuilder: (context, day, events) {
@@ -164,10 +178,10 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
                       ),
                     ),
                   ),
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(20, 10, 20, 6),
-                    child: Text('Vaccins recommandés',
-                        style: TextStyle(
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
+                    child: Text(context.l10n.kidRecommendedVaccines,
+                        style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
                             color: AppColors.sageText)),
@@ -176,9 +190,9 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
                   if (due.isEmpty && done.isEmpty)
                     EmptyState(
                       icon: Icons.vaccines_rounded,
-                      title: 'Aucun vaccin enregistré',
-                      body: 'Notez les vaccins faits et à venir : vous recevrez un rappel avant chaque échéance.',
-                      actionLabel: 'Ajouter un vaccin',
+                      title: context.l10n.kidNoVaccines,
+                      body: context.l10n.kidNoVaccinesBody,
+                      actionLabel: context.l10n.kidAddVaccine,
                       onAction: () async {
                         final saved = await showVaccinationSheet(context, childId: widget.childId);
                         if (saved == true) _load();
@@ -186,20 +200,20 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
                     ),
                   ...due.map((s) => _scheduleCard(s)),
                   if (due.isNotEmpty && done.isNotEmpty)
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(20, 14, 20, 6),
-                      child: Text('Déjà administrés',
-                          style: TextStyle(
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+                      child: Text(context.l10n.kidAlreadyGiven,
+                          style: const TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
                               color: AppColors.sageText)),
                     ),
                   ...done.map((s) => _scheduleCard(s)),
                   if (_vaccinations.isNotEmpty) ...[
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(20, 14, 20, 6),
-                      child: Text('Dossier du médecin',
-                          style: TextStyle(
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+                      child: Text(context.l10n.kidDoctorRecord,
+                          style: const TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
                               color: AppColors.sageText)),
@@ -259,7 +273,7 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
                 const SizedBox(height: 2),
                 Text(
                   dueAt != null
-                      ? '${s.age} · dû le ${Formatters.date(dueAt)}'
+                      ? context.l10n.kidAgeDueOn(s.age, Formatters.date(dueAt))
                       : s.age,
                   style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
                 ),

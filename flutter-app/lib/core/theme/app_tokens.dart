@@ -7,68 +7,77 @@ import 'package:flutter/material.dart';
 
 /// Colour roles. Named by purpose, never by appearance.
 ///
-/// The palette: a pale mint canvas, deep forest for the header shape and the
-/// navigation bar, sage for buttons, tan and amber as accents. Amber is the one
-/// colour that means "tap me" and is used sparingly on purpose.
+/// Nassreddin — December 2026 palette (owner's reference image): teal
+/// identity, navy ink, pale blue tints, orange as the single "tap me" colour.
+/// The token NAMES are kept from the first palette so the ~700 references and
+/// the developer's ongoing work keep compiling; only the values changed:
+///   forest* = navy (ink, headings, dark surfaces)
+///   sage*   = teal (header, nav bar, buttons, icons)
+///   tan*    = steel blue (secondary accent)
+///   amber*  = orange (call to action, active tab), white ink: see [onAmber].
 abstract final class AppColors {
   // ---------------------------------------------------------------- canvas
   /// Scaffold background.
-  static const Color canvas = Color(0xFFEEF3EF);
+  static const Color canvas = Color(0xFFEEF6F8);
 
   /// Cards, sheets, dialogs, app bars.
   static const Color surface = Color(0xFFFFFFFF);
 
   /// Recessed fills: text fields, inert chips, table stripes.
-  static const Color recess = Color(0xFFE2EBE4);
+  static const Color recess = Color(0xFFE1EFF2);
 
   /// Hairline dividers and outlines.
-  static const Color border = Color(0xFFCFDCD3);
+  static const Color border = Color(0xFFC6DFE4);
 
   // ---------------------------------------------------------------- forest
   /// The identity green. Header dome, navigation bar, headings, text ink.
-  static const Color forest = Color(0xFF0C3B2E);
+  static const Color forest = Color(0xFF104658);
 
   /// Lighter forest, top of the header gradient.
-  static const Color forestLight = Color(0xFF134A3B);
+  static const Color forestLight = Color(0xFF1A5A6E);
 
   /// Darkest forest, bottom of the navigation bar gradient.
-  static const Color forestDeep = Color(0xFF082A21);
+  static const Color forestDeep = Color(0xFF0B3443);
 
   // ---------------------------------------------------------------- sage
   /// Buttons and icon fills. White on sage is 3.3:1 — fine for icons and for
   /// bold button labels, never for body text (use [sageText] for text).
-  static const Color sage = Color(0xFF6D9773);
-  static const Color sageLight = Color(0xFF8BB391);
-  static const Color sageDeep = Color(0xFF5B8562);
-  static const Color sageTint = Color(0xFFDDEBE1);
+  static const Color sage = Color(0xFF0093A0);
+  static const Color sageLight = Color(0xFF3FB1BC);
+  static const Color sageDeep = Color(0xFF007A86);
+  static const Color sageTint = Color(0xFFD9EFF2);
 
   /// Sage as text, darkened so it reads on the canvas (5.6:1).
-  static const Color sageText = Color(0xFF3E6B4B);
+  static const Color sageText = Color(0xFF00717C);
 
   // ---------------------------------------------------------------- tan
-  static const Color tan = Color(0xFFBB8A52);
-  static const Color tanLight = Color(0xFFD8AA74);
-  static const Color tanDeep = Color(0xFFA6773F);
-  static const Color tanTint = Color(0xFFF3E6D6);
+  static const Color tan = Color(0xFF5E9BB0);
+  static const Color tanLight = Color(0xFF8DBDCC);
+  static const Color tanDeep = Color(0xFF3F7F96);
+  static const Color tanTint = Color(0xFFE0EEF3);
 
   /// Tan as text (prices, emphasis) — darkened to pass on the canvas.
-  static const Color tanText = Color(0xFF8A5A24);
+  static const Color tanText = Color(0xFF2D6478);
 
   // ---------------------------------------------------------------- amber
   /// The action highlight: Rendez-vous disc, active tab disc, play buttons,
   /// calendar selection. Always carries [forest] ink on top (7.3:1).
-  static const Color amber = Color(0xFFFFBA00);
-  static const Color amberLight = Color(0xFFFFD15A);
-  static const Color amberDeep = Color(0xFFF0A800);
-  static const Color amberTint = Color(0xFFFFF1C9);
+  static const Color amber = Color(0xFFFF3F00);
+  static const Color amberLight = Color(0xFFFF6B3D);
+  static const Color amberDeep = Color(0xFFE63900);
+  static const Color amberTint = Color(0xFFFFE6DC);
 
   /// Amber as text on light surfaces.
-  static const Color amberText = Color(0xFF7A5310);
+  static const Color amberText = Color(0xFFB23000);
+
+  /// Ink on top of [amber]. Orange takes white, as in the brand reference
+  /// (the old yellow amber took [forest] ink).
+  static const Color onAmber = Color(0xFFFFFFFF);
 
   // ---------------------------------------------------------------- text
   static const Color textPrimary = forest;
-  static const Color textSecondary = Color(0xFF3F5E52);
-  static const Color textMuted = Color(0xFF52706B);
+  static const Color textSecondary = Color(0xFF3A5F6E);
+  static const Color textMuted = Color(0xFF567884);
   static const Color textOnDark = Color(0xFFFFFFFF);
 
   // ---------------------------------------------------------------- status
@@ -81,10 +90,10 @@ abstract final class AppColors {
 
   // ---------------------------------------------------------------- decorative glows
   // Const so they can live inside const RadialGradients (login / splash orbs).
-  static const Color glowSage = Color(0x4D8BB391);
-  static const Color glowSageSoft = Color(0x338BB391);
-  static const Color glowAmber = Color(0x40FFD15A);
-  static const Color glowAmberSoft = Color(0x33FFD15A);
+  static const Color glowSage = Color(0x4D3FB1BC);
+  static const Color glowSageSoft = Color(0x333FB1BC);
+  static const Color glowAmber = Color(0x40FF6B3D);
+  static const Color glowAmberSoft = Color(0x33FF6B3D);
 
   // ---------------------------------------------------------------- doctor side
   // Nassreddin — the doctor screens keep their dark stage; untouched by the
@@ -98,12 +107,13 @@ abstract final class AppGradients {
   static const LinearGradient header = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [AppColors.forestLight, AppColors.forest],
+    // Nassreddin — teal header (December 2026 palette); was forestLight → forest.
+    colors: [Color(0xFF12A6B3), AppColors.sageDeep],
   );
   static const LinearGradient navBar = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFF0A2F25), Color(0xFF04170F)],
+    colors: [Color(0xFF0093A0), Color(0xFF006E79)],
   );
   static const LinearGradient sage = LinearGradient(
     begin: Alignment.topLeft,
@@ -120,23 +130,23 @@ abstract final class AppGradients {
     end: Alignment.bottomRight,
     colors: [AppColors.tanLight, AppColors.tanDeep],
   );
-  /// Premium green action button (subscribe): the app's main forest colour,
-  /// deepened from light to dark for a rich, focused CTA.
+  /// Main call-to-action button (Se connecter, subscribe): the orange of the
+  /// December 2026 palette, white label on top.
   static const LinearGradient button = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [AppColors.forestLight, AppColors.forestDeep],
+    colors: [Color(0xFFFF5A24), AppColors.amberDeep],
   );
   /// Dark forest lead card (home "Contenu Premium", subscription status).
   static const LinearGradient lead = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF1F6A52), Color(0xFF124234)],
+    colors: [Color(0xFF1A5A6E), Color(0xFF104658)],
   );
   static const LinearGradient tile = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFFFFFFF), Color(0xFFF2F7F3)],
+    colors: [Color(0xFFFFFFFF), Color(0xFFF0F7F9)],
   );
 }
 
@@ -191,10 +201,10 @@ abstract final class AppShadows {
       offset: const Offset(0, 10),
     ),
   ];
-  /// Soft forest shadow for the premium green button.
+  /// Soft orange glow under the main call-to-action button.
   static final List<BoxShadow> button = [
     BoxShadow(
-      color: AppColors.forest.withValues(alpha: 0.22),
+      color: AppColors.amber.withValues(alpha: 0.28),
       blurRadius: 16,
       offset: const Offset(0, 6),
     ),

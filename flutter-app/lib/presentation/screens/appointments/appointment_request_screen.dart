@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
+import 'package:medcin_app/core/i18n/locale_controller.dart';
 // Nassreddin — shared dome header.
 import 'package:medcin_app/presentation/widgets/dome_header.dart';
 // Nassreddin — payment confirmation screen.
@@ -12,6 +14,7 @@ import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/data/repositories/child_repository.dart';
 import 'package:medcin_app/data/services/appointment_service.dart';
 import 'package:medcin_app/data/services/payment_service.dart';
+import 'package:medcin_app/domain/models/appointment.dart';
 import 'package:medcin_app/domain/models/child.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -77,7 +80,7 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
       });
     } on Exception {
       setState(() {
-        _loadError = 'Erreur de chargement.';
+        _loadError = appL10n.bkLoadError;
         _loadingChildren = false;
       });
     }
@@ -104,7 +107,7 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
         }
         return !day.isBefore(DateTime(now.year, now.month, now.day));
       },
-      locale: const Locale('fr'),
+      locale: LocaleController.instance.locale,
     );
     if (picked == null) return;
     setState(() {
@@ -117,6 +120,7 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
   }
 
   Future<void> _loadSlots(DateTime date) async {
+    final l10n = context.l10n;
     try {
       final slots = await AppointmentService.instance
           .availableSlots(childId: _child!.id, date: date);
@@ -132,34 +136,37 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
           _slots = [];
           _slotsLoading = false;
         });
-        _toast('Impossible de charger les créneaux.');
+        _toast(l10n.bkSlotsLoadError);
       }
     }
   }
 
   String get _dateLabel => _date == null
-      ? 'Choisir une date'
+      ? context.l10n.bkChooseDate
       : '${_date!.day.toString().padLeft(2, '0')}/${_date!.month.toString().padLeft(2, '0')}/${_date!.year}';
 
   /// Cabinet visits are billed 400 DH, online consultations 500 DH.
   int get _priceDh => _mode == 'cabinet' ? 400 : 500;
 
-  String get _modeLabel => _mode == 'cabinet' ? 'Au cabinet' : 'En ligne';
+  String get _modeLabel =>
+      _mode == 'cabinet' ? context.l10n.bkModeCabinet : context.l10n.bkModeOnline;
 
   Future<void> _submit() async {
+    final l10n = context.l10n;
+    final modeLabel = _modeLabel;
     if (_child == null) {
-      _toast('Sélectionnez un enfant.');
+      _toast(l10n.bkSelectChild);
       return;
     }
     if (_date == null || _slot == null) {
-      _toast('Choisissez une date et un créneau disponible.');
+      _toast(l10n.bkPickDateAndSlot);
       return;
     }
     final parts = _slot!.split(':');
     final scheduledAt = DateTime(_date!.year, _date!.month, _date!.day,
         int.parse(parts[0]), int.parse(parts[1]));
     if (scheduledAt.isBefore(DateTime.now())) {
-      _toast('La date doit être dans le futur.');
+      _toast(l10n.bkDateMustBeFuture);
       return;
     }
 
@@ -178,7 +185,7 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
       if (paymentUrl == null || paymentUrl.isEmpty) {
         throw ApiException(
           message:
-              data['message']?.toString() ?? 'Lien de paiement indisponible.',
+              data['message']?.toString() ?? l10n.bkPaymentLinkUnavailable,
           statusCode: 500,
         );
       }
@@ -190,7 +197,7 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
       if (!mounted) return;
       setState(() => _sending = false);
       if (!launched) {
-        _toast('Impossible d’ouvrir la page de paiement.');
+        _toast(l10n.bkPaymentPageOpenError);
         return;
       }
       final reference = PaymentService.referenceFromUrl(paymentUrl);
@@ -201,9 +208,8 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
           if (status == 'paid') {
             // Nassreddin — full-screen confirmation, then back to the list.
             await PaymentSuccessScreen.show(context,
-                title: 'Rendez-vous confirmé',
-                message:
-                    'Paiement de $paidAmount DH accepté ($_modeLabel). Vous recevrez un rappel avant la consultation.');
+                title: l10n.bkAppointmentConfirmedTitle,
+                message: l10n.bkAppointmentPaidMessage(paidAmount, modeLabel));
             if (mounted) Navigator.of(context).pop(true);
           }
         }));
@@ -212,7 +218,7 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
     } on ApiException catch (e) {
       _toast(e.message);
     } on Exception {
-      _toast('Erreur de connexion au serveur.');
+      _toast(l10n.serverConnectionError);
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -354,9 +360,9 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
       backgroundColor: AppColors.canvas,
       // Nassreddin — dome header; the form below is unchanged.
       body: Column(children: [
-        const DomeHeader(
-            title: 'Prendre rendez-vous',
-            subtitle: 'Enfant, date et créneau en quelques gestes',
+        DomeHeader(
+            title: context.l10n.tourRdvTitle,
+            subtitle: context.l10n.bkRequestSubtitle,
             showBack: true),
         Expanded(
           child: _loadingChildren
@@ -365,13 +371,13 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
               : _loadError != null
                   ? Center(child: Text(_loadError!))
                   : _children.isEmpty
-                      ? const Center(
+                      ? Center(
                           child: Padding(
-                            padding: EdgeInsets.all(32),
+                            padding: const EdgeInsets.all(32),
                             child: Text(
-                              "Ajoutez d'abord un enfant à votre compte pour prendre rendez-vous.",
+                              context.l10n.bkAddChildFirst,
                               textAlign: TextAlign.center,
-                              style: TextStyle(
+                              style: const TextStyle(
                                   color: AppColors.textSecondary, fontSize: 15),
                             ),
                           ),
@@ -385,7 +391,7 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
                               children: [
                                 DropdownButtonFormField<Child>(
                                   initialValue: _child,
-                                  decoration: _deco('Enfant'),
+                                  decoration: _deco(context.l10n.bkFieldChild),
                                   items: _children
                                       .map((c) => DropdownMenuItem(
                                           value: c,
@@ -409,10 +415,11 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
                                   },
                                 ),
                                 const SizedBox(height: 16),
-                                const Padding(
-                                  padding: EdgeInsets.only(left: 4, bottom: 8),
-                                  child: Text('Type de rendez-vous',
-                                      style: TextStyle(
+                                Padding(
+                                  padding: const EdgeInsetsDirectional.only(
+                                      start: 4, bottom: 8),
+                                  child: Text(context.l10n.bkAppointmentType,
+                                      style: const TextStyle(
                                           color: AppColors.success,
                                           fontSize: 13,
                                           fontWeight: FontWeight.w700)),
@@ -426,7 +433,10 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
                                   items: _types
                                       .map((t) => DropdownMenuItem(
                                           value: t,
-                                          child: Text(t,
+                                          child: Text(
+                                              Appointment.localizedType(t),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
                                               style: const TextStyle(
                                                   color: Colors.white))))
                                       .toList(),
@@ -434,10 +444,11 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
                                       setState(() => _type = t ?? _types.first),
                                 ),
                                 const SizedBox(height: 16),
-                                const Padding(
-                                  padding: EdgeInsets.only(left: 4, bottom: 8),
-                                  child: Text('Lieu du rendez-vous',
-                                      style: TextStyle(
+                                Padding(
+                                  padding: const EdgeInsetsDirectional.only(
+                                      start: 4, bottom: 8),
+                                  child: Text(context.l10n.bkAppointmentPlace,
+                                      style: const TextStyle(
                                           color: AppColors.success,
                                           fontSize: 13,
                                           fontWeight: FontWeight.w700)),
@@ -446,15 +457,15 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
                                   _modeTile(
                                     mode: 'online',
                                     icon: Icons.videocam_rounded,
-                                    title: 'En ligne',
-                                    subtitle: '500 DH · visio',
+                                    title: context.l10n.bkModeOnline,
+                                    subtitle: context.l10n.bkModeOnlineSubtitle,
                                   ),
                                   const SizedBox(width: 12),
                                   _modeTile(
                                     mode: 'cabinet',
                                     icon: Icons.local_hospital_rounded,
-                                    title: 'Au cabinet',
-                                    subtitle: '400 DH · sur place',
+                                    title: context.l10n.bkModeCabinet,
+                                    subtitle: context.l10n.bkModeCabinetSubtitle,
                                   ),
                                 ]),
                                 const SizedBox(height: 16),
@@ -462,7 +473,7 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
                                   _pickerTile(
                                       icon: Icons.calendar_month_rounded,
                                       label: _date == null
-                                          ? 'Choisir une date (lun-ven)'
+                                          ? context.l10n.bkChooseDateWeekdays
                                           : _dateLabel,
                                       onTap: _pickDate),
                                 ]),
@@ -473,10 +484,10 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
                                       const Icon(Icons.schedule_rounded,
                                           color: AppColors.sage, size: 18),
                                       const SizedBox(width: 8),
-                                      const Expanded(
+                                      Expanded(
                                         child: Text(
-                                          'Créneaux disponibles',
-                                          style: TextStyle(
+                                          context.l10n.bkAvailableSlots,
+                                          style: const TextStyle(
                                               color: AppColors.textPrimary,
                                               fontSize: 14,
                                               fontWeight: FontWeight.w700),
@@ -493,12 +504,12 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
                                   ),
                                   const SizedBox(height: 10),
                                   if (_slots.isEmpty && !_slotsLoading)
-                                    const Padding(
-                                      padding:
-                                          EdgeInsets.symmetric(vertical: 8),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 8),
                                       child: Text(
-                                          'Aucun créneau libre ce jour-là.',
-                                          style: TextStyle(
+                                          context.l10n.bkNoSlotThatDay,
+                                          style: const TextStyle(
                                               color: AppColors.textSecondary,
                                               fontSize: 13)),
                                     )
@@ -548,14 +559,15 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
                                   style: const TextStyle(
                                       color: AppColors.textPrimary),
                                   decoration:
-                                      _deco('Motif (ex. fièvre, suivi…)'),
+                                      _deco(context.l10n.bkReasonHint),
                                   maxLength: 255,
                                 ),
                                 TextFormField(
                                   controller: _message,
                                   style: const TextStyle(
                                       color: AppColors.textPrimary),
-                                  decoration: _deco('Message pour le médecin'),
+                                  decoration:
+                                      _deco(context.l10n.bkMessageForDoctor),
                                   maxLines: 4,
                                 ),
                                 const SizedBox(height: 24),
@@ -581,7 +593,8 @@ class _AppointmentRequestScreenState extends State<AppointmentRequestScreen> {
                                                         strokeWidth: 2.5,
                                                         color: Colors.white))
                                             : Text(
-                                                'Payer $_priceDh DH · $_modeLabel',
+                                                context.l10n.bkPayButton(
+                                                    _priceDh, _modeLabel),
                                                 style: const TextStyle(
                                                     fontSize: 15,
                                                     fontWeight: FontWeight.w700,

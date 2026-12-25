@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 
@@ -11,7 +12,8 @@ class VideoSearchField extends StatefulWidget {
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
   final VoidCallback onClear;
-  final String hintText;
+  /// Defaults to the translated "search a video, a theme" hint.
+  final String? hintText;
   final bool autofocus;
 
   const VideoSearchField({
@@ -19,7 +21,7 @@ class VideoSearchField extends StatefulWidget {
     required this.controller,
     required this.onChanged,
     required this.onClear,
-    this.hintText = 'Rechercher une vidéo, un thème…',
+    this.hintText,
     this.autofocus = false,
   });
 
@@ -116,7 +118,7 @@ class _VideoSearchFieldState extends State<VideoSearchField> {
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                hintText: widget.hintText,
+                hintText: widget.hintText ?? context.l10n.searchVideoHint,
                 hintStyle: AppTypography.sans(
                   13.5,
                   weight: FontWeight.w600,
@@ -130,10 +132,10 @@ class _VideoSearchFieldState extends State<VideoSearchField> {
             builder: (_, value, __) {
               if (value.text.isEmpty) return const SizedBox(width: 14);
               return Padding(
-                padding: const EdgeInsets.only(right: 4),
+                padding: const EdgeInsetsDirectional.only(end: 4),
                 child: Semantics(
                   button: true,
-                  label: 'Effacer la recherche',
+                  label: context.l10n.clearSearch,
                   child: InkWell(
                     onTap: () {
                       widget.onClear();
@@ -178,13 +180,9 @@ class VideoSearchStatus extends StatelessWidget {
   Widget build(BuildContext context) {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return const SizedBox.shrink();
-    final label = resultCount == 0
-        ? 'Aucune vidéo trouvée pour « $trimmed »'
-        : resultCount == 1
-            ? '1 vidéo trouvée pour « $trimmed »'
-            : '$resultCount vidéos trouvées pour « $trimmed »';
+    final label = context.l10n.searchResults(resultCount, trimmed);
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 8, 8),
       decoration: BoxDecoration(
         color: AppColors.surface.withValues(alpha: 0.86),
         borderRadius: AppRadius.pillAll,
@@ -223,7 +221,7 @@ class VideoSearchStatus extends StatelessWidget {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 textStyle: AppTypography.sans(11.5, weight: FontWeight.w800),
               ),
-              child: const Text('Effacer'),
+              child: Text(context.l10n.clearAction),
             ),
         ],
       ),

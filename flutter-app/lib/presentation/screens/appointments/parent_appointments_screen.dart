@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 // Nassreddin — shared dome header.
 import 'package:medcin_app/presentation/widgets/dome_header.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
@@ -66,7 +67,7 @@ class _ParentAppointmentsScreenState extends State<ParentAppointmentsScreen> {
     } on Exception {
       if (mounted) {
         setState(() {
-          _error = 'Erreur de chargement.';
+          _error = appL10n.bkLoadError;
           _loading = false;
         });
       }
@@ -74,20 +75,20 @@ class _ParentAppointmentsScreenState extends State<ParentAppointmentsScreen> {
   }
 
   Future<void> _cancel(Appointment a) async {
+    final l10n = context.l10n;
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Annuler la demande ?'),
-        content: Text(
-            'Annuler la demande de rendez-vous pour ${a.childName} du ${_fmtDate(a)} ?'),
+        title: Text(l10n.bkCancelRequestTitle),
+        content: Text(l10n.bkCancelRequestBody(a.childName, _fmtDate(a))),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Non')),
+              child: Text(l10n.bkNo)),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Oui, annuler',
-                  style: TextStyle(color: AppColors.danger))),
+              child: Text(l10n.bkYesCancel,
+                  style: const TextStyle(color: AppColors.danger))),
         ],
       ),
     );
@@ -110,15 +111,29 @@ class _ParentAppointmentsScreenState extends State<ParentAppointmentsScreen> {
   String _fmtDate(Appointment a) {
     final d = a.scheduledAt;
     if (d == null) return '';
-    return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year} à ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+    return context.l10n.bkDateAtTime(
+        '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}',
+        '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}');
   }
 
   Widget _statusChip(Appointment a) {
     final (label, bg, fg) = switch (a.status) {
-      'pending' => ('En attente', AppColors.warningTint, AppColors.amber),
-      'confirmed' => ('Confirmé', AppColors.successTint, AppColors.sage),
-      'done' => ('Terminé', AppColors.border, AppColors.textMuted),
-      _ => ('Annulé', AppColors.dangerTint, AppColors.danger),
+      'pending' => (
+          context.l10n.bkStatusPending,
+          AppColors.warningTint,
+          AppColors.amber
+        ),
+      'confirmed' => (
+          context.l10n.bkStatusConfirmed,
+          AppColors.successTint,
+          AppColors.sage
+        ),
+      'done' => (context.l10n.bkStatusDone, AppColors.border, AppColors.textMuted),
+      _ => (
+          context.l10n.bkStatusCancelled,
+          AppColors.dangerTint,
+          AppColors.danger
+        ),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -181,26 +196,26 @@ class _ParentAppointmentsScreenState extends State<ParentAppointmentsScreen> {
               size: 16,
               color: AppColors.sage),
           const SizedBox(width: 6),
-          Text('${a.modeLabel} · ${a.priceDh} DH',
+          Text(context.l10n.bkModePrice(a.modeLabel, a.priceDh),
               style: const TextStyle(
                   color: AppColors.textSecondary, fontSize: 13)),
         ]),
         if (a.reason != null && a.reason!.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text('Motif : ${a.reason}',
+          Text(context.l10n.bkReasonLine(a.reason!),
               style:
                   const TextStyle(color: AppColors.textPrimary, fontSize: 13)),
         ],
         if (a.isPending) ...[
           const SizedBox(height: 12),
           Align(
-            alignment: Alignment.centerRight,
+            alignment: AlignmentDirectional.centerEnd,
             child: TextButton.icon(
               onPressed: () => _cancel(a),
               icon: const Icon(Icons.cancel_outlined,
                   size: 16, color: AppColors.danger),
-              label: const Text('Annuler la demande',
-                  style: TextStyle(color: AppColors.danger, fontSize: 12)),
+              label: Text(context.l10n.bkCancelRequest,
+                  style: const TextStyle(color: AppColors.danger, fontSize: 12)),
             ),
           ),
         ],
@@ -225,16 +240,16 @@ class _ParentAppointmentsScreenState extends State<ParentAppointmentsScreen> {
         },
         // Nassreddin — amber = the one "tap me" colour.
         backgroundColor: AppColors.amber,
-        foregroundColor: AppColors.forest,
+        foregroundColor: AppColors.onAmber,
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.pillAll),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Prendre rendez-vous',
-            style: TextStyle(fontWeight: FontWeight.w800)),
+        label: Text(context.l10n.tourRdvTitle,
+            style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: Column(children: [
-        const DomeHeader(
-            title: 'Mes rendez-vous',
-            subtitle: 'Consultations à venir et passées',
+        DomeHeader(
+            title: context.l10n.bkMyAppointments,
+            subtitle: context.l10n.bkMyAppointmentsSubtitle,
             showBack: true),
         Expanded(
           child: _loading
@@ -246,15 +261,15 @@ class _ParentAppointmentsScreenState extends State<ParentAppointmentsScreen> {
                       onRefresh: _load,
                       color: AppColors.sage,
                       child: _appointments.isEmpty
-                          ? ListView(children: const [
-                              SizedBox(height: 160),
+                          ? ListView(children: [
+                              const SizedBox(height: 160),
                               Center(
                                 child: Padding(
-                                  padding: EdgeInsets.all(32),
+                                  padding: const EdgeInsets.all(32),
                                   child: Text(
-                                    'Aucun rendez-vous pour le moment.\nPrenez rendez-vous avec votre médecin.',
+                                    context.l10n.bkNoAppointmentsBody,
                                     textAlign: TextAlign.center,
-                                    style: TextStyle(
+                                    style: const TextStyle(
                                         color: AppColors.textSecondary,
                                         fontSize: 15),
                                   ),
@@ -265,8 +280,8 @@ class _ParentAppointmentsScreenState extends State<ParentAppointmentsScreen> {
                               padding: const EdgeInsets.all(20),
                               children: [
                                 if (pending.isNotEmpty) ...[
-                                  const Text('Demandes en attente',
-                                      style: TextStyle(
+                                  Text(context.l10n.bkPendingRequests,
+                                      style: const TextStyle(
                                           fontSize: 15,
                                           fontWeight: FontWeight.w700,
                                           color: AppColors.sageText)),
@@ -275,8 +290,8 @@ class _ParentAppointmentsScreenState extends State<ParentAppointmentsScreen> {
                                   const SizedBox(height: 8),
                                 ],
                                 if (others.isNotEmpty) ...[
-                                  const Text('Historique',
-                                      style: TextStyle(
+                                  Text(context.l10n.bkHistory,
+                                      style: const TextStyle(
                                           fontSize: 15,
                                           fontWeight: FontWeight.w700,
                                           color: AppColors.sageText)),

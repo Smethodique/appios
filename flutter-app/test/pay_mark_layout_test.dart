@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/l10n/app_localizations.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medcin_app/presentation/widgets/pay_mark.dart';
 
 void main() {
-  testWidgets('pay mark shows the coded seal and the network logos', (
+  testWidgets('pay mark shows the lock seal and the network logos', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 800);
@@ -13,6 +14,9 @@ void main() {
 
     await tester.pumpWidget(
       const MaterialApp(
+        locale: Locale('fr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: Center(
             child: SizedBox(width: 280, child: PayMark()),
@@ -29,7 +33,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('Paiement sécurisé'), findsOneWidget);
-    expect(find.text('🔒'), findsOneWidget);
+    expect(find.byIcon(Icons.lock_rounded), findsOneWidget);
     expect(find.byType(SvgPicture), findsOneWidget);
 
     // The vector asset exists in the bundle and decodes.
@@ -54,7 +58,8 @@ void main() {
           .first,
     );
     expect(card.width, lessThanOrEqualTo(280));
-    expect(card.height, greaterThan(40));
-    expect(card.height, lessThanOrEqualTo(90));
+    // One-line pill since Dec 2026.
+    expect(card.height, greaterThan(20));
+    expect(card.height, lessThanOrEqualTo(48));
   });
 }

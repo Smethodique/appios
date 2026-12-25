@@ -4,6 +4,7 @@
 // unchanged from the original.
 
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/data/repositories/child_repository.dart';
@@ -61,11 +62,12 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
   }
 
   String _age(Child c) {
+    final l10n = context.l10n;
     final label = c.ageLabel;
     final days = c.ageDays;
     if (label != null && label.isNotEmpty) {
       if (label.contains('jour') || days == null) return label;
-      return '$label · $days jours';
+      return '$label · ${l10n.kidTotalDays(days)}';
     }
     final b = c.birthDate;
     if (b == null || b.isEmpty) return '';
@@ -73,15 +75,15 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
     if (parsed == null) return '';
     final daysOld = DateTime.now().difference(parsed).inDays;
     if (daysOld < 30) {
-      return '$daysOld jour${daysOld > 1 ? 's' : ''}';
+      return l10n.kidAgeDays(daysOld);
     }
     var months = (DateTime.now().year - parsed.year) * 12 +
         (DateTime.now().month - parsed.month);
     if (DateTime.now().day < parsed.day) months -= 1;
     final main = months < 12
-        ? '$months mois'
-        : '${months ~/ 12} an${months ~/ 12 > 1 ? 's' : ''}';
-    return '$main · $daysOld jours';
+        ? l10n.kidAgeMonths(months)
+        : l10n.kidAgeYears(months ~/ 12);
+    return '$main · ${l10n.kidTotalDays(daysOld)}';
   }
 
   Widget _warningChip(String label) {
@@ -108,14 +110,14 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final subtitle = _children.isEmpty
-        ? 'Un carnet par enfant'
-        : '${_children.length} carnet${_children.length > 1 ? 's' : ''}';
+        ? context.l10n.kidOneRecordPerChild
+        : context.l10n.kidRecordsCount(_children.length);
     return Scaffold(
       backgroundColor: AppColors.canvas,
       body: Column(
         children: [
           DomeHeader(
-            title: 'Mes enfants',
+            title: context.l10n.kidMyChildren,
             subtitle: subtitle,
             actions: [RoundHeaderButton(icon: Icons.add_rounded, onTap: _openAdd, primary: true)],
           ),
@@ -130,7 +132,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                       children: [
                         if (_error != null) _message(_error!, error: true),
                         if (_children.isEmpty && _error == null)
-                          _message('Aucun enfant pour le moment.\nAjoutez votre premier profil enfant.'),
+                          _message(context.l10n.kidNoChildren),
                         for (final child in _children) ...[
                           _childCard(child),
                           const SizedBox(height: AppSpacing.sm),
@@ -186,7 +188,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          child.validated ? const StatusPill.ok('Validé') : const StatusPill.warn('En attente'),
+          child.validated ? StatusPill.ok(context.l10n.kidValidated) : StatusPill.warn(context.l10n.kidPending),
           const SizedBox(height: 6),
           const Icon(Icons.chevron_right_rounded, color: AppColors.border, size: 20),
         ],
@@ -213,13 +215,13 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const IconBubble(icon: Icons.add_rounded, size: 36, gradient: AppGradients.amber, iconColor: AppColors.forest),
+              const IconBubble(icon: Icons.add_rounded, size: 36, gradient: AppGradients.amber, iconColor: AppColors.onAmber),
               const SizedBox(width: 12),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Ajouter un enfant', style: AppTypography.sans(14, weight: FontWeight.w800)),
-                  Text('Créer un nouveau carnet', style: AppTypography.sans(11.5, color: AppColors.textMuted)),
+                  Text(context.l10n.kidAddChild, style: AppTypography.sans(14, weight: FontWeight.w800)),
+                  Text(context.l10n.kidCreateRecord, style: AppTypography.sans(11.5, color: AppColors.textMuted)),
                 ],
               ),
             ],

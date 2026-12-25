@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'package:medcin_app/presentation/router/app_router.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:go_router/go_router.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/presentation/widgets/notch_nav_bar.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/core/network/api_service.dart';
@@ -90,6 +92,11 @@ class _MainShellState extends State<MainShell> {
     if (index != widget.navigationShell.currentIndex) {
       MainShell.notificationRefreshTick.value++;
     }
+    // Nassreddin — the open tab tapped again: back to its first page, closing
+    // sub-pages such as "Appels du Médecin" (they are pushed with Navigator).
+    if (index == widget.navigationShell.currentIndex) {
+      shellBranchKeys[index].currentState?.popUntil((route) => route.isFirst);
+    }
     widget.navigationShell.goBranch(
       index,
       initialLocation: index == widget.navigationShell.currentIndex,
@@ -108,11 +115,11 @@ class _MainShellState extends State<MainShell> {
         currentIndex: widget.navigationShell.currentIndex,
         onTap: _selectTab,
         items: [
-          const NotchNavItem(icon: Icons.home_rounded, label: 'Accueil'),
-          NotchNavItem(icon: Icons.child_care_rounded, label: 'Enfant', key: MainShell.tabEnfantKey),
-          NotchNavItem(icon: Icons.workspace_premium_rounded, label: 'Abonnement', key: MainShell.tabAbonnementKey),
-          const NotchNavItem(icon: Icons.chat_bubble_rounded, label: 'Messages'),
-          const NotchNavItem(icon: Icons.person_rounded, label: 'Profil'),
+          NotchNavItem(icon: Icons.home_rounded, label: context.l10n.navHome),
+          NotchNavItem(icon: Icons.child_care_rounded, label: context.l10n.navChild, key: MainShell.tabEnfantKey),
+          NotchNavItem(icon: Icons.workspace_premium_rounded, label: context.l10n.navSubscription, key: MainShell.tabAbonnementKey),
+          NotchNavItem(icon: Icons.chat_bubble_rounded, label: context.l10n.navMessages),
+          NotchNavItem(icon: Icons.person_rounded, label: context.l10n.navProfile),
         ],
       ),
     );

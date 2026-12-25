@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:medcin_app/presentation/widgets/app_logo.dart';
 import 'package:medcin_app/presentation/widgets/doctor_card.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
+import 'package:medcin_app/core/i18n/locale_controller.dart';
+import 'package:medcin_app/presentation/widgets/language_switch.dart';
 import 'package:go_router/go_router.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
@@ -58,6 +61,7 @@ class _LoginScreenState extends State<LoginScreen>
       return;
     }
     final auth = AuthProvider.instance;
+    final l10n = context.l10n;
     setState(() => _loading = true);
     try {
       await auth.login(_email.text.trim(), _pass.text);
@@ -67,31 +71,32 @@ class _LoginScreenState extends State<LoginScreen>
     } on ApiException catch (e) {
       if (e.statusCode == 422 && e.errors.containsKey('email')) {
         setState(() => _unverified = true);
-        _showError('Vérifiez votre email');
+        _showError(l10n.checkYourEmail);
         return;
       }
       _showError(e.message == 'CSRF token mismatch.'
-          ? 'Identifiants invalides'
+          ? l10n.invalidCredentials
           : e.message);
     } on Exception {
-      _showError('Erreur de connexion au serveur.');
+      _showError(l10n.serverConnectionError);
     } finally {
       setState(() => _loading = false);
     }
   }
 
   Future<void> _resendVerification() async {
+    final l10n = context.l10n;
     setState(() => _resending = true);
     try {
       await ApiService.post(
         ApiConfig.emailVerifyResend,
         body: {'email': _email.text.trim()},
       );
-      _showError('Email de vérification renvoyé. Vérifiez votre boîte mail.');
+      _showError(l10n.verificationResent);
     } on ApiException catch (e) {
       _showError(e.message);
     } on Exception {
-      _showError('Erreur de réseau. Réessayez.');
+      _showError(l10n.networkErrorRetry);
     } finally {
       if (mounted) setState(() => _resending = false);
     }
@@ -105,8 +110,8 @@ class _LoginScreenState extends State<LoginScreen>
     super.dispose();
   }
 
-  Widget _field(TextEditingController c, String l, IconData ic, bool pwd,
-          TextInputType t) =>
+  Widget _field(TextEditingController c, String l, String requiredMsg,
+          IconData ic, bool pwd, TextInputType t) =>
       TextFormField(
         controller: c,
         obscureText: pwd && _hide,
@@ -147,7 +152,7 @@ class _LoginScreenState extends State<LoginScreen>
               fontWeight: FontWeight.w700,
               fontSize: 13),
         ),
-        validator: (v) => v?.isEmpty == true ? '$l requis' : null,
+        validator: (v) => v?.isEmpty == true ? requiredMsg : null,
       );
 
   Widget _legalLink(BuildContext context, String label, LegalDoc? doc) {
@@ -183,18 +188,18 @@ class _LoginScreenState extends State<LoginScreen>
   // linked from the login page itself (owner's request 2026-12-11).
   Widget _legalNote(BuildContext context) {
     return Column(children: [
-      const Text(
-        'En vous connectant, vous acceptez nos conditions :',
+      Text(
+        context.l10n.legalAcceptNote,
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+        style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
       ),
       Wrap(
         alignment: WrapAlignment.center,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          _legalLink(context, 'Conditions générales', LegalDoc.terms),
+          _legalLink(context, context.l10n.termsLink, LegalDoc.terms),
           _legalDot(),
-          _legalLink(context, 'Confidentialité', null),
+          _legalLink(context, context.l10n.privacyLink, null),
         ],
       ),
     ]);
@@ -242,26 +247,28 @@ class _LoginScreenState extends State<LoginScreen>
                         key: _formKey,
                         child:
                             Column(mainAxisSize: MainAxisSize.min, children: [
-                          const SizedBox(height: 20),
+                          // Room for the language switch above the logo.
+                          const SizedBox(height: 44),
                           // Nassreddin — forest mark instead of the brown logo square.
                           const AppLogoMark(size: 110, radius: 26),
                           const SizedBox(height: 20),
                           // Nassreddin — warmer, child-centred headline (owner's request 2026-11-28).
-                          const Text('Veillons ensemble sur vos enfants',
+                          Text(context.l10n.loginHeadline,
                               textAlign: TextAlign.center,
-                              style: TextStyle(
+                              style: const TextStyle(
                                   fontSize: 26,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.sageText,
                                   height: 1.2)),
                           const SizedBox(height: 12),
-                          const Text(
-                              'Parce que leur sourire est notre plus beau remède.',
+                          Text(context.l10n.loginTagline,
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                   color: AppColors.textSecondary,
                                   fontSize: 13,
-                                  letterSpacing: 0.8,
+                                  // Arabic letters must stay joined: no tracking.
+                                  letterSpacing:
+                                      LocaleController.instance.isArabic ? 0 : 0.8,
                                   height: 1.5)),
                           const SizedBox(height: 38),
                           if (_errorMsg != null)
@@ -292,7 +299,7 @@ class _LoginScreenState extends State<LoginScreen>
                                   ]),
                                   if (_unverified)
                                     Align(
-                                      alignment: Alignment.centerLeft,
+                                      alignment: AlignmentDirectional.centerStart,
                                       child: TextButton.icon(
                                         onPressed: _resending
                                             ? null
@@ -309,8 +316,8 @@ class _LoginScreenState extends State<LoginScreen>
                                                 size: 16, color: Colors.white),
                                         label: Text(
                                             _resending
-                                                ? 'Envoi...'
-                                                : 'Renvoyer le lien de vérification',
+                                                ? context.l10n.sending
+                                                : context.l10n.resendVerificationLink,
                                             style: const TextStyle(
                                                 color: Colors.white,
                                                 fontSize: 12,
@@ -340,14 +347,16 @@ class _LoginScreenState extends State<LoginScreen>
                                 child: Column(children: [
                                   _field(
                                       _email,
-                                      'Email',
+                                      context.l10n.fieldEmail,
+                                      context.l10n.emailRequired,
                                       Icons.mail_outline_rounded,
                                       false,
                                       TextInputType.emailAddress),
                                   const SizedBox(height: 16),
                                   _field(
                                       _pass,
-                                      'Mot de passe',
+                                      context.l10n.fieldPassword,
+                                      context.l10n.passwordRequired,
                                       Icons.lock_outline_rounded,
                                       true,
                                       TextInputType.text),
@@ -356,20 +365,20 @@ class _LoginScreenState extends State<LoginScreen>
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceBetween,
                                       children: [
-                                        const Flexible(
+                                        Flexible(
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Icon(Icons.lock,
+                                              const Icon(Icons.lock,
                                                   size: 12,
                                                   color: AppColors.sage),
-                                              SizedBox(width: 4),
+                                              const SizedBox(width: 4),
                                               Flexible(
                                                 // Nassreddin — the lock is already the Icon on the left; emoji doubled it.
-                                                child: Text('Données chiffrées',
+                                                child: Text(context.l10n.dataEncrypted,
                                                     overflow:
                                                         TextOverflow.ellipsis,
-                                                    style: TextStyle(
+                                                    style: const TextStyle(
                                                         fontSize: 10,
                                                         color: AppColors
                                                             .textMuted)),
@@ -380,9 +389,9 @@ class _LoginScreenState extends State<LoginScreen>
                                         TextButton(
                                             onPressed: () => context
                                                 .go('/auth/forgot-password'),
-                                            child: const Text(
-                                                'Mot de passe oublié ?',
-                                                style: TextStyle(
+                                            child: Text(
+                                                context.l10n.forgotPasswordLink,
+                                                style: const TextStyle(
                                                     fontSize: 11,
                                                     color:
                                                         AppColors.sageText))),
@@ -415,7 +424,7 @@ class _LoginScreenState extends State<LoginScreen>
                                                                       2.5,
                                                                   color: Colors
                                                                       .white))
-                                                          : const Text('Se connecter', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white))))))),
+                                                          : Text(context.l10n.loginButton, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white))))))),
                                   const SizedBox(height: 16),
                                 ]),
                               ),
@@ -430,19 +439,27 @@ class _LoginScreenState extends State<LoginScreen>
                           TextButton(
                               onPressed: () => context.go('/auth/register'),
                               child: RichText(
-                                  text: const TextSpan(
-                                      style: TextStyle(
+                                  text: TextSpan(
+                                      style: const TextStyle(
                                           color: AppColors.textSecondary,
                                           fontSize: 14),
                                       children: [
-                                    TextSpan(text: 'Pas de compte ? '),
+                                    TextSpan(text: context.l10n.noAccount),
                                     TextSpan(
-                                        text: 'Créer un compte',
-                                        style: TextStyle(
+                                        text: context.l10n.createAccount,
+                                        style: const TextStyle(
                                             color: AppColors.sageText,
                                             fontWeight: FontWeight.w700))
                                   ]))),
                         ]))))),
+        // Nassreddin — Français / العربية switch, top corner (end side, so it
+        // moves to the left in Arabic). Last child: drawn above the scroll
+        // view, so it receives the tap.
+        PositionedDirectional(
+          top: MediaQuery.paddingOf(context).top + 10,
+          end: 14,
+          child: const LanguageSwitch(compact: true),
+        ),
       ]),
     );
   }

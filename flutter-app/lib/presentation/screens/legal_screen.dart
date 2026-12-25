@@ -16,6 +16,6 @@ class LegalScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     assert(doc == LegalDoc.terms);
     // The text is edited from the doctor's dashboard (Admin → Textes légaux).
-    return const LegalDocumentScreen(document: LegalDefaults.terms);
+    return LegalDocumentScreen(document: LegalDefaults.terms);
   }
 }

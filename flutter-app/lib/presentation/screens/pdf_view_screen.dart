@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 // Nassreddin — shared dome header.
 import 'package:medcin_app/presentation/widgets/dome_header.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
@@ -45,7 +46,7 @@ class _PdfViewScreenState extends State<PdfViewScreen> {
           }
           if (snapshot.hasError) {
             return _message(
-              'Impossible de télécharger ce document.',
+              context.l10n.cntPdfDownloadError,
               snapshot.error.toString(),
             );
           }
@@ -54,8 +55,8 @@ class _PdfViewScreenState extends State<PdfViewScreen> {
               bytes.length < 8 ||
               String.fromCharCodes(bytes.take(5)) != '%PDF-') {
             return _message(
-              'Ce fichier n’est pas un PDF valide.',
-              'Ouvrez-le avec une application externe ou téléchargez-le.',
+              context.l10n.cntPdfInvalid,
+              context.l10n.cntPdfInvalidHint,
             );
           }
 
@@ -70,14 +71,14 @@ class _PdfViewScreenState extends State<PdfViewScreen> {
               if (mounted) setState(() {});
             });
             return _message(
-              'Ouverture du PDF…',
-              'Le document s’ouvre dans un nouvel onglet.',
+              context.l10n.cntPdfOpening,
+              context.l10n.cntPdfOpeningHint,
             );
           }
           if (kIsWeb) {
             return _message(
-              'PDF ouvert dans un nouvel onglet.',
-              'S’il ne s’affiche pas, rouvrez-le avec le bouton ci-dessous.',
+              context.l10n.cntPdfOpened,
+              context.l10n.cntPdfOpenedHint,
               reopen: () => DocumentDownloader.openPdfBytes(bytes, widget.title),
             );
           }
@@ -120,7 +121,7 @@ class _PdfViewScreenState extends State<PdfViewScreen> {
               OutlinedButton.icon(
                 onPressed: reopen,
                 icon: const Icon(Icons.open_in_new_rounded),
-                label: const Text('Rouvrir le PDF'),
+                label: Text(context.l10n.cntPdfReopen),
                 style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.sageText),
               ),
@@ -128,7 +129,7 @@ class _PdfViewScreenState extends State<PdfViewScreen> {
             OutlinedButton.icon(
               onPressed: () => Navigator.of(context).pop(),
               icon: const Icon(Icons.arrow_back_rounded),
-              label: const Text('Retour'),
+              label: Text(context.l10n.cntBack),
               style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.sageText),
             ),

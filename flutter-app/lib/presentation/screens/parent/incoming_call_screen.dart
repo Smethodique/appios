@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/presentation/screens/doctor/room_webview.dart';
@@ -65,6 +66,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
   }
 
   Future<void> _accept() async {
+    final l10n = context.l10n;
     _timeout?.cancel();
     try {
       final r = await ApiService.post(
@@ -77,7 +79,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
       Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => RoomWebviewScreen(
               url: url ?? widget.roomUrl,
-              title: 'Appel — Dr. ${widget.doctorName}',
+              title: l10n.bkCallWithDoctor(widget.doctorName),
               roomName: widget.roomName,
               isOwner: false)));
     } on ApiException catch (e) {
@@ -126,17 +128,17 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
                 ),
               ),
               const SizedBox(height: 32),
-              const Text('Appel entrant',
-                  style: TextStyle(color: Colors.white54, fontSize: 14)),
+              Text(context.l10n.bkIncomingCall,
+                  style: const TextStyle(color: Colors.white54, fontSize: 14)),
               const SizedBox(height: 8),
-              Text('Dr. ${widget.doctorName}',
+              Text(context.l10n.bkDoctorName(widget.doctorName),
                   style: const TextStyle(
                       color: Colors.white,
                       fontSize: 24,
                       fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
-              const Text('Appel vidéo',
-                  style: TextStyle(color: Colors.white38, fontSize: 14)),
+              Text(context.l10n.bkVideoCall,
+                  style: const TextStyle(color: Colors.white38, fontSize: 14)),
               const SizedBox(height: 48),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -144,14 +146,14 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
                   _callButton(
                     icon: Icons.call_end_rounded,
                     color: AppColors.danger,
-                    label: 'Refuser',
+                    label: context.l10n.bkDecline,
                     onTap: _decline,
                   ),
                   const SizedBox(width: 48),
                   _callButton(
                     icon: Icons.videocam_rounded,
                     color: AppColors.success,
-                    label: 'Accepter',
+                    label: context.l10n.bkAccept,
                     onTap: _accept,
                   ),
                 ],

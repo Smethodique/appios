@@ -4,6 +4,7 @@
 // mark-as-read logic are unchanged.
 
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/config/api_config.dart';
@@ -112,8 +113,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       body: Column(
         children: [
           DomeHeader(
-            title: 'Notifications',
-            subtitle: unread == 0 ? 'Tout est lu' : '$unread non lue${unread > 1 ? 's' : ''}',
+            title: context.l10n.cntNotificationsTitle,
+            subtitle: unread == 0 ? context.l10n.cntAllRead : context.l10n.cntUnreadNotifications(unread),
             showBack: true,
             actions: [
               if (unread > 0)
@@ -150,9 +151,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           children: [
             const IconBubble(icon: Icons.notifications_none_rounded, size: 64),
             const SizedBox(height: 16),
-            Text('Aucune notification', style: AppTypography.display(18)),
+            Text(context.l10n.cntNoNotifications, style: AppTypography.display(18)),
             const SizedBox(height: 6),
-            Text('Rappels de rendez-vous, vaccins et documents arriveront ici.',
+            Text(context.l10n.cntNotificationsEmptyBody,
                 textAlign: TextAlign.center,
                 style: AppTypography.sans(13, color: AppColors.textSecondary, height: 1.5)),
           ],

@@ -1,3 +1,5 @@
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
+
 class Guide {
   final int id;
   final String title;
@@ -45,5 +47,7 @@ class Guide {
   bool get isPremium => visibility == 'family' || visibility == 'family_plus';
 
   String get sizeDisplay =>
-      size != null ? '${(size! / 1048576).toStringAsFixed(1)} MB' : '-';
+      size != null
+          ? appL10n.cntSizeMb((size! / 1048576).toStringAsFixed(1))
+          : '-';
 }

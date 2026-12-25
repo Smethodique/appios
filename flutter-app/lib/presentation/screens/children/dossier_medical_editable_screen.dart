@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/presentation/widgets/primary_button.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
@@ -54,6 +55,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
 
   Future<void> _load() async {
     if (!mounted) return;
+    final l10n = context.l10n;
     setState(() {
       _loading = true;
       _error = null;
@@ -77,13 +79,14 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
       if (mounted)
-        setState(() => _error = 'Impossible de charger le dossier médical.');
+        setState(() => _error = l10n.medDossierLoadError);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
   Future<void> _run(Future<void> Function() action, String message) async {
+    final l10n = context.l10n;
     try {
       await action();
       if (mounted) {
@@ -106,7 +109,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text('Une erreur est survenue : $e'),
+              content: Text(l10n.medGenericError(' $e')),
               backgroundColor: red),
         );
       }
@@ -115,6 +118,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final history = _history;
     final allWarnings = <String>[
       ...widget.child.dossierWarnings,
@@ -129,11 +133,11 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
         // Nassreddin — forest like the carnet it opens from (was sage).
         backgroundColor: AppColors.forest,
         foregroundColor: Colors.white,
-        title: Text('Dossier médical · ${widget.child.firstName}',
+        title: Text(l10n.medDossierTitle(widget.child.firstName),
             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
         actions: [
           IconButton(
-            tooltip: 'Actualiser',
+            tooltip: l10n.medRefresh,
             icon: const Icon(Icons.refresh_rounded),
             onPressed: _load,
           ),
@@ -153,29 +157,29 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                           .any((list) => list.isNotEmpty) ??
                       false)
                     _familyCard(history!.child!.normalizeParentAntecedents),
-                  if (history == null)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 60),
+                  if (history == null) Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 60),
                       child: Center(
-                          child: Text('Dossier indisponible.',
-                              style: TextStyle(color: muted))),
+                          child: Text(l10n.medDossierUnavailable,
+                              style: const TextStyle(color: muted))),
                     )
                   else ...[
                     _section(
                       icon: Icons.warning_amber_rounded,
-                      title: 'Allergies',
-                      addLabel: 'Ajouter une allergie',
+                      title: l10n.medAllergies,
+                      addLabel: l10n.medAddAllergy,
                       onAdd: () => _showAllergySheet(),
                       tiles: history.allergies
                           .map(
                             (a) => _entryTile(
                               icon: Icons.warning_amber_rounded,
                               iconColor: red,
-                              title: a.name ?? 'Allergie',
+                              title: a.name ?? l10n.medAllergy,
                               subtitle: [
                                 if (a.severity != null &&
                                     a.severity!.isNotEmpty)
-                                  'Sévérité : ${a.severity}',
+                                  l10n.medSeverityLine(
+                                      _severityLabel(a.severity!)),
                                 if (a.notes != null && a.notes!.isNotEmpty)
                                   a.notes!,
                               ],
@@ -184,16 +188,16 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                               onEdit: () => _showAllergySheet(allergy: a),
                               onDelete: () => _run(
                                   () => ChildRepository.deleteAllergy(a.id),
-                                  'Allergie supprimée.'),
+                                  l10n.medAllergyDeleted),
                             ),
                           )
                           .toList(),
-                      empty: 'Aucune allergie déclarée.',
+                      empty: l10n.medNoAllergy,
                     ),
                     _section(
                       icon: Icons.note_alt_rounded,
-                      title: 'Observations',
-                      addLabel: 'Ajouter une observation',
+                      title: l10n.medObservations,
+                      addLabel: l10n.medAddObservation,
                       onAdd: () => _showNoteSheet(type: 'observation'),
                       tiles: history.observations
                           .map(
@@ -207,17 +211,16 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                               onEdit: () => _showNoteSheet(entry: n),
                               onDelete: () => _run(
                                   () => ChildRepository.deleteNote(n.id),
-                                  'Observation supprimée.'),
+                                  l10n.medObservationDeleted),
                             ),
                           )
                           .toList(),
-                      empty:
-                          'Aucune observation. Notez ici ce que vous observez à la maison.',
+                      empty: l10n.medNoObservation,
                     ),
                     _section(
                       icon: Icons.history_rounded,
-                      title: 'Antécédents',
-                      addLabel: 'Ajouter un antécédent',
+                      title: l10n.medAntecedents,
+                      addLabel: l10n.medAddAntecedent,
                       onAdd: () => _showNoteSheet(type: 'antecedent'),
                       tiles: history.antecedents
                           .map(
@@ -231,16 +234,16 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                               onEdit: () => _showNoteSheet(entry: n),
                               onDelete: () => _run(
                                   () => ChildRepository.deleteNote(n.id),
-                                  'Antécédent supprimé.'),
+                                  l10n.medAntecedentDeleted),
                             ),
                           )
                           .toList(),
-                      empty: 'Aucun antécédent déclaré.',
+                      empty: l10n.medNoAntecedent,
                     ),
                     _section(
                       icon: Icons.monitor_weight_rounded,
-                      title: 'Mesures',
-                      addLabel: 'Ajouter une mesure',
+                      title: l10n.medMeasures,
+                      addLabel: l10n.medAddMeasure,
                       onAdd: () async {
                         final result = await showAddMeasureDialog(context,
                             childId: widget.child.id);
@@ -253,33 +256,38 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                               iconColor: brown,
                               title: Formatters.date(m.measuredAt),
                               subtitle: [
-                                if (m.weight != null) '${m.weight} kg',
-                                if (m.height != null) '${m.height} cm',
+                                if (m.weight != null)
+                                  l10n.medMeasureWeight( '${m.weight}'),
+                                if (m.height != null)
+                                  l10n.medMeasureHeight( '${m.height}'),
                                 if (m.headCircumference != null)
-                                  'PC ${m.headCircumference} cm',
+                                  l10n.medMeasureHead(
+                                  ' ${m.headCircumference}'),
                                 if (m.temperature != null)
-                                  'Température ${m.temperature}°C',
+                                  l10n.medTemperatureLine(
+                                  ' ${m.temperature}'),
                                 if (m.oxygenSaturation != null)
-                                  'SpO₂ ${m.oxygenSaturation}%',
+                                  l10n.medMeasureSpo2(
+                                  ' ${m.oxygenSaturation}'),
                                 if (m.bloodPressure != null &&
                                     m.bloodPressure!.isNotEmpty)
-                                  'TA ${m.bloodPressure}',
+                                  l10n.medMeasureBp(m.bloodPressure!),
                               ],
                               author: m.authorLabel,
                               canEdit: m.canEdit,
                               onEdit: () => _showMeasureSheet(m),
                               onDelete: () => _run(
                                   () => ChildRepository.deleteMeasure(m.id),
-                                  'Mesure supprimée.'),
+                                  l10n.medMeasureDeleted),
                             ),
                           )
                           .toList(),
-                      empty: 'Aucune mesure enregistrée.',
+                      empty: l10n.medNoMeasure,
                     ),
                     _section(
                       icon: Icons.folder_rounded,
-                      title: 'Documents & ordonnances',
-                      addLabel: 'Ajouter un document',
+                      title: l10n.medDocuments,
+                      addLabel: l10n.medAddDocument,
                       onAdd: () async {
                         final uploaded = await showDocumentUploadSheet(context,
                             childId: widget.child.id);
@@ -290,7 +298,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                             (d) => _entryTile(
                               icon: Icons.description_rounded,
                               iconColor: AppColors.sageText,
-                              title: d.title ?? 'Document',
+                              title: d.title ?? l10n.medDocument,
                               subtitle: [
                                 d.type ?? '',
                                 Formatters.date(d.date),
@@ -300,15 +308,15 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                               onOpen: () => _openDocument(d),
                               onDelete: () => _run(
                                   () => DocumentRepository.delete(d.id),
-                                  'Document supprimé.'),
+                                  l10n.medDocumentDeleted),
                             ),
                           )
                           .toList(),
-                      empty: 'Aucun document ajouté.',
+                      empty: l10n.medNoDocument,
                     ),
                     _section(
                       icon: Icons.medical_information_rounded,
-                      title: 'Consultations (médecin)',
+                      title: l10n.medConsultationsDoctor,
                       tiles: history.consultations
                           .map(
                             (c) => _entryTile(
@@ -316,30 +324,31 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                               iconColor: brown,
                               title: Formatters.dateTime(c.date),
                               subtitle: [
-                                c.authorLabel ?? 'Médecin',
+                                _authorLabel(
+                                c.authorLabel ?? 'Médecin'),
                                 if (c.objective != null &&
                                     c.objective!.isNotEmpty)
-                                  'Examen : ${c.objective}',
+                                  l10n.medExamLine(c.objective!),
                                 if (c.assessment != null &&
                                     c.assessment!.isNotEmpty)
-                                  'Diagnostic : ${c.assessment}',
+                                  l10n.medDiagnosisLine(c.assessment!),
                                 if (c.plan != null && c.plan!.isNotEmpty)
-                                  'Plan : ${c.plan}',
+                                  l10n.medPlanLine(c.plan!),
                                 if (c.measurements.isNotEmpty)
-                                  'Mesures : ${c.measurements.join(' · ')}',
+                                  l10n.medMeasuresLine(c.measurements.join(' · ')),
                                 if (c.prescription != null &&
                                     c.prescription!.isNotEmpty)
-                                  'Ordonnance : ${c.prescription}',
+                                  l10n.medPrescriptionLine(c.prescription!),
                               ],
                               locked: true,
                             ),
                           )
                           .toList(),
-                      empty: 'Aucune consultation enregistrée.',
+                      empty: l10n.medNoConsultation,
                     ),
                     _section(
                       icon: Icons.medication_rounded,
-                      title: 'Ordonnances (médecin)',
+                      title: l10n.medPrescriptionsDoctor,
                       tiles: history.prescriptions
                           .map(
                             (p) => _entryTile(
@@ -347,14 +356,15 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                               iconColor: AppColors.sageText,
                               title: Formatters.dateTime(p.date),
                               subtitle: [
-                                p.authorLabel ?? 'Médecin',
+                                _authorLabel(
+                                p.authorLabel ?? 'Médecin'),
                                 if (p.itemsText.isNotEmpty) p.itemsText,
                               ],
                               locked: true,
                             ),
                           )
                           .toList(),
-                      empty: 'Aucune ordonnance du médecin.',
+                      empty: l10n.medNoPrescription,
                     ),
                   ],
                 ],
@@ -368,7 +378,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => _ImageView(
-            title: doc.title ?? 'Image',
+            title: doc.title ?? context.l10n.medImage,
             loader: () => DocumentRepository.download(doc.id),
           ),
         ),
@@ -379,7 +389,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => PdfViewScreen(
-            title: doc.title ?? 'Document',
+            title: doc.title ?? context.l10n.medDocument,
             loader: () => DocumentRepository.download(doc.id),
           ),
         ),
@@ -391,7 +401,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
         '${DocumentRepository.downloadEndpoint}/${doc.id}/download',
         doc.originalName ?? doc.title ?? 'document',
       ),
-      'Téléchargement lancé.',
+      context.l10n.medDownloadStarted,
     );
   }
 
@@ -419,12 +429,14 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
+              const
               Icon(Icons.warning_amber_rounded, color: amber, size: 18),
+              const
               SizedBox(width: 8),
-              Text('Points d’attention',
-                  style: TextStyle(
+              Text(context.l10n.medAttentionPoints,
+                  style: const TextStyle(
                       color: amber, fontSize: 14, fontWeight: FontWeight.w800)),
             ],
           ),
@@ -432,7 +444,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
           ...warnings.map(
             (w) => Padding(
               padding: const EdgeInsets.only(bottom: 3),
-              child: Text('• $w',
+              child: Text('• ${_warningLabel(w)}',
                   style: const TextStyle(color: ink, fontSize: 12)),
             ),
           ),
@@ -442,6 +454,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
   }
 
   Widget _familyCard(Map<String, List<String>> antecedents) {
+    final l10n = context.l10n;
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(14),
@@ -460,7 +473,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                   color: AppColors.sage, size: 18),
               const
               SizedBox(width: 8),
-              Text('Antécédents familiaux',
+              Text(l10n.medParentAntecedents,
                   style: const TextStyle(
                       color: AppColors.sageText,
                       fontSize: 14,
@@ -470,11 +483,11 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
           const SizedBox(height: 8),
           ...['maman', 'papa'].map((parent) {
             final list = antecedents[parent] ?? const <String>[];
-            final label = parent == 'papa' ? 'Papa' : 'Maman';
+            final label = parent == 'papa' ? l10n.medFather : l10n.medMother;
             final text = list.isEmpty
-                ? 'Non renseigné'
+                ? l10n.medNotFilled
                 : (list.length == 1 && list.first == 'Aucune')
-                    ? 'Aucun antécédent déclaré.'
+                    ? l10n.medNoParentAntecedent
                     : list.where((value) => value != 'Aucune').join(' · ');
             return Padding(
               padding: const EdgeInsets.only(bottom: 4),
@@ -535,7 +548,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
     String? addLabel,
     VoidCallback? onAdd,
     required List<Widget> tiles,
-    String empty = 'Aucune donnée.',
+    String? empty,
   }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -571,8 +584,8 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                   child: TextButton.icon(
                     onPressed: onAdd,
                     icon: const Icon(Icons.add_rounded, size: 16),
-                    label: const Text('Ajouter',
-                        style: TextStyle(
+                    label: Text(context.l10n.medAdd,
+                        style: const TextStyle(
                             fontSize: 12, fontWeight: FontWeight.w700)),
                     style: TextButton.styleFrom(foregroundColor: deepBrown),
                   ),
@@ -583,7 +596,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
           if (tiles.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Text(empty,
+              child: Text(empty ?? context.l10n.medNoData,
                   style: const TextStyle(color: muted, fontSize: 12)),
             )
           else
@@ -651,19 +664,18 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                       ),
                       child: Text(
                         locked
-                            ? '🔒 ${author ?? 'Médecin'}'
-                            : (author ?? 'Parent'),
+                            ? '🔒 ${_authorLabel(author ?? 'Médecin')}'
+                            : _authorLabel (author ?? 'Parent'),
                         style: TextStyle(
                             color: isParent ? amber : deepBrown,
                             fontSize: 10,
                             fontWeight: FontWeight.w700),
                       ),
                     ),
-                    if (locked)
-                      const Padding(
-                        padding: EdgeInsets.only(left: 6),
-                        child: Text('Non modifiable',
-                            style: TextStyle(color: muted, fontSize: 10)),
+                    if (locked) Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 6),
+                        child: Text(context.l10n.medNotEditable,
+                            style: const TextStyle(color: muted, fontSize: 10)),
                       ),
                   ],
                 ),
@@ -673,27 +685,27 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
           if (editable) ...[
             if (onOpen != null)
               IconButton(
-                tooltip: 'Ouvrir',
+                tooltip: context.l10n.medOpen,
                 icon: const Icon(Icons.visibility_rounded,
                     size: 18, color: brown),
                 onPressed: onOpen,
               ),
             if (onEdit != null)
               IconButton(
-                tooltip: 'Modifier',
+                tooltip: context.l10n.medEdit,
                 icon: const Icon(Icons.edit_rounded, size: 18, color: brown),
                 onPressed: onEdit,
               ),
             if (onDelete != null)
               IconButton(
-                tooltip: 'Supprimer',
+                tooltip: context.l10n.medDelete,
                 icon: const Icon(Icons.delete_outline_rounded,
                     size: 18, color: red),
                 onPressed: () => _confirmDelete(onDelete),
               ),
           ] else if (onOpen != null)
             IconButton(
-              tooltip: 'Ouvrir',
+              tooltip: context.l10n.medOpen,
               icon:
                   const Icon(Icons.visibility_rounded, size: 18, color: brown),
               onPressed: onOpen,
@@ -708,15 +720,15 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Supprimer cet élément ?'),
-        content: const Text('Cette action est définitive.'),
+        title: Text(dialogContext.l10n.medDeleteConfirmTitle),
+        content: Text(dialogContext.l10n.medDeleteConfirmBody),
         actions: [
           TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Annuler')),
+              child: Text(dialogContext.l10n.medCancel)),
           TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Supprimer', style: TextStyle(color: red))),
+              child: Text(dialogContext.l10n.medDelete, style: const TextStyle(color: red))),
         ],
       ),
     );
@@ -727,6 +739,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
   }
 
   Future<void> _showAllergySheet({AllergyItem? allergy}) async {
+    final l10n = context.l10n;
     final name = TextEditingController(text: allergy?.name ?? '');
     final notes = TextEditingController(text: allergy?.notes ?? '');
     var severity = allergy?.severity ?? 'faible';
@@ -751,15 +764,14 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
             children: [
               Text(
                   allergy == null
-                      ? 'Ajouter une allergie'
-                      : 'Modifier l’allergie',
+                      ? l10n.medAddAllergy
+                      : l10n.medEditAllergy,
                   style: const TextStyle(
                       fontSize: 19, fontWeight: FontWeight.w800, color: ink)),
               const SizedBox(height: 14),
-              _field(name, 'Nom de l’allergie', Icons.warning_amber_rounded),
-              const SizedBox(height: 10),
-              const Text('Sévérité',
-                  style: TextStyle(
+              _field(name, l10n.medAllergyName, Icons.warning_amber_rounded),
+              const SizedBox(height: 10), Text(l10n.medSeverity,
+                  style: const TextStyle(
                       color: muted, fontSize: 12, fontWeight: FontWeight.w700)),
               Wrap(
                 spacing: 8,
@@ -779,14 +791,14 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                     .toList(),
               ),
               const SizedBox(height: 10),
-              _field(notes, 'Notes (facultatif)', Icons.notes_rounded),
+              _field(notes, l10n.medNotesOptional, Icons.notes_rounded),
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
                   onPressed: () => Navigator.of(context).pop(true),
                   icon: const Icon(Icons.check_rounded),
-                  label: const Text('Enregistrer'),
+                  label: Text(context.l10n.medSave),
                   style: primaryButtonStyle(
                     padding: const EdgeInsets.symmetric(vertical: 13),
                     shape: RoundedRectangleBorder(
@@ -811,12 +823,13 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
               name: name.text.trim(),
               severity: severity,
               notes: notes.text.trim()),
-      allergy == null ? 'Allergie ajoutée.' : 'Allergie mise à jour.',
+      allergy == null ? l10n.medAllergyAdded : l10n.medAllergyUpdated,
     );
   }
 
   Future<void> _showNoteSheet(
       {String type = 'observation', DossierEntry? entry}) async {
+    final l10n = context.l10n;
     final notes = TextEditingController(text: entry?.notes ?? '');
     DateTime date = DateTime.tryParse(entry?.date ?? '') ?? DateTime.now();
     final saved = await showModalBottomSheet<bool>(
@@ -841,9 +854,11 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
               Text(
                   entry == null
                       ? (type == 'antecedent'
-                          ? 'Ajouter un antécédent'
-                          : 'Ajouter une observation')
-                      : 'Modifier ${entry.label.toLowerCase()}',
+                          ? l10n.medAddAntecedent
+                          : l10n.medAddObservation)
+                      : (entry.type == 'antecedent'
+                          ? l10n.medEditAntecedent
+                          : l10n.medEditObservation),
                   style: const TextStyle(
                       fontSize: 19, fontWeight: FontWeight.w800, color: ink)),
               const SizedBox(height: 14),
@@ -863,7 +878,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                       );
                       if (picked != null) setSheetState(() => date = picked);
                     },
-                    child: const Text('Changer')),
+                    child: Text(context.l10n.medChange)),
               ),
               const SizedBox(height: 6),
               TextField(
@@ -872,7 +887,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                 style: const TextStyle(color: ink, fontSize: 14),
                 cursorColor: brown,
                 decoration: InputDecoration(
-                  labelText: 'Description',
+                  labelText: l10n.medDescription,
                   labelStyle: const TextStyle(color: muted, fontSize: 13),
                   floatingLabelStyle:
                       const TextStyle(color: deepBrown, fontSize: 13),
@@ -889,7 +904,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                 child: ElevatedButton.icon(
                   onPressed: () => Navigator.of(context).pop(true),
                   icon: const Icon(Icons.check_rounded),
-                  label: const Text('Enregistrer'),
+                  label: Text(context.l10n.medSave),
                   style: primaryButtonStyle(
                     padding: const EdgeInsets.symmetric(vertical: 13),
                     shape: RoundedRectangleBorder(
@@ -910,11 +925,12 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
               type: type, notes: notes.text.trim(), date: iso)
           : ChildRepository.updateNote(entry.id,
               notes: notes.text.trim(), date: iso),
-      entry == null ? 'Note ajoutée.' : 'Note mise à jour.',
+      entry == null ? l10n.medNoteAdded : l10n.medNoteUpdated,
     );
   }
 
   Future<void> _showMeasureSheet(GrowthMeasurement measure) async {
+    final l10n = context.l10n;
     final weight =
         TextEditingController(text: measure.weight?.toString() ?? '');
     final height =
@@ -947,20 +963,20 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Modifier la mesure',
-                    style: TextStyle(
+                Text(l10n.medEditMeasure,
+                    style: const TextStyle(
                         fontSize: 19, fontWeight: FontWeight.w800, color: ink)),
                 const SizedBox(height: 14),
                 Row(
                   children: [
                     Expanded(
                       child: _field(
-                          weight, 'Poids (kg)', Icons.monitor_weight_rounded),
+                          weight, l10n.medWeightKg, Icons.monitor_weight_rounded),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: _field(
-                          height, 'Taille (cm)', Icons.straighten_rounded),
+                          height, l10n.medHeightCm, Icons.straighten_rounded),
                     ),
                   ],
                 ),
@@ -968,13 +984,13 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: _field(head, 'Périmètre crânien (cm)',
+                      child: _field(head, l10n.medHeadCm,
                           Icons.straighten_rounded),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: _field(
-                          temp, 'Température (°C)', Icons.thermostat_rounded),
+                          temp, l10n.medTempC, Icons.thermostat_rounded),
                     ),
                   ],
                 ),
@@ -983,11 +999,11 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                   children: [
                     Expanded(
                       child: _field(
-                          spo2, 'Saturation O₂ (%)', Icons.air_rounded),
+                          spo2, l10n.medSpo2, Icons.air_rounded),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: _field(bp, 'Tension artérielle',
+                      child: _field(bp, l10n.medBloodPressure,
                           Icons.favorite_border_rounded),
                     ),
                   ],
@@ -1012,7 +1028,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                         );
                         if (picked != null) setSheetState(() => date = picked);
                       },
-                      child: const Text('Changer')),
+                      child: Text(context.l10n.medChange)),
                 ),
                 const SizedBox(height: 16),
                 SizedBox(
@@ -1020,7 +1036,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
                   child: ElevatedButton.icon(
                     onPressed: () => Navigator.of(context).pop(true),
                     icon: const Icon(Icons.check_rounded),
-                    label: const Text('Enregistrer'),
+                    label: Text(context.l10n.medSave),
                     style: primaryButtonStyle(
                       padding: const EdgeInsets.symmetric(vertical: 13),
                       shape: RoundedRectangleBorder(
@@ -1046,7 +1062,7 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
         bloodPressure: bp.text.trim().isEmpty ? null : bp.text.trim(),
         measuredAt: date.toIso8601String(),
       ),
-      'Mesure mise à jour.',
+      l10n.medMeasureUpdated,
     );
   }
 
@@ -1070,13 +1086,47 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
   }
 
   String _severityLabel(String value) {
+    final l10n = context.l10n;
     switch (value) {
       case 'moderee':
-        return 'Modérée';
+        return l10n.medSeverityModerate;
       case 'severe':
-        return 'Sévère';
+        return l10n.medSeveritySevere;
+      case 'faible':
+        return l10n.medSeverityLow;
       default:
-        return 'Faible';
+        // Unknown server value: show it as received.
+        return value.isEmpty ? l10n.medSeverityLow : value;
+    }
+  }
+
+  /// Display text for an `author_label` sent by the server ('Parent',
+  /// 'Médecin' or 'Dr <name>'). The raw value is still used for comparisons.
+  String _authorLabel(String author) {
+    final l10n = context.l10n;
+    final lower = author.toLowerCase();
+    if (lower == 'parent') return l10n.medAuthorParent;
+    if (lower == 'médecin' || lower == 'medecin') return l10n.medAuthorDoctor;
+    if (author.startsWith('Dr ')) {
+      return l10n.medDoctorName(author.substring(3));
+    }
+    return author;
+  }
+
+  /// Display text for the French warning flags sent by the server.
+  String _warningLabel(String warning) {
+    final l10n = context.l10n;
+    switch (warning) {
+      case 'Poids élevé':
+        return l10n.medWeightHigh;
+      case 'Poids bas':
+        return l10n.medWeightLow;
+      case 'Allergie sévère':
+        return l10n.medAllergySevere;
+      case 'Allergie déclarée':
+        return l10n.medAllergyDeclared;
+      default:
+        return warning;
     }
   }
 }
@@ -1105,9 +1155,9 @@ class _ImageView extends StatelessWidget {
           if (snapshot.hasError ||
               snapshot.data == null ||
               snapshot.data!.isEmpty) {
-            return const Center(
-              child: Text('Impossible d’afficher cette image.',
-                  style: TextStyle(color: Colors.white70)),
+            return Center(
+              child: Text(context.l10n.medImageError,
+                  style: const TextStyle(color: Colors.white70)),
             );
           }
           return InteractiveViewer(

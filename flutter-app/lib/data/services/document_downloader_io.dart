@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:open_file/open_file.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:path_provider/path_provider.dart';
 
 Future<void> openBytes(Uint8List bytes, String filename) async {
@@ -11,7 +12,7 @@ Future<void> openBytes(Uint8List bytes, String filename) async {
   await file.writeAsBytes(bytes, flush: true);
   final result = await OpenFile.open(file.path);
   if (result.type != ResultType.done && result.type != ResultType.noAppToOpen) {
-    throw Exception('Impossible d’ouvrir le fichier.');
+    throw Exception(appL10n.drCannotOpenFile);
   }
 }
 

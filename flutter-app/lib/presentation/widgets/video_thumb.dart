@@ -4,6 +4,7 @@
 // three video lists used (premium follow-up, 2026-11-28).
 
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/locale_controller.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/domain/models/video.dart';
@@ -20,9 +21,9 @@ class VideoThumbFallback extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // Faint mark, bleeding off the top-right corner.
-          Positioned(
-            right: -14,
+          // Faint mark, bleeding off the top-end corner (top-right in French).
+          PositionedDirectional(
+            end: -14,
             top: -10,
             child: Opacity(
               opacity: 0.14,
@@ -61,7 +62,9 @@ class VideoThumbFallback extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.sans(8.5,
-                    weight: FontWeight.w800, color: AppColors.amber, letterSpacing: 0.8),
+                    weight: FontWeight.w800,
+                    color: AppColors.amber,
+                    letterSpacing: LocaleController.instance.isArabic ? 0 : 0.8),
               ),
             ),
         ],

@@ -1,3 +1,5 @@
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
+
 class Appointment {
   final int id;
   final int childId;
@@ -60,20 +62,48 @@ class Appointment {
   /// True when the parent booked an in-person consultation (400 DH).
   bool get isCabinet => mode == 'cabinet';
 
-  String get modeLabel => isCabinet ? 'Au cabinet' : 'En ligne';
+  String get modeLabel =>
+      isCabinet ? appL10n.bkModeCabinet : appL10n.bkModeOnline;
 
-  String get displayType {
-    switch (type) {
+  String get displayType => localizedType(type);
+
+  /// Translates the stored appointment type into the app's selected
+  /// language. The Arabic values are the canonical keys sent to the API;
+  /// legacy code keys stay supported for older appointments.
+  static String localizedType(String type) {
+    switch (type.trim()) {
       case 'vaccin':
-        return 'Vaccin';
+        return appL10n.bkTypeVaccine;
       case 'mesure':
-        return 'Mesure';
+        return appL10n.bkTypeMeasure;
       case 'coaching':
-        return 'Coaching';
+        return appL10n.bkTypeCoaching;
       case 'autre':
-        return 'Autre';
+        return appL10n.bkTypeOther;
       case 'consultation':
-        return 'Consultation';
+        return appL10n.bkTypeConsultation;
+      case 'استقبال المولود والاعتناء به':
+        return appL10n.bkTypeNewborn;
+      case 'المساعدة على الرضاعة الطبيعية':
+        return appL10n.bkTypeBreastfeeding;
+      case 'القبض والنقوة اللارادية':
+      case 'القبض والنقوة اللاإرادية':
+        return appL10n.bkTypeConstipation;
+      case 'تأخر النمو':
+        return appL10n.bkTypeGrowthDelay;
+      case 'التبول اللارادي':
+      case 'التبول اللاإرادي':
+        return appL10n.bkTypeEnuresis;
+      case 'تأخر الكلام':
+        return appL10n.bkTypeSpeechDelay;
+      case 'التنوع الغذائي':
+        return appL10n.bkTypeFoodDiversity;
+      case 'طيف التوحد':
+        return appL10n.bkTypeAutism;
+      case 'فقدان الشهية والتغذية':
+        return appL10n.bkTypeAppetite;
+      case 'جلسات استماع للأمهات المرهقات':
+        return appL10n.bkTypeMothersGroup;
       default:
         return type;
     }

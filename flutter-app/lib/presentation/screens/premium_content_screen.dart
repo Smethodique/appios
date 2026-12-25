@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/presentation/widgets/primary_button.dart';
@@ -82,8 +83,8 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
   void _redirectToSubscription() {
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
-      ..showSnackBar(const SnackBar(
-        content: Text('Un abonnement actif est requis pour ce contenu.'),
+      ..showSnackBar(SnackBar(
+        content: Text(context.l10n.cntSubscriptionRequired),
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.danger,
       ));
@@ -93,6 +94,7 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
   }
 
   Future<void> _load() async {
+    final l10n = context.l10n;
     setState(() {
       _loading = true;
       _error = null;
@@ -116,7 +118,7 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
       debugPrint('Failed to load premium content: $e');
       if (mounted) {
         setState(() {
-          _error = 'Impossible de charger le contenu premium.';
+          _error = l10n.cntPremiumLoadError;
           _loading = false;
         });
       }
@@ -145,6 +147,7 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
   }
 
   Future<void> _openGuide(Guide guide) async {
+    final l10n = context.l10n;
     if (guide.locked || guide.url == null) {
       _requireUpgrade(
           guide.visibility == 'family_plus' ? 'Family Plus' : 'Family');
@@ -156,7 +159,7 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
       try {
         await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
       } catch (_) {
-        _snack('Impossible d’ouvrir la ressource.', error: true);
+        _snack(l10n.cntResourceOpenError, error: true);
       }
       return;
     }
@@ -174,7 +177,7 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
         ),
       );
     } on Exception {
-      _snack('Impossible d’ouvrir la ressource.', error: true);
+      _snack(l10n.cntResourceOpenError, error: true);
     }
   }
 
@@ -183,16 +186,16 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
     showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Contenu verrouillé'),
-        content: Text('Cette fonctionnalité nécessite l’abonnement $planName.'),
+        title: Text(context.l10n.cntLockedTitle),
+        content: Text(context.l10n.cntLockedBody(planName)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Plus tard'),
+            child: Text(context.l10n.cntLater),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Voir les offres'),
+            child: Text(context.l10n.cntSeeOffers),
           ),
         ],
       ),
@@ -224,8 +227,8 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
       body: Column(
         children: [
           DomeHeader(
-            title: 'Contenu Premium',
-            subtitle: 'Vidéos et guides réservés aux abonnés',
+            title: context.l10n.premiumTitle,
+            subtitle: context.l10n.cntPremiumHeaderSubtitle,
             showBack: true,
             bottom: _tabSelector(),
           ),
@@ -271,7 +274,7 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
             child: ElevatedButton.icon(
               onPressed: _load,
               icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('Réessayer'),
+              label: Text(context.l10n.retry),
               style: primaryButtonStyle(),
             ),
           ),
@@ -288,7 +291,7 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
               controller: _searchController,
               onChanged: (value) => setState(() => _searchQuery = value),
               onClear: _clearSearch,
-              hintText: 'Rechercher une vidéo, un thème, un âge…',
+              hintText: context.l10n.cntSearchVideoAgeHint,
             ),
             if (_searchQuery.trim().isNotEmpty) ...[
               const SizedBox(height: 10),
@@ -317,8 +320,8 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
       ),
       child: Row(
         children: [
-          _tabButton(0, 'Vidéos', Icons.play_circle_outline_rounded),
-          _tabButton(1, 'Ressources', Icons.menu_book_rounded),
+          _tabButton(0, context.l10n.cntVideos, Icons.play_circle_outline_rounded),
+          _tabButton(1, context.l10n.cntResources, Icons.menu_book_rounded),
         ],
       ),
     );
@@ -360,22 +363,21 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
 
   List<Widget> _buildVideoList(List<Video> filtered) {
     if (_videos.isEmpty) {
-      return const [
+      return [
         Padding(
-          padding: EdgeInsets.symmetric(vertical: 90),
+          padding: const EdgeInsets.symmetric(vertical: 90),
           child: Center(
-              child: Text('Aucune vidéo premium disponible',
-                  style: TextStyle(color: AppColors.textMuted))),
+              child: Text(context.l10n.cntNoPremiumVideos,
+                  style: const TextStyle(color: AppColors.textMuted))),
         ),
       ];
     }
     if (filtered.isEmpty) {
       return [
         VideoSearchEmptyState(
-          title: 'Aucune vidéo trouvée',
-          message:
-              'Aucune vidéo premium ne correspond à « ${_searchQuery.trim()} ». Essayez un autre mot-clé.',
-          actionLabel: 'Effacer la recherche',
+          title: context.l10n.noVideoFound,
+          message: context.l10n.cntNoPremiumMatch(_searchQuery.trim()),
+          actionLabel: context.l10n.clearSearch,
           onAction: _clearSearch,
         ),
       ];
@@ -406,12 +408,12 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
 
   List<Widget> _buildGuideList() {
     if (_guides.isEmpty) {
-      return const [
+      return [
         Padding(
-          padding: EdgeInsets.symmetric(vertical: 90),
+          padding: const EdgeInsets.symmetric(vertical: 90),
           child: Center(
-              child: Text('Aucune ressource premium disponible',
-                  style: TextStyle(color: AppColors.textMuted))),
+              child: Text(context.l10n.cntNoPremiumResources,
+                  style: const TextStyle(color: AppColors.textMuted))),
         ),
       ];
     }
@@ -466,7 +468,7 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
                           )
                         else
                           Container(
-                            alignment: Alignment.bottomRight,
+                            alignment: AlignmentDirectional.bottomEnd,
                             padding: const EdgeInsets.all(10),
                             child: const Icon(Icons.play_circle_fill_rounded,
                                 color: Colors.white, size: 32),
@@ -511,7 +513,7 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
                                   onPressed: () => _watchVideo(video),
                                   icon:
                                       const Icon(Icons.lock_rounded, size: 16),
-                                  label: const Text('Débloquer'),
+                                  label: Text(context.l10n.cntUnlock),
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: AppColors.sageText,
                                     side:
@@ -527,7 +529,7 @@ class _PremiumContentScreenState extends State<PremiumContentScreen> {
                                   onPressed: () => _watchVideo(video),
                                   icon: const Icon(Icons.play_arrow_rounded,
                                       size: 18),
-                                  label: const Text('Regarder'),
+                                  label: Text(context.l10n.cntWatch),
                                   style: primaryButtonStyle(
                                     padding: const EdgeInsets.symmetric(
                                         vertical: 12),

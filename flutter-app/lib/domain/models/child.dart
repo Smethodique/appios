@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
+
 class Child {
   final int id;
   final String firstName;
@@ -81,7 +83,8 @@ class Child {
   }
 
   String get fullName => '$firstName $lastName';
-  String get displayGender => gender == 'male' ? 'Garçon' : 'Fille';
+  String get displayGender =>
+      gender == 'male' ? appL10n.medBoy : appL10n.medGirl;
 
   List<String> antecedentsFor(String parent) =>
       parentAntecedents[parent] ?? const [];
@@ -111,8 +114,7 @@ class Child {
       result['papa'] = _cleanAntecedents(value['papa']);
       if (value['parent'] != null) {
         final key = relationship == 'papa' ? 'papa' : 'maman';
-        result[key] = _cleanAntecedents(
-            [...result[key]!, ..._toStringList(value['parent'])]);
+        result[key] = _cleanAntecedents([...result[key]!, ..._toStringList(value['parent'])]);
       }
       return result;
     }

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
@@ -29,7 +30,7 @@ class AuthProvider extends ChangeNotifier {
   bool get isVerified => _user?.isVerified ?? true;
   bool get isDoctor => _user?.isMedecin ?? ApiService.isDoctor;
   String get displayName =>
-      _user?.name ?? (ApiService.meName.isEmpty ? 'Mon profil' : ApiService.meName);
+      _user?.name ?? (ApiService.meName.isEmpty ? appL10n.drMyProfile : ApiService.meName);
   String get displayEmail => _user?.email ?? '';
   bool get emailVerified => _user?.isVerified ?? false;
 
@@ -46,6 +47,14 @@ class AuthProvider extends ChangeNotifier {
     if (id == null) return;
     try {
       await OneSignal.login(id.toString());
+    } catch (_) {}
+    // Nassreddin — ask for notifications once the person is signed in, not
+    // on first launch. canRequest is false once iOS has an answer, so this
+    // never prompts twice and never sends people to Settings.
+    try {
+      if (await OneSignal.Notifications.canRequest()) {
+        await OneSignal.Notifications.requestPermission(false);
+      }
     } catch (_) {}
   }
 
@@ -92,7 +101,7 @@ class AuthProvider extends ChangeNotifier {
       );
       _applySession(r['token'] as String, r['user'], email.trim(), password);
     } on ApiException catch (e) {
-      _error = e.message == 'CSRF token mismatch.' ? 'Identifiants invalides' : e.message;
+      _error = e.message == 'CSRF token mismatch.' ? appL10n.invalidCredentials : e.message;
       rethrow;
     } finally {
       _loading = false;

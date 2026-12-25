@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/presentation/widgets/primary_button.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
@@ -94,6 +95,7 @@ class _AddMeasureDialogState extends State<AddMeasureDialog> {
   }
 
   Future<void> _save() async {
+    final l10n = context.l10n;
     if (!_formKey.currentState!.validate()) return;
     setState(() {
       _saving = true;
@@ -114,7 +116,7 @@ class _AddMeasureDialogState extends State<AddMeasureDialog> {
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Erreur lors de l\'enregistrement.');
+      if (mounted) setState(() => _error = l10n.kidSaveError);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -149,9 +151,9 @@ class _AddMeasureDialogState extends State<AddMeasureDialog> {
                         color: AppColors.sage),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
-                    child: Text('Nouvelle mesure',
-                        style: TextStyle(
+                  Expanded(
+                    child: Text(context.l10n.kidNewMeasure,
+                        style: const TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w800,
                             color: AppColors.textPrimary)),
@@ -168,7 +170,7 @@ class _AddMeasureDialogState extends State<AddMeasureDialog> {
                           const TextInputType.numberWithOptions(decimal: true),
                       style: _inputStyle,
                       cursorColor: _brown,
-                      decoration: _dec('Poids (kg)'),
+                      decoration: _dec(context.l10n.kidWeightKg),
                       validator: (v) => _validate(v),
                     ),
                   ),
@@ -180,7 +182,7 @@ class _AddMeasureDialogState extends State<AddMeasureDialog> {
                           const TextInputType.numberWithOptions(decimal: true),
                       style: _inputStyle,
                       cursorColor: _brown,
-                      decoration: _dec('Taille (cm)'),
+                      decoration: _dec(context.l10n.kidHeightCm),
                       validator: (v) => _validate(v),
                     ),
                   ),
@@ -196,7 +198,7 @@ class _AddMeasureDialogState extends State<AddMeasureDialog> {
                           const TextInputType.numberWithOptions(decimal: true),
                       style: _inputStyle,
                       cursorColor: _brown,
-                      decoration: _dec('Périmètre crânien (cm)'),
+                      decoration: _dec(context.l10n.kidHeadCm),
                       validator: (v) => _validate(v),
                     ),
                   ),
@@ -208,7 +210,7 @@ class _AddMeasureDialogState extends State<AddMeasureDialog> {
                           const TextInputType.numberWithOptions(decimal: true),
                       style: _inputStyle,
                       cursorColor: _brown,
-                      decoration: _dec('Température (°C)'),
+                      decoration: _dec(context.l10n.kidTemperatureC),
                       validator: (v) => _validate(v),
                     ),
                   ),
@@ -224,7 +226,7 @@ class _AddMeasureDialogState extends State<AddMeasureDialog> {
                           const TextInputType.numberWithOptions(decimal: true),
                       style: _inputStyle,
                       cursorColor: _brown,
-                      decoration: _dec('Saturation O₂ (%)'),
+                      decoration: _dec(context.l10n.kidSpo2Percent),
                       validator: (v) => _validate(v),
                     ),
                   ),
@@ -235,7 +237,7 @@ class _AddMeasureDialogState extends State<AddMeasureDialog> {
                       textInputAction: TextInputAction.done,
                       style: _inputStyle,
                       cursorColor: _brown,
-                      decoration: _dec('Tension artérielle'),
+                      decoration: _dec(context.l10n.kidBloodPressure),
                     ),
                   ),
                 ],
@@ -245,7 +247,7 @@ class _AddMeasureDialogState extends State<AddMeasureDialog> {
                 onTap: _pickDate,
                 borderRadius: BorderRadius.circular(16),
                 child: InputDecorator(
-                  decoration: _dec('Date de la mesure'),
+                  decoration: _dec(context.l10n.kidMeasureDate),
                   baseStyle: _inputStyle,
                   child: Text(_fmt(_date!), style: _inputStyle),
                 ),
@@ -272,7 +274,7 @@ class _AddMeasureDialogState extends State<AddMeasureDialog> {
                           width: 20,
                           child: CircularProgressIndicator(
                               strokeWidth: 2.5, color: Colors.white))
-                      : const Text('Enregistrer'),
+                      : Text(context.l10n.kidSave),
                 ),
               ),
             ],
@@ -284,7 +286,7 @@ class _AddMeasureDialogState extends State<AddMeasureDialog> {
 
   String? _validate(String? v) {
     if ((v ?? '').trim().isEmpty) return null;
-    return _parse(v) != null ? null : 'Valeur invalide';
+    return _parse(v) != null ? null : context.l10n.kidInvalidValue;
   }
 
   InputDecoration _dec(String label) {

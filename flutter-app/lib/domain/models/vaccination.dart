@@ -1,3 +1,5 @@
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
+
 class Vaccination {
   final int id;
   final int childId;
@@ -48,11 +50,11 @@ class Vaccination {
   String get statusLabel {
     switch (status) {
       case 'administered':
-        return 'Administrée';
+        return appL10n.kidVaxAdministered;
       case 'missed':
-        return 'Manquée';
+        return appL10n.kidVaxMissed;
       default:
-        return 'Planifiée';
+        return appL10n.kidVaxScheduled;
     }
   }
 }
@@ -90,9 +92,10 @@ class VaccineScheduleItem {
   bool get isDue => status == 'due';
 
   String get statusLabel {
-    if (status == 'done') return 'Fait';
-    if (status == 'overdue') return 'En retard';
-    if (status == 'due') return 'À faire';
-    return month <= 0 ? 'À la naissance' : 'Dans $month mois';
+    final l10n = appL10n;
+    if (status == 'done') return l10n.kidScheduleDone;
+    if (status == 'overdue') return l10n.kidScheduleOverdue;
+    if (status == 'due') return l10n.kidScheduleDue;
+    return month <= 0 ? l10n.kidScheduleAtBirth : l10n.kidScheduleInMonths(month);
   }
 }

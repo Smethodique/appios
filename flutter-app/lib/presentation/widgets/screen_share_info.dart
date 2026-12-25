@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:flutter/services.dart';
 import 'package:medcin_app/config/api_config.dart';
 
@@ -50,9 +51,9 @@ class _ScreenShareSheet extends StatelessWidget {
             const Icon(Icons.screen_share_rounded,
                 color: Color(0xFFBD7F66), size: 26),
             const SizedBox(width: 10),
-            const Expanded(
-              child: Text('Partager ton écran',
-                  style: TextStyle(
+            Expanded(
+              child: Text(context.l10n.drShareScreenTitle,
+                  style: const TextStyle(
                       color: Colors.white,
                       fontSize: 18,
                       fontWeight: FontWeight.w800)),
@@ -63,14 +64,10 @@ class _ScreenShareSheet extends StatelessWidget {
             ),
           ]),
           const SizedBox(height: 8),
-          const Text(
-            'Pendant un live, seul le docteur peut partager son écran.\n\n'
-            'Le partage n\'est pas possible depuis l\'application du téléphone : '
-            'les navigateurs intégrés aux mobiles ne savent pas capturer l\'écran. '
-            'Ouvre le live sur ton ordinateur, le bouton « Share screen » apparaît '
-            'dans la salle et les parents voient ton écran dans l\'app.',
-            style:
-                TextStyle(color: Colors.white70, fontSize: 13.5, height: 1.5),
+          Text(
+            context.l10n.drShareScreenBody,
+            style: const TextStyle(
+                color: Colors.white70, fontSize: 13.5, height: 1.5),
           ),
           const SizedBox(height: 18),
           Container(
@@ -91,25 +88,25 @@ class _ScreenShareSheet extends StatelessWidget {
               ),
               TextButton(
                 onPressed: () async {
+                  final l10n = context.l10n;
                   await Clipboard.setData(ClipboardData(text: adminUrl));
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                      content:
-                          Text('Adresse copiée — ouvre-la sur ton ordinateur.'),
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text(l10n.drAddressCopied),
                       behavior: SnackBarBehavior.floating,
                     ));
                   }
                 },
-                child: const Text('Copier',
-                    style: TextStyle(
+                child: Text(context.l10n.drCopy,
+                    style: const TextStyle(
                         color: Color(0xFFBD7F66), fontWeight: FontWeight.w700)),
               ),
             ]),
           ),
           const SizedBox(height: 14),
-          const Text(
-            'Les parents ne voient pas ce bouton : ils ne peuvent que regarder.',
-            style: TextStyle(color: Colors.white38, fontSize: 12),
+          Text(
+            context.l10n.drParentsCantSeeButton,
+            style: const TextStyle(color: Colors.white38, fontSize: 12),
           ),
           const SizedBox(height: 18),
           SizedBox(
@@ -123,8 +120,8 @@ class _ScreenShareSheet extends StatelessWidget {
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16)),
               ),
-              child: const Text('Compris',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
+              child: Text(context.l10n.drUnderstood,
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
             ),
           ),
         ],

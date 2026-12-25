@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 // Nassreddin — shared dome header.
 import 'package:medcin_app/presentation/widgets/dome_header.dart';
 import 'package:medcin_app/presentation/widgets/primary_button.dart';
@@ -96,8 +97,9 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _send() async {
     final text = _controller.text.trim();
     if (text.isEmpty || _sending) return;
+    final l10n = context.l10n;
     if (_lockedForMe) {
-      _showError('Cette conversation est fermée par le médecin. Vous ne pouvez plus envoyer de message.');
+      _showError(l10n.bkChatClosedByDoctor);
       return;
     }
     setState(() => _sending = true);
@@ -117,15 +119,15 @@ class _ChatScreenState extends State<ChatScreen> {
         if (mounted) setState(() => _closed = true);
         _showError(e.message.isNotEmpty
             ? e.message
-            : 'Cette conversation a été fermée par le médecin. Vous ne pouvez plus envoyer de message.');
+            : l10n.bkChatWasClosed);
       } else {
         _showError(e.message.trim().isNotEmpty
             ? e.message
-            : "Échec de l'envoi. Veuillez réessayer.");
+            : l10n.bkSendFailed);
       }
     } catch (_) {
       _controller.text = text;
-      _showError("Échec de l'envoi. Veuillez réessayer.");
+      _showError(l10n.bkSendFailed);
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -149,7 +151,9 @@ class _ChatScreenState extends State<ChatScreen> {
         children: [
           DomeHeader(
             title: widget.peer.name,
-            subtitle: _lockedForMe ? 'Conversation fermée' : 'Votre médecin',
+            subtitle: _lockedForMe
+                ? context.l10n.bkConversationClosed
+                : context.l10n.bkYourDoctor,
             showBack: true,
             actions: [
               GestureDetector(
@@ -178,7 +182,10 @@ class _ChatScreenState extends State<ChatScreen> {
                             ),
                           ),
                           const SizedBox(width: 6),
-                          Text(connected ? 'Connecté' : 'Hors ligne',
+                          Text(
+                              connected
+                                  ? context.l10n.bkConnected
+                                  : context.l10n.bkOffline,
                               style: AppTypography.sans(11,
                                   weight: FontWeight.w800,
                                   color: Colors.white)),
@@ -195,9 +202,10 @@ class _ChatScreenState extends State<ChatScreen> {
                 ? const Center(
                     child: CircularProgressIndicator(color: AppColors.sage))
                 : _messages.isEmpty
-                    ? const Center(
-                        child: Text('Commencez la conversation.',
-                            style: TextStyle(color: AppColors.textSecondary)),
+                    ? Center(
+                        child: Text(context.l10n.bkStartConversation,
+                            style: const TextStyle(
+                                color: AppColors.textSecondary)),
                       )
                     : ListView.builder(
                         controller: _scroll,
@@ -222,7 +230,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Conversation fermée par le médecin. Vous ne pouvez plus envoyer de message.',
+                      context.l10n.bkChatClosedBanner,
                       style: AppTypography.sans(12.5,
                           color: AppColors.textSecondary, height: 1.35),
                     ),
@@ -244,7 +252,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       onSubmitted: (_) => _send(),
                       style: const TextStyle(color: AppColors.textPrimary),
                       decoration: InputDecoration(
-                        hintText: 'Écrivez votre message…',
+                        hintText: context.l10n.bkMessageHint,
                         hintStyle: const TextStyle(color: AppColors.border),
                         filled: true,
                         fillColor: AppColors.canvas,
@@ -273,8 +281,12 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Widget _bubble(ChatMessage m, int? myId) {
     final mine = m.isMine(myId ?? -1);
+    // Nassreddin — direction-aware: my messages sit on the end side (right in
+    // French, left in Arabic), the tail corner follows.
     return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      alignment: mine
+          ? AlignmentDirectional.centerEnd
+          : AlignmentDirectional.centerStart,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 4),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -282,11 +294,11 @@ class _ChatScreenState extends State<ChatScreen> {
             BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.72),
         decoration: BoxDecoration(
           color: mine ? AppColors.sage : Colors.white,
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(mine ? 16 : 4),
-            bottomRight: Radius.circular(mine ? 4 : 16),
+          borderRadius: BorderRadiusDirectional.only(
+            topStart: const Radius.circular(16),
+            topEnd: const Radius.circular(16),
+            bottomStart: Radius.circular(mine ? 16 : 4),
+            bottomEnd: Radius.circular(mine ? 4 : 16),
           ),
           border: mine ? null : Border.all(color: AppColors.border),
         ),

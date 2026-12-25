@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
+import 'package:medcin_app/core/i18n/locale_controller.dart';
 // Nassreddin — empty state + add sheet.
 import 'package:medcin_app/presentation/screens/children/growth_edit_sheet.dart';
 import 'package:medcin_app/presentation/widgets/empty_state.dart';
@@ -89,10 +91,10 @@ class _GrowthScreenState extends State<GrowthScreen> {
                 if (saved == true) _load();
               },
               backgroundColor: AppColors.amber,
-              foregroundColor: AppColors.forest,
+              foregroundColor: AppColors.onAmber,
               shape: const RoundedRectangleBorder(borderRadius: AppRadius.pillAll),
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Ajouter une mesure', style: TextStyle(fontWeight: FontWeight.w800)),
+              label: Text(context.l10n.kidAddMeasure, style: const TextStyle(fontWeight: FontWeight.w800)),
             )
           : null,
       body: _loading
@@ -111,33 +113,33 @@ class _GrowthScreenState extends State<GrowthScreen> {
                     ),
                   if (_items.isNotEmpty) _summaryCard(),
                   if (!_hasRef)
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                       child: Text(
-                        'Précisez la date de naissance et le genre dans l’édition du profil pour afficher les percentiles OMS.',
-                        style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                        context.l10n.kidWhoNeedsProfile,
+                        style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
                       ),
                     ),
                   // Nassreddin — empty state with the next step.
                   if (_items.isEmpty)
                     EmptyState(
                       icon: Icons.monitor_weight_rounded,
-                      title: 'Aucune mesure encore',
-                      body: 'Poids et taille, notés à chaque visite : la courbe de croissance se dessine dès la deuxième mesure.',
-                      actionLabel: 'Ajouter la première mesure',
+                      title: context.l10n.noMeasureYet,
+                      body: context.l10n.kidNoMeasureBody,
+                      actionLabel: context.l10n.kidAddFirstMeasure,
                       onAction: () async {
                         final saved = await showGrowthSheet(context, childId: widget.child.id);
                         if (saved == true) _load();
                       },
                     )
                   else if (_items.length < 2)
-                    const Padding(
-                      padding: EdgeInsets.all(24),
+                    Padding(
+                      padding: const EdgeInsets.all(24),
                       child: Center(
                         child: Text(
-                          'Ajoutez au moins 2 mesures pour afficher la courbe de croissance.',
+                          context.l10n.kidNeedTwoMeasures,
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: AppColors.textMuted),
+                          style: const TextStyle(color: AppColors.textMuted),
                         ),
                       ),
                     ),
@@ -146,10 +148,10 @@ class _GrowthScreenState extends State<GrowthScreen> {
                   if (_hasHead(_items)) _headChart(),
                   // Nassreddin — no history header over an empty list.
                   if (_items.isNotEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-                    child: Text('Historique des mesures',
-                        style: TextStyle(
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                    child: Text(context.l10n.kidMeasureHistory,
+                        style: const TextStyle(
                             fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.sageText)),
                   ),
                   ..._items.reversed.map((m) => _measureCard(m)),
@@ -160,14 +162,15 @@ class _GrowthScreenState extends State<GrowthScreen> {
   }
 
   Widget _summaryCard() {
+    final l10n = context.l10n;
     final last = _items.last;
     final vitals = <Widget>[
       if (last.temperature != null)
-        _summaryItem(last.temperature, '°C', 'Température', decimals: 1),
+        _summaryItem(last.temperature, '°C', l10n.kidTemperature, decimals: 1),
       if (last.oxygenSaturation != null)
         _summaryItem(last.oxygenSaturation, '%', 'SpO₂', decimals: 0),
       if (last.bloodPressure != null && last.bloodPressure!.isNotEmpty)
-        _vitalText(last.bloodPressure!, 'Tension'),
+        _vitalText(last.bloodPressure!, l10n.kidBloodPressureShort),
     ];
     return Container(
       margin: const EdgeInsets.all(16),
@@ -181,10 +184,10 @@ class _GrowthScreenState extends State<GrowthScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              _summaryItem(last.weight, 'kg', 'Poids'),
-              _summaryItem(last.height, 'cm', 'Taille'),
-              _summaryItem(last.headCircumference, 'cm', 'Périmètre crânien'),
-              _summaryItem(last.bmi, '', 'IMC'),
+              _summaryItem(last.weight, l10n.unitKg, l10n.kidWeight),
+              _summaryItem(last.height, l10n.unitCm, l10n.kidHeight),
+              _summaryItem(last.headCircumference, l10n.unitCm, l10n.kidHeadCircumference),
+              _summaryItem(last.bmi, '', l10n.kidBmi),
             ],
           ),
           if (vitals.isNotEmpty) ...[
@@ -221,7 +224,8 @@ class _GrowthScreenState extends State<GrowthScreen> {
         Text(
             value == null
                 ? '—'
-                : '${value.toStringAsFixed(decimals)}$unit',
+                // Nassreddin — Arabic units (كغ، سم) read better after a space.
+                : '${value.toStringAsFixed(decimals)}${LocaleController.instance.isArabic && unit.isNotEmpty && unit != '%' && unit != '°C' ? ' ' : ''}$unit',
             style: const TextStyle(
                 color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
         const SizedBox(height: 3),
@@ -240,10 +244,10 @@ class _GrowthScreenState extends State<GrowthScreen> {
 
   Widget _weightChart() {
     return _metricChartCard(
-      title: 'Poids (kg)',
+      title: context.l10n.kidWeightKg,
       dataColor: AppColors.sage,
       metric: 0,
-      unit: 'kg',
+      unit: context.l10n.unitKg,
       yPadding: 2,
       points: _items
           .where((m) => m.weight != null)
@@ -253,7 +257,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
                     : _indexOf(m).toDouble(),
                 y: m.weight!,
                 label:
-                    '${Formatters.date(m.measuredAt)} · ${m.weight!.toStringAsFixed(1)} kg',
+                    '${Formatters.date(m.measuredAt)} · ${m.weight!.toStringAsFixed(1)} ${context.l10n.unitKg}',
               ))
           .toList(),
     );
@@ -261,10 +265,10 @@ class _GrowthScreenState extends State<GrowthScreen> {
 
   Widget _heightChart() {
     return _metricChartCard(
-      title: 'Taille (cm)',
+      title: context.l10n.kidHeightCm,
       dataColor: AppColors.sage,
       metric: 1,
-      unit: 'cm',
+      unit: context.l10n.unitCm,
       yPadding: 5,
       points: _items
           .where((m) => m.height != null)
@@ -274,7 +278,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
                     : _indexOf(m).toDouble(),
                 y: m.height!,
                 label:
-                    '${Formatters.date(m.measuredAt)} · ${m.height!.toStringAsFixed(1)} cm',
+                    '${Formatters.date(m.measuredAt)} · ${m.height!.toStringAsFixed(1)} ${context.l10n.unitCm}',
               ))
           .toList(),
     );
@@ -282,10 +286,10 @@ class _GrowthScreenState extends State<GrowthScreen> {
 
   Widget _headChart() {
     return _metricChartCard(
-      title: 'Périmètre crânien (cm)',
+      title: context.l10n.kidHeadCm,
       dataColor: AppColors.amber,
       metric: 0,
-      unit: 'cm',
+      unit: context.l10n.unitCm,
       yPadding: 2,
       showWho: false,
       points: _items
@@ -296,7 +300,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
                     : _indexOf(m).toDouble(),
                 y: m.headCircumference!,
                 label:
-                    '${Formatters.date(m.measuredAt)} · ${m.headCircumference!.toStringAsFixed(1)} cm',
+                    '${Formatters.date(m.measuredAt)} · ${m.headCircumference!.toStringAsFixed(1)} ${context.l10n.unitCm}',
               ))
           .toList(),
     );
@@ -425,7 +429,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
                       getTitlesWidget: (v, meta) => Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
-                          '${(v).round()} mois',
+                          context.l10n.kidMonthsShort((v).round()),
                           style: const TextStyle(color: AppColors.textMuted, fontSize: 9.5),
                         ),
                       ),
@@ -438,7 +442,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
                     getTooltipItems: (tool) => tool.map((s) {
                       final key = s.x.toStringAsFixed(3);
                       final label = labelsByX[key] ??
-                          '${s.x.round()} mois · ${s.y.toStringAsFixed(1)} $unit';
+                          '${context.l10n.kidMonthsShort(s.x.round())} · ${s.y.toStringAsFixed(1)} $unit';
                       return LineTooltipItem(label,
                           const TextStyle(color: Colors.white, fontSize: 12));
                     }).toList(),
@@ -492,11 +496,11 @@ class _GrowthScreenState extends State<GrowthScreen> {
             spacing: 14,
             runSpacing: 4,
             children: [
-              _LegendDot(color: dataColor, label: 'Enfant'),
+              _LegendDot(color: dataColor, label: context.l10n.kidChild),
               if (showWho)
-                const _LegendDot(
+                _LegendDot(
                     color: AppColors.textMuted,
-                    label: 'Percentiles OMS (P3 · P50 · P97)',
+                    label: context.l10n.kidWhoPercentiles,
                     dashed: true),
             ],
           ),
@@ -543,6 +547,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
   }
 
   Widget _measureCard(GrowthMeasurement m) {
+    final l10n = context.l10n;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
       padding: const EdgeInsets.all(14),
@@ -578,18 +583,18 @@ class _GrowthScreenState extends State<GrowthScreen> {
                 const SizedBox(height: 3),
                 Text(
                   [
-                    if (m.weight != null) '${m.weight!.toStringAsFixed(2)} kg',
-                    if (m.height != null) '${m.height!.toStringAsFixed(2)} cm',
+                    if (m.weight != null) '${m.weight!.toStringAsFixed(2)} ${l10n.unitKg}',
+                    if (m.height != null) '${m.height!.toStringAsFixed(2)} ${l10n.unitCm}',
                     if (m.headCircumference != null)
-                      'PC ${m.headCircumference!.toStringAsFixed(2)} cm',
+                      '${l10n.kidHeadShort} ${m.headCircumference!.toStringAsFixed(2)} ${l10n.unitCm}',
                     if (m.temperature != null)
                       '${m.temperature!.toStringAsFixed(1)}°C',
                     if (m.oxygenSaturation != null)
                       'SpO₂ ${m.oxygenSaturation!.toStringAsFixed(0)}%',
                     if (m.bloodPressure != null &&
                         m.bloodPressure!.isNotEmpty)
-                      'TA ${m.bloodPressure}',
-                    if (m.bmi != null) 'IMC ${m.bmi!.toStringAsFixed(1)}',
+                      '${l10n.kidBloodPressureAbbr} ${m.bloodPressure}',
+                    if (m.bmi != null) '${l10n.kidBmi} ${m.bmi!.toStringAsFixed(1)}',
                   ].join(' · '),
                   style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
                 ),

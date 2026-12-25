@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
 import 'package:medcin_app/data/services/workshop_service.dart';
@@ -78,6 +79,9 @@ void main() {
   testWidgets('LiveCreditPill shows remaining credits and exhausted state',
       (tester) async {
     await tester.pumpWidget(MaterialApp(
+        locale: const Locale('fr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
       theme: AppTheme.light(),
       home: const Scaffold(
         body: Column(

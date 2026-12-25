@@ -45,7 +45,11 @@ class NotchNavBar extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final slot = constraints.maxWidth / items.length;
-          final targetCx = slot * (currentIndex + 0.5);
+          // The Row lays tabs out right-to-left in Arabic: count the slot
+          // from the same side, or the disc lands on the wrong tab.
+          final rtl = Directionality.of(context) == TextDirection.rtl;
+          final visualIndex = rtl ? items.length - 1 - currentIndex : currentIndex;
+          final targetCx = slot * (visualIndex + 0.5);
           return SizedBox(
             height: _barHeight + _lift,
             // One tween drives both the notch and the disc, so they move as a
@@ -117,7 +121,8 @@ class _NavSlot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.forest : Colors.white.withValues(alpha: 0.62);
+    // White ink on the orange disc, like every other orange surface.
+    final color = active ? AppColors.onAmber : Colors.white.withValues(alpha: 0.62);
     return InkWell(
       onTap: onTap,
       splashColor: Colors.transparent,

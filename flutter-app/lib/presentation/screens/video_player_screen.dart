@@ -1,6 +1,7 @@
 import 'package:chewie/chewie.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 // Nassreddin — shared dome header.
 import 'package:medcin_app/presentation/widgets/dome_header.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
@@ -69,7 +70,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
         autoPlay: true,
         looping: false,
         allowPlaybackSpeedChanging: true,
-        errorBuilder: (context, message) => _errorView('Erreur de lecture'),
+        errorBuilder: (context, message) =>
+            _errorView(context.l10n.cntPlaybackError),
       );
       setState(() {
         _videoController = controller;
@@ -149,7 +151,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       );
     }
     if (_error != null) {
-      return _errorView('Impossible de charger la vidéo. $_error');
+      return _errorView(context.l10n.cntVideoLoadError(_error!));
     }
     final chewie = _chewieController!;
     final ratio = chewie.videoPlayerController.value.aspectRatio == 0

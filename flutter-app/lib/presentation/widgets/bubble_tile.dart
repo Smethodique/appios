@@ -126,7 +126,7 @@ class StatusPill extends StatelessWidget {
 
   const StatusPill.amber(this.label, {super.key})
       : background = AppColors.amber,
-        foreground = AppColors.forest;
+        foreground = AppColors.onAmber;
 
   @override
   Widget build(BuildContext context) {

@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
+import 'package:medcin_app/core/i18n/locale_controller.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:http/http.dart' as http;
 import 'package:medcin_app/config/api_config.dart';
@@ -71,7 +73,7 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: const Text('Un live vient de commencer !'),
+                  content: Text(context.l10n.bkLiveJustStarted),
                   backgroundColor: AppColors.success,
                   duration: const Duration(seconds: 4),
                   behavior: SnackBarBehavior.floating,
@@ -223,6 +225,7 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
   Future<void> _vote(Map<String, dynamic> poll, int index) async {
     final id = (poll['id'] as num?)?.toInt();
     if (id == null || _votingPollId != null) return;
+    final l10n = context.l10n;
     setState(() {
       _votingPollId = id;
       _votingIndex = index;
@@ -233,7 +236,7 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: const Text('Vote enregistré. Merci !'),
+          content: Text(l10n.bkVoteSaved),
           backgroundColor: AppColors.sage,
           behavior: SnackBarBehavior.floating,
           shape:
@@ -249,7 +252,7 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
     } on Exception {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Erreur de connexion au serveur.')));
+            SnackBar(content: Text(l10n.serverConnectionError)));
       }
     } finally {
       if (mounted) _removeVotingState();
@@ -266,9 +269,18 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
   String _fmt(String? iso) {
     final d = DateTime.tryParse(iso ?? '');
     if (d == null) return '—';
-    return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')} à '
-        '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+    return context.l10n.bkDateAtTime(
+        '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}',
+        '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}');
   }
+
+  String _statusLabel(String s) => switch (s) {
+        'live' => context.l10n.liveNow.toUpperCase(),
+        'scheduled' => context.l10n.bkStatusScheduled,
+        'ended' => context.l10n.bkStatusEnded,
+        'canceled' => context.l10n.bkStatusCanceled,
+        _ => s.toUpperCase(),
+      };
 
   Color _statusColor(String s) => switch (s) {
         'live' => AppColors.success,
@@ -279,6 +291,7 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
       };
 
   Future<void> _joinSession(Map<String, dynamic> session) async {
+    final l10n = context.l10n;
     final id = (session['id'] as num?)?.toInt();
     setState(() => _loading = true);
     try {
@@ -290,14 +303,13 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
       }
       final url = (r is Map) ? r['prebuilt_url'] as String? : null;
       if (url == null || url.isEmpty) {
-        throw ApiException(
-            message: 'Impossible de rejoindre', statusCode: 0);
+        throw ApiException(message: l10n.bkJoinFailed, statusCode: 0);
       }
       if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => RoomWebviewScreen(
               url: url,
-              title: 'Live — ${session['title'] ?? ''}',
+              title: l10n.bkLiveTitle('${session['title'] ?? ''}'),
               sessionId: id,
               isOwner: false,
               viewOnly: true)));
@@ -323,12 +335,12 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Plus de lives ce mois-ci'),
+        title: Text(context.l10n.bkNoLivesLeftTitle),
         content: Text(message),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Fermer'),
+            child: Text(context.l10n.bkClose),
           ),
           TextButton(
             onPressed: () {
@@ -336,7 +348,7 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
               Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => const SubscriptionScreen()));
             },
-            child: const Text('Voir les offres'),
+            child: Text(context.l10n.bkSeeOffers),
           ),
         ],
       ),
@@ -352,17 +364,18 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: AppColors.forest,
-        title: const Text('Abonnement requis',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+        title: Text(context.l10n.bkSubscriptionRequired,
+            style: const TextStyle(
+                color: Colors.white, fontWeight: FontWeight.w800)),
         content: Text(
-          'Ce live est réservé aux abonnés $label. Souscrivez pour y accéder.',
+          context.l10n.bkLiveReservedFor(label),
           style: const TextStyle(color: Colors.white70),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child:
-                const Text('Annuler', style: TextStyle(color: Colors.white54)),
+            child: Text(context.l10n.bkCancel,
+                style: const TextStyle(color: Colors.white54)),
           ),
           TextButton(
             onPressed: () {
@@ -370,8 +383,8 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
               Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => const SubscriptionScreen()));
             },
-            child: const Text('Voir les offres',
-                style: TextStyle(
+            child: Text(context.l10n.bkSeeOffers,
+                style: const TextStyle(
                     color: AppColors.sageText, fontWeight: FontWeight.w700)),
           ),
         ],
@@ -390,8 +403,8 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.forest,
         foregroundColor: Colors.white,
-        title: const Text('Lives du Docteur',
-            style: TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(context.l10n.bkLivesTitle,
+            style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: _loading
           ? const Center(
@@ -405,8 +418,8 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
                           color: AppColors.sage.withValues(alpha: 0.3),
                           size: 64),
                       const SizedBox(height: 14),
-                      const Text('Aucun live disponible',
-                          style: TextStyle(
+                      Text(context.l10n.bkNoLiveAvailable,
+                          style: const TextStyle(
                               color: AppColors.textSecondary, fontSize: 16)),
                       if (_credits != null && _credits!.isPaid) ...[
                         const SizedBox(height: 18),
@@ -445,12 +458,15 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            const Text('EN DIRECT',
+                            Text(context.l10n.liveNow.toUpperCase(),
                                 style: TextStyle(
                                     color: AppColors.success,
                                     fontSize: 13,
                                     fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.8)),
+                                    letterSpacing: LocaleController
+                                            .instance.isArabic
+                                        ? 0
+                                        : 0.8)),
                           ],
                         ),
                         const SizedBox(height: 10),
@@ -463,12 +479,15 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
                         const SizedBox(height: 20),
                       ],
                       if (otherSessions.isNotEmpty) ...[
-                        const Text('À venir',
+                        Text(context.l10n.bkUpcoming,
                             style: TextStyle(
                                 color: AppColors.textSecondary,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                letterSpacing: 0.6)),
+                                letterSpacing:
+                                    LocaleController.instance.isArabic
+                                        ? 0
+                                        : 0.6)),
                         const SizedBox(height: 10),
                         ...otherSessions
                             .map((s) => _sessionCard(s, isLive: false)),
@@ -486,12 +505,13 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
         Row(children: [
           const Icon(Icons.bar_chart_rounded, color: AppColors.sage, size: 18),
           const SizedBox(width: 6),
-          const Text('Sondages du live',
+          Text(context.l10n.bkLivePolls,
               style: TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 0.6)),
+                  letterSpacing:
+                      LocaleController.instance.isArabic ? 0 : 0.6)),
           if (_pollsLoading) ...[
             const SizedBox(width: 8),
             const SizedBox(
@@ -555,8 +575,8 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
                     color: AppColors.textMuted.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: const Text('Fermé',
-                      style: TextStyle(
+                  child: Text(context.l10n.bkPollClosed,
+                      style: const TextStyle(
                           color: AppColors.textMuted,
                           fontSize: 10,
                           fontWeight: FontWeight.w700)),
@@ -658,18 +678,19 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
               );
             }),
           if (!showResults)
-            const Padding(
-              padding: EdgeInsets.only(top: 4),
-              child: Text('Touchez une option pour voter.',
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(context.l10n.bkTapToVote,
+                  style:
+                      const TextStyle(color: AppColors.textMuted, fontSize: 12)),
             )
           else
             Padding(
               padding: const EdgeInsets.only(top: 2),
               child: Text(
                   total == 0
-                      ? 'Aucun vote pour le moment.'
-                      : '$total vote${total > 1 ? 's' : ''}',
+                      ? context.l10n.bkNoVotesYet
+                      : context.l10n.bkVotesCount(total),
                   style: const TextStyle(
                       color: AppColors.textMuted, fontSize: 12)),
             ),
@@ -719,12 +740,12 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  status == 'live' ? 'EN DIRECT' : status.toUpperCase(),
+                  _statusLabel(status),
                   style: TextStyle(
                     color: _statusColor(status),
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: 0.6,
+                    letterSpacing: LocaleController.instance.isArabic ? 0 : 0.6,
                   ),
                 ),
               ),
@@ -748,7 +769,7 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
           ],
           if (doctorName != null) ...[
             const SizedBox(height: 4),
-            Text('Dr. $doctorName',
+            Text(context.l10n.bkDoctorName(doctorName),
                 style:
                     const TextStyle(color: AppColors.textMuted, fontSize: 12)),
           ],
@@ -785,8 +806,9 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
                   isLive ? Icons.sensors_rounded : Icons.login_rounded,
                   size: 18,
                 ),
-                label:
-                    Text(isLive ? 'Rejoindre le live' : 'S\'inscrire au live'),
+                label: Text(isLive
+                    ? context.l10n.bkJoinLive
+                    : context.l10n.bkEnrollLive),
               ),
             ),
           ],

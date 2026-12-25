@@ -2,16 +2,16 @@ import 'package:flutter/foundation.dart'
     show kIsWeb, LicenseRegistry, LicenseEntryWithLineBreaks;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:medcin_app/config/env_config.dart';
 import 'package:medcin_app/core/network/api_service.dart';
 import 'package:medcin_app/core/storage/intro_storage.dart';
+import 'package:medcin_app/core/i18n/locale_controller.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
+import 'package:medcin_app/l10n/app_localizations.dart';
 import 'package:medcin_app/data/services/chat_service.dart';
-import 'package:medcin_app/data/services/call_permissions.dart';
 import 'package:medcin_app/presentation/providers/app_providers.dart';
 import 'package:medcin_app/presentation/providers/auth_provider.dart';
 import 'package:medcin_app/presentation/router/app_router.dart';
@@ -31,9 +31,14 @@ void main() async {
   // Nassreddin — read before runApp so the home screen can decide synchronously
   // whether the first-launch guide is owed.
   await IntroStorage.load();
+  // Nassreddin — saved language (fr/ar), so the first frame is already in the
+  // right language and direction.
+  await LocaleController.instance.load();
   if (!kIsWeb) {
     await OneSignal.initialize(EnvConfig.oneSignalAppId);
-    await OneSignal.Notifications.requestPermission(true);
+    // Nassreddin — no system prompt on first launch (Dec 2026): the
+    // notification permission is asked once after sign-in (AuthProvider),
+    // camera and microphone only when a call or live is joined (RoomWebview).
   }
   ApiService.setSessionExpiredHandler(() async {
     ChatService.instance.dispose();
@@ -55,14 +60,6 @@ class _FamilyHealthAppState extends State<FamilyHealthApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // Nassreddin — camera and microphone are required for calls and lives.
-    // Ask right after the first frame, once the notification prompt has been
-    // handled, so the person sees the app behind the system dialogs.
-    if (!kIsWeb) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        CallPermissions.requestAtLaunch();
-      });
-    }
   }
 
   @override
@@ -84,23 +81,22 @@ class _FamilyHealthAppState extends State<FamilyHealthApp>
       splitScreenMode: true,
       builder: (context, child) {
         return AppProviders(
-          child: MaterialApp.router(
-            title: 'DrImane',
-            debugShowCheckedModeBanner: false,
-            // Nassreddin — the parent app is light; AppTheme.dark() stays
-            // available for the doctor screens, which scope it themselves.
-            theme: AppTheme.light(),
-            routerConfig: appRouter,
-            locale: const Locale('fr'),
-            supportedLocales: const [
-              Locale('fr'),
-              Locale('en'),
-            ],
-            localizationsDelegates: const [
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
+          // Nassreddin — rebuilds the app when the language switch is used;
+          // locale `ar` turns every screen right-to-left.
+          child: ListenableBuilder(
+            listenable: LocaleController.instance,
+            builder: (context, _) => MaterialApp.router(
+              title: 'DrImane',
+              debugShowCheckedModeBanner: false,
+              // Nassreddin — the parent app is light; AppTheme.dark() stays
+              // available for the doctor screens, which scope it themselves.
+              theme: AppTheme.light(),
+              routerConfig: appRouter,
+              locale: LocaleController.instance.locale,
+              supportedLocales: AppLocalizations.supportedLocales,
+              // Includes the Material, Widgets and Cupertino delegates.
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+            ),
           ),
         );
       },

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/presentation/widgets/primary_button.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
@@ -87,6 +88,7 @@ class _VaccinationEditSheetState extends State<VaccinationEditSheet> {
   }
 
   Future<void> _save() async {
+    final l10n = context.l10n;
     if (!_formKey.currentState!.validate()) return;
     setState(() {
       _saving = true;
@@ -117,7 +119,7 @@ class _VaccinationEditSheetState extends State<VaccinationEditSheet> {
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Erreur lors de l\'enregistrement.');
+      if (mounted) setState(() => _error = l10n.kidSaveError);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -141,8 +143,8 @@ class _VaccinationEditSheetState extends State<VaccinationEditSheet> {
             children: [
               Text(
                   widget.existing == null
-                      ? 'Nouveau vaccin'
-                      : 'Modifier le vaccin',
+                      ? context.l10n.kidNewVaccine
+                      : context.l10n.kidEditVaccine,
                   style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
@@ -150,20 +152,20 @@ class _VaccinationEditSheetState extends State<VaccinationEditSheet> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _name,
-                decoration: _dec('Nom du vaccin'),
+                decoration: _dec(context.l10n.kidVaccineName),
                 validator: (v) =>
-                    (v ?? '').trim().isEmpty ? 'Nom requis' : null,
+                    (v ?? '').trim().isEmpty ? context.l10n.kidNameRequired : null,
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: _status,
-                decoration: _dec('Statut'),
-                items: const [
+                decoration: _dec(context.l10n.kidStatus),
+                items: [
                   DropdownMenuItem(
-                      value: 'scheduled', child: Text('Planifiée')),
+                      value: 'scheduled', child: Text(context.l10n.kidVaxScheduled)),
                   DropdownMenuItem(
-                      value: 'administered', child: Text('Administrée')),
-                  DropdownMenuItem(value: 'missed', child: Text('Manquée')),
+                      value: 'administered', child: Text(context.l10n.kidVaxAdministered)),
+                  DropdownMenuItem(value: 'missed', child: Text(context.l10n.kidVaxMissed)),
                 ],
                 onChanged: (v) => setState(() => _status = v ?? 'scheduled'),
               ),
@@ -172,9 +174,9 @@ class _VaccinationEditSheetState extends State<VaccinationEditSheet> {
                 onTap: _pickScheduled,
                 borderRadius: BorderRadius.circular(16),
                 child: InputDecorator(
-                  decoration: _dec('Date prévue'),
+                  decoration: _dec(context.l10n.kidScheduledDate),
                   child: Text(
-                    _scheduled == null ? 'Aucune' : _fmt(_scheduled!),
+                    _scheduled == null ? context.l10n.kidNoDate : _fmt(_scheduled!),
                     style: TextStyle(
                         color: _scheduled == null
                             ? AppColors.textMuted
@@ -187,9 +189,9 @@ class _VaccinationEditSheetState extends State<VaccinationEditSheet> {
                 onTap: _pickAdministered,
                 borderRadius: BorderRadius.circular(16),
                 child: InputDecorator(
-                  decoration: _dec('Date administrée'),
+                  decoration: _dec(context.l10n.kidAdministeredDate),
                   child: Text(
-                    _administered == null ? 'Aucune' : _fmt(_administered!),
+                    _administered == null ? context.l10n.kidNoDate : _fmt(_administered!),
                     style: TextStyle(
                         color: _administered == null
                             ? AppColors.textMuted
@@ -220,8 +222,8 @@ class _VaccinationEditSheetState extends State<VaccinationEditSheet> {
                           child: CircularProgressIndicator(
                               strokeWidth: 2.5, color: Colors.white))
                       : Text(widget.existing == null
-                          ? 'Enregistrer'
-                          : 'Mettre à jour'),
+                          ? context.l10n.kidSave
+                          : context.l10n.kidUpdate),
                 ),
               ),
             ],

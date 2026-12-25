@@ -4,6 +4,8 @@
 // 2026-11-28).
 
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
+import 'package:medcin_app/core/i18n/app_dates.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/domain/models/appointment.dart';
@@ -43,12 +45,10 @@ class FamilyStrip extends StatelessWidget {
     required this.onGrowth,
   });
 
-  static const _days = ['', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
-  static const _months = ['', 'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
   static String when(DateTime d, {bool time = true}) {
     final l = d.toLocal();
-    final day = '${_days[l.weekday]} ${l.day} ${_months[l.month]}';
+    final day = '${AppDates.weekday(l.weekday)} ${l.day} ${AppDates.month(l.month)}';
     if (!time) return day;
     final hh = l.hour.toString().padLeft(2, '0');
     final mm = l.minute.toString().padLeft(2, '0');
@@ -60,6 +60,7 @@ class FamilyStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = data;
+    final l10n = context.l10n;
     return Container(
       decoration: BoxDecoration(gradient: AppGradients.tile, borderRadius: AppRadius.lgAll, boxShadow: AppShadows.card),
       child: Column(
@@ -67,7 +68,7 @@ class FamilyStrip extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-            child: Text('Votre famille', style: AppTypography.display(15)),
+            child: Text(l10n.familyTitle, style: AppTypography.display(15)),
           ),
           if (d == null)
             SkeletonPulse(child: Column(children: [_skeletonRow(), _divider(), _skeletonRow(), _divider(), _skeletonRow()]))
@@ -75,12 +76,12 @@ class FamilyStrip extends StatelessWidget {
             _row(
               icon: Icons.calendar_month_rounded,
               gradient: AppGradients.amber,
-              iconColor: AppColors.forest,
-              label: 'Prochain rendez-vous',
+              iconColor: AppColors.onAmber,
+              label: l10n.nextAppointment,
               value: d.nextAppointment?.scheduledAt == null
-                  ? 'Aucun rendez\u2011vous'
+                  ? l10n.noAppointment
                   : '${when(d.nextAppointment!.scheduledAt!)} · ${d.nextAppointment!.childName}',
-              cta: d.nextAppointment == null ? 'Prendre rendez-vous' : null,
+              cta: d.nextAppointment == null ? l10n.tourRdvTitle : null,
               onTap: onAppointments,
             ),
             _divider(),
@@ -88,11 +89,11 @@ class FamilyStrip extends StatelessWidget {
               icon: Icons.vaccines_rounded,
               gradient: AppGradients.sage,
               iconColor: Colors.white,
-              label: 'Vaccins',
+              label: l10n.vaccinesLabel,
               value: d.vaccinesDue == 0
-                  ? (d.vaccinesChild == null ? 'Carnet à compléter' : 'À jour, rien à prévoir')
-                  : '${d.vaccinesDue} à prévoir${d.vaccinesChild == null ? '' : ' · ${d.vaccinesChild!.firstName}'}',
-              cta: d.vaccinesDue == 0 && d.vaccinesChild == null ? 'Voir le carnet' : null,
+                  ? (d.vaccinesChild == null ? l10n.recordToComplete : l10n.vaccinesUpToDate)
+                  : '${l10n.vaccinesDueCount(d.vaccinesDue)}${d.vaccinesChild == null ? '' : ' · ${d.vaccinesChild!.firstName}'}',
+              cta: d.vaccinesDue == 0 && d.vaccinesChild == null ? l10n.seeRecord : null,
               onTap: onVaccines,
             ),
             _divider(),
@@ -100,9 +101,9 @@ class FamilyStrip extends StatelessWidget {
               icon: Icons.monitor_weight_rounded,
               gradient: AppGradients.tan,
               iconColor: AppColors.forest,
-              label: 'Dernière mesure',
-              value: d.lastMeasure == null ? 'Aucune mesure encore' : _measureText(d.lastMeasure!, d.measureChild),
-              cta: d.lastMeasure == null ? 'Ajouter la première' : null,
+              label: l10n.lastMeasure,
+              value: d.lastMeasure == null ? l10n.noMeasureYet : _measureText(context, d.lastMeasure!, d.measureChild),
+              cta: d.lastMeasure == null ? l10n.addFirstMeasure : null,
               onTap: onGrowth,
             ),
           ],
@@ -112,13 +113,14 @@ class FamilyStrip extends StatelessWidget {
     );
   }
 
-  String _measureText(GrowthMeasurement m, Child? c) {
+  String _measureText(BuildContext context, GrowthMeasurement m, Child? c) {
+    final l10n = context.l10n;
     final parts = <String>[
-      if (m.weight != null) '${_num(m.weight!)} kg',
-      if (m.height != null) '${_num(m.height!)} cm',
+      if (m.weight != null) '${_num(m.weight!)} ${l10n.unitKg}',
+      if (m.height != null) '${_num(m.height!)} ${l10n.unitCm}',
     ];
     final at = DateTime.tryParse(m.measuredAt);
-    final tail = [if (c != null) c.firstName, if (at != null) when(at, time: false)].join(', ');
+    final tail = [if (c != null) c.firstName, if (at != null) when(at, time: false)].join(l10n.listSeparator);
     return [parts.join(' · '), if (tail.isNotEmpty) tail].join(' — ');
   }
 
@@ -154,7 +156,7 @@ class FamilyStrip extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 12, 10),
         child: Row(
           children: [
             Container(
@@ -182,7 +184,7 @@ class FamilyStrip extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: const BoxDecoration(color: AppColors.amber, borderRadius: AppRadius.pillAll),
-                child: Text(cta, style: AppTypography.sans(10.5, weight: FontWeight.w800, color: AppColors.forest)),
+                child: Text(cta, style: AppTypography.sans(10.5, weight: FontWeight.w800, color: AppColors.onAmber)),
               )
             else
               const Icon(Icons.chevron_right_rounded, color: AppColors.border, size: 22),

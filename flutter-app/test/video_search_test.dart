@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medcin_app/core/search/video_search.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
@@ -77,6 +78,9 @@ void main() {
     final controller = TextEditingController();
     var query = '';
     await tester.pumpWidget(MaterialApp(
+        locale: const Locale('fr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
       theme: AppTheme.light(),
       home: Scaffold(
         body: StatefulBuilder(
@@ -119,6 +123,9 @@ void main() {
       (tester) async {
     var cleared = false;
     await tester.pumpWidget(MaterialApp(
+        locale: const Locale('fr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
       theme: AppTheme.light(),
       home: Scaffold(
         body: VideoSearchEmptyState(

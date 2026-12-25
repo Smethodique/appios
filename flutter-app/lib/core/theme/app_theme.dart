@@ -21,6 +21,9 @@ import 'package:medcin_app/core/theme/app_tokens.dart';
 /// which includes both families). For production, bundling the .ttf files
 /// under assets/fonts/ removes the first-launch network fetch.
 abstract final class AppTypography {
+  /// Arabic glyphs come from Cairo (bundled, see pubspec `fonts:`).
+  static const List<String> arabicFallback = ['Cairo'];
+
   /// Rounded display face for headings. Fredoka ships w300–w700.
   static TextStyle display(double size, {Color? color, double height = 1.2}) =>
       GoogleFonts.fredoka(
@@ -28,7 +31,7 @@ abstract final class AppTypography {
         fontWeight: FontWeight.w600,
         color: color ?? AppColors.forest,
         height: height,
-      );
+      ).copyWith(fontFamilyFallback: arabicFallback);
 
   /// Workhorse sans. Nunito ships w200–w900.
   static TextStyle sans(
@@ -44,7 +47,7 @@ abstract final class AppTypography {
         color: color ?? AppColors.textPrimary,
         height: height,
         letterSpacing: letterSpacing,
-      );
+      ).copyWith(fontFamilyFallback: arabicFallback);
 
   static TextTheme textTheme(Color onSurface, Color muted) => TextTheme(
         displayLarge: display(28, color: onSurface),
@@ -91,6 +94,7 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      fontFamilyFallback: AppTypography.arabicFallback,
       brightness: Brightness.light,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.canvas,
@@ -274,6 +278,7 @@ class AppTheme {
     );
     return ThemeData(
       useMaterial3: true,
+      fontFamilyFallback: AppTypography.arabicFallback,
       brightness: Brightness.dark,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.stage,

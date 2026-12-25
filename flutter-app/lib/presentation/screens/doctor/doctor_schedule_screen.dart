@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/data/services/appointment_service.dart';
 
 class DoctorScheduleScreen extends StatefulWidget {
@@ -14,15 +15,18 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
   bool _saving = false;
   String? _error;
 
-  static const _labels = [
-    'Lundi',
-    'Mardi',
-    'Mercredi',
-    'Jeudi',
-    'Vendredi',
-    'Samedi',
-    'Dimanche',
-  ];
+  List<String> get _labels {
+    final l10n = context.l10n;
+    return [
+      l10n.drDayMonday,
+      l10n.drDayTuesday,
+      l10n.drDayWednesday,
+      l10n.drDayThursday,
+      l10n.drDayFriday,
+      l10n.drDaySaturday,
+      l10n.drDaySunday,
+    ];
+  }
 
   @override
   void initState() {
@@ -39,7 +43,7 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
       final days = await AppointmentService.instance.fetchMySchedule();
       if (mounted) setState(() => _days = days);
     } on Exception {
-      if (mounted) setState(() => _error = 'Erreur de chargement.');
+      if (mounted) setState(() => _error = appL10n.drLoadError);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -69,14 +73,14 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
         builder: (ctx, setSheet) => Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('${_labels[index]} — Horaires',
+            Text(ctx.l10n.drHoursTitle(_labels[index]),
                 style: const TextStyle(
                     color: Color(0xFFBD7F66),
                     fontSize: 17,
                     fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
-            const Text('Laissez le jour vide pour fermer.',
-                style: TextStyle(color: Color(0xFF8B8173), fontSize: 12)),
+            Text(ctx.l10n.drLeaveDayEmpty,
+                style: const TextStyle(color: Color(0xFF8B8173), fontSize: 12)),
             const SizedBox(height: 20),
             Row(children: [
               Expanded(
@@ -86,7 +90,7 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
                     if (p != null) setSheet(() => start = p);
                   },
                   icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                  label: Text('Début ${start.format(ctx)}'),
+                  label: Text(ctx.l10n.drStartAt(start.format(ctx))),
                   style: OutlinedButton.styleFrom(
                       foregroundColor: const Color(0xFFBD7F66),
                       side: const BorderSide(color: Color(0xFFC9D6CE)),
@@ -101,7 +105,7 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
                     if (p != null) setSheet(() => end = p);
                   },
                   icon: const Icon(Icons.stop_rounded, size: 18),
-                  label: Text('Fin ${end.format(ctx)}'),
+                  label: Text(ctx.l10n.drEndAt(end.format(ctx))),
                   style: OutlinedButton.styleFrom(
                       foregroundColor: const Color(0xFFBD7F66),
                       side: const BorderSide(color: Color(0xFFC9D6CE)),
@@ -114,8 +118,8 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
               Expanded(
                 child: OutlinedButton(
                   onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('Fermer le jour',
-                      style: TextStyle(color: Color(0xFFEF4444))),
+                  child: Text(ctx.l10n.drCloseDay,
+                      style: const TextStyle(color: Color(0xFFEF4444))),
                 ),
               ),
               const SizedBox(width: 12),
@@ -134,8 +138,8 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
-                  child: const Text('Enregistrer',
-                      style: TextStyle(fontWeight: FontWeight.w700)),
+                  child: Text(ctx.l10n.drSave,
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
                 ),
               ),
             ]),
@@ -155,6 +159,7 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
   }
 
   Future<void> _save() async {
+    final l10n = context.l10n;
     setState(() => _saving = true);
     try {
       final cleanDays = _days
@@ -173,7 +178,7 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
     } on Exception {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Erreur d\'enregistrement.')));
+            SnackBar(content: Text(l10n.drSaveError)));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -192,8 +197,8 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F1EA),
       appBar: AppBar(
-        title: const Text('Mon planning',
-            style: TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(context.l10n.drMySchedule,
+            style: const TextStyle(fontWeight: FontWeight.w700)),
         backgroundColor: const Color(0xFFBD7F66),
         foregroundColor: Colors.white,
       ),
@@ -210,7 +215,9 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
                       return ElevatedButton.icon(
                         onPressed: _saving ? null : _save,
                         icon: const Icon(Icons.save_rounded, size: 18),
-                        label: Text(_saving ? 'Enregistrement…' : 'Enregistrer le planning'),
+                        label: Text(_saving
+                            ? context.l10n.drSaving
+                            : context.l10n.drSaveSchedule),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFFBD7F66),
                           foregroundColor: Colors.white,
@@ -251,7 +258,7 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
                                       fontSize: 15)),
                               const SizedBox(height: 3),
                               Text(
-                                enabled ? '$start – $end' : 'Fermé',
+                                enabled ? '$start – $end' : context.l10n.drClosed,
                                 style: TextStyle(
                                   color: enabled
                                       ? const Color(0xFFBD7F66)
@@ -266,13 +273,13 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
                         ),
                         if (enabled)
                           IconButton(
-                            tooltip: 'Fermer ce jour',
+                            tooltip: context.l10n.drCloseThisDay,
                             onPressed: () => _clearDay(i),
                             icon: const Icon(Icons.close_rounded,
                                 color: Color(0xFFEF4444), size: 20),
                           ),
                         IconButton(
-                          tooltip: 'Modifier',
+                          tooltip: context.l10n.drEdit,
                           onPressed: () => _pickHours(i),
                           icon: const Icon(Icons.edit_rounded,
                               color: Color(0xFFBD7F66), size: 20),

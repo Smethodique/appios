@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/presentation/screens/doctor/room_webview.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
@@ -56,6 +57,7 @@ class _CallScreenState extends State<CallScreen> {
   }
 
   Future<void> _startCall(_Parent parent) async {
+    final l10n = context.l10n;
     setState(() => _loading = true);
     try {
       final r = await ApiService.post(ApiConfig.callsEndpoint,
@@ -63,13 +65,13 @@ class _CallScreenState extends State<CallScreen> {
       final call = (r is Map) ? (r['call'] as Map?) : null;
       final url = call?['url'] as String?;
       if (url == null || url.isEmpty) {
-        throw ApiException(message: 'Impossible de créer l\'appel', statusCode: 0);
+        throw ApiException(message: l10n.drCallCreateFailed, statusCode: 0);
       }
       if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => RoomWebviewScreen(
               url: url,
-              title: 'Appel — ${parent.name}',
+              title: l10n.drCallTitle(parent.name),
               roomName: call?['room_name'] as String?,
               isOwner: true)));
     } on ApiException catch (e) {
@@ -89,8 +91,8 @@ class _CallScreenState extends State<CallScreen> {
       appBar: AppBar(
         backgroundColor: const Color(0xFFBD7F66),
         foregroundColor: Colors.white,
-        title: const Text('Appels vidéo',
-            style: TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(context.l10n.drVideoCallsTitle,
+            style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator(color: Color(0xFFBD7F66)))
@@ -102,8 +104,8 @@ class _CallScreenState extends State<CallScreen> {
                       const Icon(Icons.phone_in_talk_rounded,
                           color: Colors.white24, size: 64),
                       const SizedBox(height: 14),
-                      const Text('Aucun parent dans vos contacts',
-                          style: TextStyle(color: Colors.white54)),
+                      Text(context.l10n.drNoParentContacts,
+                          style: const TextStyle(color: Colors.white54)),
                       if (_error != null) ...[
                         const SizedBox(height: 8),
                         Text(_error!, style: const TextStyle(color: Color(0xFFFCA5A5))),
@@ -112,8 +114,8 @@ class _CallScreenState extends State<CallScreen> {
                       TextButton.icon(
                         onPressed: _refresh,
                         icon: const Icon(Icons.refresh_rounded),
-                        label: const Text('Actualiser',
-                            style: TextStyle(color: Colors.white70)),
+                        label: Text(context.l10n.drRefresh,
+                            style: const TextStyle(color: Colors.white70)),
                       ),
                     ],
                   ),
@@ -154,7 +156,7 @@ class _CallScreenState extends State<CallScreen> {
                           trailing: IconButton(
                             icon: const Icon(Icons.videocam_rounded,
                                 color: Color(0xFFBD7F66), size: 26),
-                            tooltip: 'Appeler',
+                            tooltip: context.l10n.drCallAction,
                             onPressed: () => _startCall(p),
                           ),
                         ),

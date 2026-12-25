@@ -9,6 +9,6 @@ class PrivacyPolicyScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const LegalDocumentScreen(document: LegalDefaults.privacy);
+    return LegalDocumentScreen(document: LegalDefaults.privacy);
   }
 }

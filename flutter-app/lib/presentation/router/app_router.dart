@@ -18,6 +18,11 @@ import 'package:medcin_app/presentation/screens/subscription_screen.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
+// Nassreddin — one navigator key per bottom-bar tab, so tapping the tab that
+// is already open can close the pages pushed on top of it (Dec 2026).
+final List<GlobalKey<NavigatorState>> shellBranchKeys =
+    List.generate(5, (_) => GlobalKey<NavigatorState>());
+
 final GoRouter appRouter = GoRouter(
   navigatorKey: rootNavigatorKey,
   initialLocation: '/splash',
@@ -85,6 +90,7 @@ final GoRouter appRouter = GoRouter(
           MainShell(navigationShell: navigationShell),
       branches: [
         StatefulShellBranch(
+          navigatorKey: shellBranchKeys[0],
           routes: [
             GoRoute(
               path: '/',
@@ -93,6 +99,7 @@ final GoRouter appRouter = GoRouter(
           ],
         ),
         StatefulShellBranch(
+          navigatorKey: shellBranchKeys[1],
           routes: [
             GoRoute(
               path: '/children',
@@ -101,6 +108,7 @@ final GoRouter appRouter = GoRouter(
           ],
         ),
         StatefulShellBranch(
+          navigatorKey: shellBranchKeys[2],
           routes: [
             GoRoute(
               path: '/subscription',
@@ -109,6 +117,7 @@ final GoRouter appRouter = GoRouter(
           ],
         ),
         StatefulShellBranch(
+          navigatorKey: shellBranchKeys[3],
           routes: [
             GoRoute(
               path: '/messages',
@@ -117,6 +126,7 @@ final GoRouter appRouter = GoRouter(
           ],
         ),
         StatefulShellBranch(
+          navigatorKey: shellBranchKeys[4],
           routes: [
             GoRoute(
               path: '/profile',
