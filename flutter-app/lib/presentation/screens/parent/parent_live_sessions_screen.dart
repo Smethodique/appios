@@ -1,16 +1,15 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/i18n/locale_controller.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
-import 'package:http/http.dart' as http;
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/presentation/screens/doctor/room_webview.dart';
 import 'package:medcin_app/presentation/screens/subscription_screen.dart';
 import 'package:medcin_app/core/errors/api_exception.dart';
 import 'package:medcin_app/core/network/api_service.dart';
+import 'package:medcin_app/core/network/pusher_auth.dart';
 import 'package:medcin_app/data/services/live_credit_service.dart';
 import 'package:medcin_app/domain/models/live_credits.dart';
 import 'package:medcin_app/presentation/widgets/live_credit_pill.dart';
@@ -60,9 +59,10 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
   }
 
   Future<void> _subscribeToLives() async {
+    if (!ApiService.isLoggedIn) return;
     try {
-      _pusher = PusherChannelsFlutter.getInstance();
-      await _pusher!.init(
+      final pusher = PusherChannelsFlutter.getInstance();
+      await pusher.init(
         apiKey: ApiConfig.pusherAppKey,
         cluster: ApiConfig.pusherCluster,
         useTLS: true,
@@ -88,34 +88,15 @@ class _ParentLiveSessionsScreenState extends State<ParentLiveSessionsScreen> {
           debugPrint('[Lives] Pusher: $prev -> $state');
         },
         onAuthorizer: (channelName, socketId, options) =>
-            _authorize(channelName, socketId),
+            pusherAuthorize(channelName, socketId),
       );
-      _pusher!.subscribe(channelName: 'lives');
-      _pusher!.connect();
+      if (!mounted || !ApiService.isLoggedIn) return;
+      _pusher = pusher;
+      await pusher.subscribe(channelName: 'lives');
+      await pusher.connect();
     } catch (e) {
       debugPrint('[Lives] Pusher subscribe failed: $e');
     }
-  }
-
-  Future<Map<String, dynamic>> _authorize(
-      String? channelName, String socketId) async {
-    final token = ApiService.token;
-    try {
-      final resp = await http.post(
-        Uri.parse(ApiConfig.pusherAuthEndpoint),
-        headers: {
-          'Authorization': 'Bearer ${token ?? ''}',
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: jsonEncode({'channel_name': channelName, 'socket_id': socketId}),
-      );
-      if (resp.statusCode == 200) {
-        final decoded = jsonDecode(resp.body);
-        if (decoded is Map) return Map<String, dynamic>.from(decoded);
-      }
-    } catch (_) {}
-    return {};
   }
 
   void _disconnectPusher() {

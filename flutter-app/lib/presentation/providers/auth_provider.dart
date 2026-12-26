@@ -174,10 +174,10 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    ChatService.instance.dispose();
     try {
       await ApiService.post(ApiConfig.logoutEndpoint);
     } catch (_) {}
-    ChatService.instance.dispose();
     await ApiService.clearToken();
     await TokenStorage.clearCredentials();
     if (!kIsWeb) await OneSignal.logout();

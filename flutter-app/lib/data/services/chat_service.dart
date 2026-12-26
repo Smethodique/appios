@@ -2,10 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/domain/models/chat.dart';
 import 'package:medcin_app/core/network/api_service.dart';
+import 'package:medcin_app/core/network/pusher_auth.dart';
 import 'package:pusher_channels_flutter/pusher_channels_flutter.dart';
 
 class ChatService {
@@ -29,6 +29,7 @@ class ChatService {
   String? _initToken;
   int? _myId;
   int? _activePeer;
+  bool _initializing = false;
 
   bool get isReady => _pusher != null;
 
@@ -36,25 +37,30 @@ class ChatService {
 
   bool get isDoctor => ApiService.isDoctor;
 
+  /// Subscribe only once login has finished and the token is in secure storage.
   Future<void> init() async {
-    final token = ApiService.token;
-    if (token == null || token.isEmpty) return;
-    if (_initToken == token && _pusher != null) return;
-
-    dispose();
-
-    try {
-      final me = await ApiService.get(ApiConfig.userEndpoint);
-      _myId = (me['id'] as num?)?.toInt();
-    } catch (_) {
-      return;
-    }
-
-    _initToken = token;
+    if (!ApiService.isLoggedIn) return;
+    if (_initializing) return;
+    if (_initToken == ApiService.token && _pusher != null) return;
+    _initializing = true;
 
     try {
-      _pusher = PusherChannelsFlutter.getInstance();
-      await _pusher!.init(
+      dispose();
+
+      try {
+        final me = await ApiService.get(ApiConfig.userEndpoint);
+        _myId = (me['id'] as num?)?.toInt();
+      } catch (_) {
+        return;
+      }
+
+      // The token or session may have changed while /user was in flight.
+      final token = ApiService.token;
+      final myId = _myId;
+      if (token == null || token.isEmpty || myId == null) return;
+
+      final pusher = PusherChannelsFlutter.getInstance();
+      await pusher.init(
         apiKey: ApiConfig.pusherAppKey,
         cluster: ApiConfig.pusherCluster,
         useTLS: true,
@@ -72,69 +78,48 @@ class ChatService {
           debugPrint('Pusher: $prev -> $state');
         },
         onAuthorizer: (channelName, socketId, options) =>
-            _authorize(channelName, socketId),
+            pusherAuthorize(channelName, socketId),
       );
 
-      _pusher!.onConnectionStateChange = (state, prev) {
+      // Logout can run while init() awaits pusher.init().
+      if (!ApiService.isLoggedIn || ApiService.token != token) {
+        await _teardown(pusher, myId);
+        return;
+      }
+
+      _pusher = pusher;
+      _initToken = token;
+      pusher.onConnectionStateChange = (state, prev) {
         connectionStatus.value = state.toLowerCase();
         if (state.toLowerCase() == 'connected') lastError.value = null;
         debugPrint('Pusher: $prev -> $state');
       };
 
-      final myId = _myId;
-      if (myId != null) {
-        _pusher!.subscribe(channelName: 'private-chat.$myId');
-      }
-
-      _pusher!.connect();
+      await pusher.subscribe(channelName: 'private-chat.$myId');
+      await pusher.connect();
       refreshUnread();
     } catch (e) {
       _pusher = null;
       _initToken = null;
       lastError.value = 'Pusher init: $e';
       debugPrint('Pusher init failed: $e');
+    } finally {
+      _initializing = false;
     }
   }
 
   Future<void> ensureConnected() async {
-    final token = ApiService.token;
-    if (token == null || token.isEmpty) return;
+    if (!ApiService.isLoggedIn) return;
     if (_pusher != null) {
       if (connectionStatus.value == 'disconnected' ||
           connectionStatus.value == 'disconnecting') {
         try {
-          _pusher!.connect();
+          await _pusher!.connect();
         } catch (_) {}
       }
       return;
     }
     await init();
-  }
-
-  Future<Map<String, dynamic>> _authorize(
-      String? channelName, String socketId) async {
-    final token = ApiService.token;
-    final senderId = socketId;
-    try {
-      final resp = await http.post(
-        Uri.parse(ApiConfig.pusherAuthEndpoint),
-        headers: {
-          'Authorization': 'Bearer ${token ?? ''}',
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: jsonEncode({'channel_name': channelName, 'socket_id': senderId}),
-      );
-      if (resp.statusCode == 200) {
-        final decoded = jsonDecode(resp.body);
-        if (decoded is Map) {
-          return Map<String, dynamic>.from(decoded);
-        }
-      }
-    } catch (e) {
-      debugPrint('Pusher auth failed: $e');
-    }
-    return <String, dynamic>{};
   }
 
   void _handleEvent(PusherEvent event) {
@@ -230,19 +215,28 @@ class ChatService {
     } catch (_) {}
   }
 
+  /// Unsubscribe and disconnect on logout / session expiry.
   void dispose() {
     final p = _pusher;
-    if (p != null) {
-      try {
-        p.unsubscribe(channelName: 'private-chat.$_myId');
-        p.disconnect();
-      } catch (_) {}
-    }
+    final myId = _myId;
     _pusher = null;
     _initToken = null;
     _myId = null;
     _activePeer = null;
     totalUnread.value = 0;
     connectionStatus.value = 'disconnected';
+    lastError.value = null;
+    if (p != null) _teardown(p, myId);
+  }
+
+  Future<void> _teardown(PusherChannelsFlutter p, int? myId) async {
+    try {
+      if (myId != null) {
+        await p.unsubscribe(channelName: 'private-chat.$myId');
+      }
+      await p.disconnect();
+    } catch (e) {
+      debugPrint('Pusher dispose failed: $e');
+    }
   }
 }
