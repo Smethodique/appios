@@ -2,20 +2,22 @@ import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/growth_alert_l10n.dart';
 import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/i18n/locale_controller.dart';
-// Nassreddin — empty state + add sheet.
-import 'package:medcin_app/presentation/screens/children/growth_edit_sheet.dart';
-import 'package:medcin_app/presentation/widgets/empty_state.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/data/repositories/child_repository.dart';
 import 'package:medcin_app/domain/models/child.dart';
 import 'package:medcin_app/domain/models/growth_measurement.dart';
+import 'package:medcin_app/domain/models/growth_payload.dart';
+import 'package:medcin_app/l10n/app_localizations.dart';
+import 'package:medcin_app/presentation/screens/children/growth_edit_sheet.dart';
+import 'package:medcin_app/presentation/widgets/empty_state.dart';
 import 'package:medcin_app/utils/formatters.dart';
-import 'package:medcin_app/utils/who_percentiles.dart';
 
-// Nassreddin — colours ported to the DrImane design tokens (app_tokens.dart);
-// layout and logic unchanged.
+// Nassreddin — courbes de croissance réelles (P3/P15/P50/P85/P97) tirées du
+// backend, identiques à l'admin, avec bannière d'alerte, sélecteur de vue et
+// note de référence. Remplace les courbes normalisées de who_percentiles.dart.
 
 class GrowthScreen extends StatefulWidget {
   final Child child;
@@ -28,9 +30,18 @@ class GrowthScreen extends StatefulWidget {
 }
 
 class _GrowthScreenState extends State<GrowthScreen> {
-  List<GrowthMeasurement> _items = [];
+  GrowthPayload? _payload;
   bool _loading = true;
   String? _error;
+  String _currentView = '0-36m';
+
+  // Vues du graphe (identiques à l'admin).
+  static final List<GrowthView> _allViews = [
+    GrowthView(key: '0-36m', label: '0–36 mois'),
+    GrowthView(key: '0-5y', label: '0–5 ans'),
+    GrowthView(key: '5-16y', label: '5–16 ans'),
+    GrowthView(key: '0-16y', label: '0–16 ans'),
+  ];
 
   @override
   void initState() {
@@ -38,20 +49,23 @@ class _GrowthScreenState extends State<GrowthScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({String? view}) async {
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final items = await ChildRepository.growthData(widget.childId);
-      items.sort((a, b) {
-        final da = a.measuredDateTime;
-        final db = b.measuredDateTime;
-        if (da == null || db == null) return 0;
-        return da.compareTo(db);
-      });
-      if (mounted) setState(() => _items = items);
+      final payload = await ChildRepository.growthDataFull(
+        widget.childId,
+        view: view ?? _currentView,
+      );
+      if (mounted) {
+        setState(() {
+          _payload = payload;
+          _currentView = payload.view.isNotEmpty ? payload.view : _currentView;
+          _loading = false;
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
     } finally {
@@ -59,32 +73,39 @@ class _GrowthScreenState extends State<GrowthScreen> {
     }
   }
 
-  DateTime? get _birthDate {
-    final s = widget.child.birthDate;
-    if (s == null || s.isEmpty) return null;
-    return DateTime.tryParse(s);
+  String? get _birthDate => widget.child.birthDate;
+
+  /// Dernière valeur affichable pour un indicateur.
+  GrowthSeriesPoint? _last(String indicator) =>
+      _payload?.lastPointFor(indicator);
+
+  /// Courbe de référence pour un indicateur.
+  GrowthCurve? _curve(String indicator) => _payload?.curveFor(indicator);
+
+  bool _hasSeries(String indicator) =>
+      _payload?.seriesFor(indicator).isNotEmpty == true;
+
+  /// Z-score de la dernière mesure pour un indicateur.
+  String _lastZ(String indicator) {
+    final p = _last(indicator);
+    final z = p?.z;
+    return z == null ? '—' : z.toStringAsFixed(1);
   }
 
-  double _ageMonths(DateTime measuredAt) {
-    final birth = _birthDate;
-    if (birth == null) return -1;
-    final months = (measuredAt.year - birth.year) * 12 +
-        (measuredAt.month - birth.month) +
-        (measuredAt.day - birth.day) / 30.44;
-    return months < 0 ? 0 : months;
+  /// Centile de la dernière mesure pour un indicateur.
+  String _lastPercentile(String indicator) {
+    final p = _last(indicator);
+    final percentile = p?.percentile;
+    return percentile == null ? '—' : percentile.toStringAsFixed(0);
   }
-
-  bool get _hasRef => _birthDate != null && widget.child.gender != null;
-
-  WhoReference get _ref => WhoReference.forGender(widget.child.gender);
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      // Nassreddin — owner: the add action must stay once entries exist (they
-      // are added many times a year); the empty state keeps its own button.
-      floatingActionButton: !_loading && (_items.isNotEmpty)
+      floatingActionButton: !_loading && _hasAnySeries
           ? FloatingActionButton.extended(
               onPressed: () async {
                 final saved = await showGrowthSheet(context, childId: widget.child.id);
@@ -94,7 +115,8 @@ class _GrowthScreenState extends State<GrowthScreen> {
               foregroundColor: AppColors.onAmber,
               shape: const RoundedRectangleBorder(borderRadius: AppRadius.pillAll),
               icon: const Icon(Icons.add_rounded),
-              label: Text(context.l10n.kidAddMeasure, style: const TextStyle(fontWeight: FontWeight.w800)),
+              label: Text(l10n.kidAddMeasure,
+                  style: const TextStyle(fontWeight: FontWeight.w800)),
             )
           : null,
       body: _loading
@@ -111,59 +133,328 @@ class _GrowthScreenState extends State<GrowthScreen> {
                       child: Text(_error!,
                           style: const TextStyle(color: AppColors.danger)),
                     ),
-                  if (_items.isNotEmpty) _summaryCard(),
-                  if (!_hasRef)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                      child: Text(
-                        context.l10n.kidWhoNeedsProfile,
-                        style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
-                      ),
-                    ),
-                  // Nassreddin — empty state with the next step.
-                  if (_items.isEmpty)
+                  if (_hasAnySeries) _summaryCard(),
+                  if (!_hasRef) _noProfileNotice(),
+                  // Bannière d'alerte de croissance (triage / PC).
+                  if (_alertEntries(context.l10n).isNotEmpty) _alertBanner(),
+                  // Sélecteur de vue.
+                  if (_hasAnySeries) _viewSelector(),
+                  // Nassreddin — empty state avec la prochaine étape.
+                  if (!_hasAnySeries)
                     EmptyState(
                       icon: Icons.monitor_weight_rounded,
-                      title: context.l10n.noMeasureYet,
-                      body: context.l10n.kidNoMeasureBody,
-                      actionLabel: context.l10n.kidAddFirstMeasure,
+                      title: l10n.noMeasureYet,
+                      body: l10n.kidNoMeasureBody,
+                      actionLabel: l10n.kidAddFirstMeasure,
                       onAction: () async {
                         final saved = await showGrowthSheet(context, childId: widget.child.id);
                         if (saved == true) _load();
                       },
                     )
-                  else if (_items.length < 2)
+                  else if (_itemsCount < 2)
                     Padding(
                       padding: const EdgeInsets.all(24),
                       child: Center(
                         child: Text(
-                          context.l10n.kidNeedTwoMeasures,
+                          l10n.kidNeedTwoMeasures,
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: AppColors.textMuted),
                         ),
                       ),
                     ),
-                  if (_hasWeight(_items)) _weightChart(),
-                  if (_hasHeight(_items)) _heightChart(),
-                  if (_hasHead(_items)) _headChart(),
-                  // Nassreddin — no history header over an empty list.
-                  if (_items.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-                    child: Text(context.l10n.kidMeasureHistory,
-                        style: const TextStyle(
-                            fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.sageText)),
-                  ),
-                  ..._items.reversed.map((m) => _measureCard(m)),
+                  if (_hasSeries('weight')) _weightChart(),
+                  if (_hasSeries('height')) _heightChart(),
+                  if (_hasSeries('bmi')) _bmiChart(),
+                  if (_hasSeries('head')) _headChart(),
+                  if (_payload != null && _payload!.measurements.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                      child: Text(l10n.kidMeasureHistory,
+                          style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.sageText)),
+                    ),
+                  ..._payload?.measurements.reversed.map((m) => _measureCard(m)).toList() ??
+                      const [],
                 ],
               ),
             ),
     );
   }
 
+  bool get _hasAnySeries =>
+      ['weight', 'height', 'bmi', 'head'].any(_hasSeries);
+
+  bool get _hasRef =>
+      _birthDate != null && widget.child.gender != null;
+
+  int get _itemsCount => _payload?.measurements.length ?? 0;
+
+  static const _levelOrder = <String, int>{
+    'critical': 4,
+    'required': 3,
+    'warning': 2,
+    'advised': 1,
+    'normal': 0,
+  };
+
+  String? _worstLevel(String? a, String? b) {
+    if (a == null) return b;
+    if (b == null) return a;
+    return (_levelOrder[a] ?? 0) >= (_levelOrder[b] ?? 0) ? a : b;
+  }
+
+  String _localizedLevel(AppLocalizations l10n, String? level) =>
+      growthLevelLabel(l10n, level) ?? level ?? '';
+
+  String _triageLabel(AppLocalizations l10n, GrowthTriage triage) =>
+      growthTriageLabel(l10n, triage.code) ?? triage.label;
+
+  String _triageMessage(AppLocalizations l10n, GrowthTriage triage) =>
+      growthTriageMessage(l10n, triage.code) ?? triage.label;
+
+  String _indicatorLabel(AppLocalizations l10n, String indicator) {
+    switch (indicator) {
+      case 'weight':
+        return l10n.kidWeight;
+      case 'height':
+        return l10n.kidHeight;
+      case 'bmi':
+        return l10n.kidBmi;
+      case 'head':
+        return l10n.kidHeadShort;
+      default:
+        return indicator;
+    }
+  }
+
+  ({String title, String message})? _pcEntry(
+      AppLocalizations l10n, GrowthPcAlert? pc) {
+    if (pc == null || !pc.isAbnormal) return null;
+    final critical = pc.level == 'critical';
+    return (
+      title: critical ? l10n.growthPcCriticalLabel : l10n.growthPcWarningLabel,
+      message: critical ? l10n.growthPcCriticalMsg : l10n.growthPcWarningMsg,
+    );
+  }
+
+  List<({String title, String message})> _entriesForEvaluation(
+      AppLocalizations l10n, GrowthEvaluation ev) {
+    final entries = <({String title, String message})>[];
+    if (ev.readOnly) return entries;
+    final triage = ev.triage;
+    if (triage != null && triage.isAbnormal) {
+      entries.add((
+        title: _triageLabel(l10n, triage),
+        message: _triageMessage(l10n, triage),
+      ));
+    }
+    final pcEntry = _pcEntry(l10n, ev.pcAlert);
+    if (pcEntry != null) entries.add(pcEntry);
+    for (final warning in ev.warnings) {
+      final indicator = _indicatorLabel(l10n, warning.indicator);
+      entries.add((
+        title: '${l10n.growthAlertTitle} · $indicator',
+        message: l10n.growthBandShiftMsg(indicator),
+      ));
+    }
+    return entries;
+  }
+
+  String? _evaluationLevel(GrowthEvaluation? ev) {
+    if (ev == null || ev.readOnly) return null;
+    String? level;
+    if (ev.triage != null && ev.triage!.isAbnormal) {
+      level = _worstLevel(level, ev.triage!.level);
+    }
+    if (ev.pcAlert != null && ev.pcAlert!.isAbnormal) {
+      level = _worstLevel(level, ev.pcAlert!.level ?? 'warning');
+    }
+    for (final warning in ev.warnings) {
+      level = _worstLevel(level, warning.level);
+    }
+    return level;
+  }
+
+  /// Dernière mesure anormale (triage, PC ou glissement de bande).
+  MapEntry<GrowthMeasurement, GrowthEvaluation>? get _latestAbnormal {
+    final payload = _payload;
+    if (payload == null) return null;
+    for (final m in payload.measurements.reversed) {
+      final ev = payload.evaluationFor(m.id);
+      if (ev != null && ev.isAbnormal) return MapEntry(m, ev);
+    }
+    return null;
+  }
+
+  /// Blocs localisés de la bannière d'alerte (dernière mesure anormale).
+  List<({String title, String message})> _alertEntries(
+      AppLocalizations l10n) {
+    final latest = _latestAbnormal;
+    if (latest != null) {
+      return _entriesForEvaluation(l10n, latest.value);
+    }
+    if (_payload?.evaluations.isNotEmpty == true) {
+      return const [];
+    }
+    // Repli si le backend ne renvoie pas les évaluations par mesure.
+    final entries = <({String title, String message})>[];
+    final triage = _payload?.triage;
+    if (triage != null && triage.isAbnormal) {
+      entries.add((
+        title: _triageLabel(l10n, triage),
+        message: _triageMessage(l10n, triage),
+      ));
+    }
+    final pcEntry = _pcEntry(l10n, _payload?.pcAlert);
+    if (pcEntry != null) entries.add(pcEntry);
+    return entries;
+  }
+
+  String? _alertLevel() {
+    final latest = _latestAbnormal;
+    if (latest != null) {
+      return _evaluationLevel(latest.value);
+    }
+    if (_payload?.evaluations.isNotEmpty == true) return null;
+    final triage = _payload?.triage;
+    final triageLevel = triage != null && triage.isAbnormal
+        ? triage.level
+        : null;
+    final pc = _payload?.pcAlert;
+    final pcLevel = pc != null && pc.isAbnormal ? (pc.level ?? 'warning') : null;
+    return _worstLevel(triageLevel, pcLevel);
+  }
+
+  Color _alertColor(String? level) {
+    switch (level) {
+      case 'critical':
+        return AppColors.danger;
+      case 'warning':
+        return AppColors.amberText;
+      case 'required':
+      case 'advised':
+        return AppColors.sageText;
+      default:
+        return AppColors.textMuted;
+    }
+  }
+
+  Color _alertTint(String? level) {
+    switch (level) {
+      case 'critical':
+        return AppColors.dangerTint;
+      case 'warning':
+        return AppColors.amberTint;
+      case 'required':
+      case 'advised':
+        return AppColors.sageTint;
+      default:
+        return AppColors.textMuted.withValues(alpha: 0.12);
+    }
+  }
+
+  Widget _noProfileNotice() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+      child: Text(
+        context.l10n.kidWhoNeedsProfile,
+        style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+      ),
+    );
+  }
+
+  Widget _alertBanner() {
+    final l10n = context.l10n;
+    final entries = _alertEntries(l10n);
+    final level = _alertLevel();
+    final color = _alertColor(level);
+    final levelLabel = _localizedLevel(l10n, level);
+    final latest = _latestAbnormal;
+    final date = latest?.key.measuredAt != null
+        ? Formatters.date(latest!.key.measuredAt)
+        : null;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: _alertTint(level),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.warning_rounded, color: color, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.growthAlertTitle,
+                        style: TextStyle(
+                            color: color,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13),
+                      ),
+                    ),
+                    if (levelLabel.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          levelLabel,
+                          style: TextStyle(
+                              color: color,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 11),
+                        ),
+                      ),
+                  ],
+                ),
+                if (date != null && date.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    l10n.growthMeasureOfDate(date),
+                    style: TextStyle(
+                        color: color.withValues(alpha: 0.85),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600),
+                  ),
+                ],
+                for (final entry in entries) ...[
+                  const SizedBox(height: 8),
+                  Text(entry.title,
+                      style: TextStyle(
+                          color: color,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12.5)),
+                  const SizedBox(height: 2),
+                  Text(entry.message,
+                      style: TextStyle(
+                          color: color, fontSize: 12.5, height: 1.35)),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _summaryCard() {
     final l10n = context.l10n;
-    final last = _items.last;
+    final last = _payload?.measurements.last;
+    if (last == null) return const SizedBox.shrink();
     final vitals = <Widget>[
       if (last.temperature != null)
         _summaryItem(last.temperature, '°C', l10n.kidTemperature, decimals: 1),
@@ -235,141 +526,148 @@ class _GrowthScreenState extends State<GrowthScreen> {
     );
   }
 
-  bool _hasWeight(List<GrowthMeasurement> items) =>
-      items.where((m) => m.weight != null).length >= 2;
-  bool _hasHeight(List<GrowthMeasurement> items) =>
-      items.where((m) => m.height != null).length >= 2;
-  bool _hasHead(List<GrowthMeasurement> items) =>
-      items.where((m) => m.headCircumference != null).length >= 2;
-
-  Widget _weightChart() {
-    return _metricChartCard(
-      title: context.l10n.kidWeightKg,
-      dataColor: AppColors.sage,
-      metric: 0,
-      unit: context.l10n.unitKg,
-      yPadding: 2,
-      points: _items
-          .where((m) => m.weight != null)
-          .map((m) => (
-                x: _hasRef
-                    ? _ageMonths(m.measuredDateTime!)
-                    : _indexOf(m).toDouble(),
-                y: m.weight!,
-                label:
-                    '${Formatters.date(m.measuredAt)} · ${m.weight!.toStringAsFixed(1)} ${context.l10n.unitKg}',
-              ))
-          .toList(),
+  // ── Sélecteur de vue ──
+  Widget _viewSelector() {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+      height: 40,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: _allViews.map((v) {
+          final active = _currentView == v.key;
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: FilterChip(
+              label: Text(v.label,
+                  style: TextStyle(
+                      color: active ? Colors.white : AppColors.textSecondary,
+                      fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                      fontSize: 12.5)),
+              selected: active,
+              onSelected: (_) => _load(view: v.key),
+              backgroundColor: Colors.white,
+              selectedColor: AppColors.sage,
+              checkmarkColor: Colors.white,
+              side: BorderSide(
+                  color: active ? AppColors.sage : AppColors.border,
+                  width: 1),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20)),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+            ),
+          );
+        }).toList(),
+      ),
     );
   }
 
-  Widget _heightChart() {
-    return _metricChartCard(
-      title: context.l10n.kidHeightCm,
-      dataColor: AppColors.sage,
-      metric: 1,
-      unit: context.l10n.unitCm,
-      yPadding: 5,
-      points: _items
-          .where((m) => m.height != null)
-          .map((m) => (
-                x: _hasRef
-                    ? _ageMonths(m.measuredDateTime!)
-                    : _indexOf(m).toDouble(),
-                y: m.height!,
-                label:
-                    '${Formatters.date(m.measuredAt)} · ${m.height!.toStringAsFixed(1)} ${context.l10n.unitCm}',
-              ))
-          .toList(),
-    );
-  }
-
+  // ── Graphiques ──
+  Widget _weightChart() => _indicatorChart(
+        key: 'weight',
+        title: context.l10n.kidWeightKg,
+        unit: context.l10n.unitKg,
+        color: AppColors.sage,
+        refNote: 'Courbe 0–16 ans (table fournie · 11–16 ans : GCEP) · Z-score OMS 0–10 ans',
+      );
+  Widget _heightChart() => _indicatorChart(
+        key: 'height',
+        title: context.l10n.kidHeightCm,
+        unit: context.l10n.unitCm,
+        color: AppColors.sage,
+        refNote: 'Référence OMS 0–16 ans',
+      );
+  Widget _bmiChart() => _indicatorChart(
+        key: 'bmi',
+        title: context.l10n.kidBmi,
+        unit: '',
+        color: AppColors.sage,
+        refNote: 'Référence OMS 0–16 ans',
+      );
   Widget _headChart() {
-    return _metricChartCard(
+    final from = _payload?.range.firstOrNull ?? 0;
+    final hide = from >= 60;
+    return _indicatorChart(
+      key: 'head',
       title: context.l10n.kidHeadCm,
-      dataColor: AppColors.amber,
-      metric: 0,
       unit: context.l10n.unitCm,
-      yPadding: 2,
-      showWho: false,
-      points: _items
-          .where((m) => m.headCircumference != null)
-          .map((m) => (
-                x: _hasRef
-                    ? _ageMonths(m.measuredDateTime!)
-                    : _indexOf(m).toDouble(),
-                y: m.headCircumference!,
-                label:
-                    '${Formatters.date(m.measuredAt)} · ${m.headCircumference!.toStringAsFixed(1)} ${context.l10n.unitCm}',
-              ))
-          .toList(),
+      color: AppColors.amber,
+      refNote: hide
+          ? 'Pas de référence OMS à cet âge (PC : 0–5 ans uniquement)'
+          : 'Référence OMS 0–5 ans',
+      hideReference: hide,
     );
   }
 
-  int _indexOf(GrowthMeasurement m) => _items.indexOf(m);
-
-  Widget _metricChartCard({
+  Widget _indicatorChart({
+    required String key,
     required String title,
-    required Color dataColor,
-    required int metric,
     required String unit,
-    required double yPadding,
-    required List<({double x, double y, String label})> points,
-    bool showWho = true,
+    required Color color,
+    required String refNote,
+    bool hideReference = false,
   }) {
-    final ys = points.map((p) => p.y).toList();
-    double axisMin;
-    double axisMax;
-    if (points.length == 1) {
-      axisMin = points.first.y - yPadding;
-      axisMax = points.first.y + yPadding;
-    } else {
-      axisMin = ys.reduce(math.min) - yPadding;
-      axisMax = ys.reduce(math.max) + yPadding;
+    final series = _payload!.seriesFor(key);
+    final curve = _curve(key);
+    final from = _payload!.range.firstOrNull ?? 0;
+    final to = _payload!.range.lastOrNull ?? 192;
+    final l10n = context.l10n;
+
+    final last = _last(key);
+    final showRef = curve != null && !hideReference && curve.points.isNotEmpty;
+
+    // Points des courbes de référence.
+    final p3 = <FlSpot>[];
+    final p15 = <FlSpot>[];
+    final p50 = <FlSpot>[];
+    final p85 = <FlSpot>[];
+    final p97 = <FlSpot>[];
+    if (showRef) {
+      for (final pt in curve.points) {
+        if (pt.months < from - 1e-6 || pt.months > to + 1e-6) continue;
+        p3.add(FlSpot(pt.months, pt.p3() ?? 0));
+        p15.add(FlSpot(pt.months, pt.p15() ?? 0));
+        p50.add(FlSpot(pt.months, pt.p50() ?? 0));
+        p85.add(FlSpot(pt.months, pt.p85() ?? 0));
+        p97.add(FlSpot(pt.months, pt.p97() ?? 0));
+      }
     }
-    if (axisMin < 0) axisMin = 0;
-    if (points.isEmpty) {
-      axisMin = 0;
-      axisMax = 10;
+
+    // Points de l'enfant (trajectoire), dans l'ordre des mesures.
+    final child = <FlSpot>[];
+    final labelsByX = <String, String>{};
+    for (final pt in series) {
+      if (pt.months < from - 1e-6 || pt.months > to + 1e-6) continue;
+      child.add(FlSpot(pt.months, pt.value));
+      labelsByX[pt.months.toStringAsFixed(3)] =
+          '${Formatters.date(pt.measuredAt ?? '')} · ${pt.value.toStringAsFixed(2)} $unit';
     }
-    if (axisMax - axisMin < 1e-6) axisMax = axisMin + yPadding * 2;
 
-    final maxDataX =
-        points.fold<double>(0, (mx, p) => p.x > mx ? p.x : mx);
-    final maxX = (math.max(maxDataX + 0.5, 1.0) * 100).round() / 100;
+    // Borne Y : bornes de référence + valeurs de l'enfant.
+    double axisMin = 0, axisMax = 10;
+    final ys = <double>[];
+    if (showRef) {
+      for (final pt in curve.points) {
+        if (pt.months < from - 1e-6 || pt.months > to + 1e-6) continue;
+        ys.add(pt.p3() ?? 0);
+        ys.add(pt.p97() ?? 0);
+      }
+    }
+    for (final pt in child) {
+      ys.add(pt.y);
+    }
+    if (ys.isNotEmpty) {
+      axisMin = ys.reduce(math.min);
+      axisMax = ys.reduce(math.max);
+      final pad = (axisMax - axisMin).abs() * 0.10 + 1;
+      axisMin = math.max(0, axisMin - pad);
+      axisMax = axisMax + pad;
+    }
+    if (axisMax - axisMin < 1e-6) axisMax = axisMin + 5;
 
-    final who = (_hasRef && showWho) ? _ref : null;
-    final p3 = who == null
-        ? const <FlSpot>[]
-        : _whoCurve(
-            metric: metric,
-            pick: (a) => who.p3At(metric, a),
-            upToX: maxX,
-            axisMin: axisMin,
-            axisMax: axisMax);
-    final p50 = who == null
-        ? const <FlSpot>[]
-        : _whoCurve(
-            metric: metric,
-            pick: (a) => who.p50At(metric, a),
-            upToX: maxX,
-            axisMin: axisMin,
-            axisMax: axisMax);
-    final p97 = who == null
-        ? const <FlSpot>[]
-        : _whoCurve(
-            metric: metric,
-            pick: (a) => who.p97At(metric, a),
-            upToX: maxX,
-            axisMin: axisMin,
-            axisMax: axisMax);
-
-    final xInterval =
-        maxX <= 6 ? 1.0 : (maxX / 6).ceilToDouble().clamp(1.0, 24.0);
+    final maxDataX = child.fold<double>(0, (mx, p) => p.x > mx ? p.x : mx);
+    final maxX = math.max(maxDataX + 0.5, to > 0 ? to : 1.0);
+    final xInterval = maxX <= 6 ? 1.0 : (maxX / 6).ceilToDouble().clamp(1.0, 24.0);
     final ySpan = axisMax - axisMin;
-    final labelsByX = <String, String>{
-      for (final p in points) p.x.toStringAsFixed(3): p.label,
-    };
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -387,9 +685,67 @@ class _GrowthScreenState extends State<GrowthScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title,
-              style: const TextStyle(
-                  fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.sageText)),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.sageText)),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Text(
+                          last == null
+                              ? 'Aucune mesure'
+                              : '${last.value.toStringAsFixed(2)} $unit  ·  Z ${_lastZ(key)}  ·  P${_lastPercentile(key)}',
+                          style: TextStyle(
+                              color: color.withValues(alpha: 0.9),
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12.5),
+                        ),
+                        const SizedBox(width: 6),
+                        if (last != null && !last.hasReference)
+                          Text(
+                            'pas de référence',
+                            style: const TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 10.5,
+                                fontStyle: FontStyle.italic),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(refNote,
+                        style: const TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 10,
+                            fontStyle: FontStyle.italic)),
+                  ],
+                ),
+              ),
+              if (curve != null && curve.source != null && curve.source!.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.sageTint.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.sage.withValues(alpha: 0.4)),
+                  ),
+                  child: Text(curve.source!,
+                      style: const TextStyle(
+                          color: AppColors.sageText,
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w700),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis),
+                ),
+            ],
+          ),
           const SizedBox(height: 12),
           SizedBox(
             height: 230,
@@ -429,7 +785,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
                       getTitlesWidget: (v, meta) => Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
-                          context.l10n.kidMonthsShort((v).round()),
+                          l10n.kidMonthsShort(v.round()),
                           style: const TextStyle(color: AppColors.textMuted, fontSize: 9.5),
                         ),
                       ),
@@ -439,40 +795,38 @@ class _GrowthScreenState extends State<GrowthScreen> {
                 lineTouchData: LineTouchData(
                   touchTooltipData: LineTouchTooltipData(
                     tooltipBgColor: AppColors.sage,
-                    getTooltipItems: (tool) => tool.map((s) {
-                      final key = s.x.toStringAsFixed(3);
+                    getTooltipItems: (tools) => tools.map((tool) {
+                      final key = tool.x.toStringAsFixed(3);
                       final label = labelsByX[key] ??
-                          '${context.l10n.kidMonthsShort(s.x.round())} · ${s.y.toStringAsFixed(1)} $unit';
+                          '${l10n.kidMonthsShort(tool.x.round())} · ${tool.y.toStringAsFixed(1)} $unit';
                       return LineTooltipItem(label,
                           const TextStyle(color: Colors.white, fontSize: 12));
                     }).toList(),
                   ),
                 ),
-                betweenBarsData: p3.isEmpty || p97.isEmpty
-                    ? const []
-                    : [
+                betweenBarsData: (showRef && p3.isNotEmpty && p97.isNotEmpty)
+                    ? [
                         BetweenBarsData(
                           fromIndex: 0,
-                          toIndex: 1,
-                          color: AppColors.textMuted.withValues(alpha: 0.08),
+                          toIndex: 4,
+                          color: AppColors.textMuted.withValues(alpha: 0.10),
                         ),
-                      ],
+                        BetweenBarsData(
+                          fromIndex: 1,
+                          toIndex: 3,
+                          color: AppColors.textMuted.withValues(alpha: 0.06),
+                        ),
+                      ]
+                    : const [],
                 lineBarsData: [
-                  _whoBar(p97, AppColors.textMuted),
-                  _whoBar(p3, AppColors.textMuted),
+                  if (showRef) _curveBar(p97, AppColors.textMuted),
+                  if (showRef) _curveBar(p85, AppColors.textMuted),
+                  if (showRef) _curveBar(p50, AppColors.textMuted),
+                  if (showRef) _curveBar(p15, AppColors.textMuted),
+                  if (showRef) _curveBar(p3, AppColors.textMuted),
                   LineChartBarData(
-                    spots: p50.isEmpty ? const [FlSpot(0, 0)] : p50,
-                    color: AppColors.textMuted.withValues(alpha: 0.6),
-                    barWidth: 1.6,
-                    isCurved: true,
-                    dashArray: [8, 5],
-                    dotData: const FlDotData(show: false),
-                  ),
-                  LineChartBarData(
-                    spots: points.isEmpty
-                        ? const [FlSpot(0, 0)]
-                        : points.map((p) => FlSpot(p.x, p.y)).toList(),
-                    color: dataColor,
+                    spots: child.isEmpty ? const [FlSpot(0, 0)] : child,
+                    color: color,
                     barWidth: 3,
                     isCurved: true,
                     dotData: FlDotData(
@@ -480,7 +834,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
                       getDotPainter: (spot, percent, barData, index) =>
                           FlDotCirclePainter(
                         radius: 4.5,
-                        color: dataColor,
+                        color: color,
                         strokeWidth: 2,
                         strokeColor: Colors.white,
                       ),
@@ -496,12 +850,11 @@ class _GrowthScreenState extends State<GrowthScreen> {
             spacing: 14,
             runSpacing: 4,
             children: [
-              _LegendDot(color: dataColor, label: context.l10n.kidChild),
-              if (showWho)
-                _LegendDot(
-                    color: AppColors.textMuted,
-                    label: context.l10n.kidWhoPercentiles,
-                    dashed: true),
+              _LegendDot(color: color, label: l10n.kidChild),
+              if (showRef) ...[
+                _LegendDot(color: AppColors.textMuted, label: l10n.kidP3P97Band),
+                _LegendDot(color: AppColors.textMuted, label: l10n.kidWhoPercentiles, dashed: true),
+              ],
             ],
           ),
         ],
@@ -509,33 +862,7 @@ class _GrowthScreenState extends State<GrowthScreen> {
     );
   }
 
-  List<FlSpot> _whoCurve({
-    required int metric,
-    required double Function(double age) pick,
-    required double upToX,
-    required double axisMin,
-    required double axisMax,
-  }) {
-    final spots = <FlSpot>[];
-    final end = math.min(upToX, 24.0);
-    final step = end > 12 ? 0.5 : 0.25;
-    for (var a = 0.0; a <= end + 1e-6; a += step) {
-      final who = _ref;
-      final p3 = who.p3At(metric, a);
-      final p97 = who.p97At(metric, a);
-      spots.add(FlSpot(a, _mapWho(pick(a), p3, p97, axisMin, axisMax)));
-    }
-    return spots;
-  }
-
-  double _mapWho(double v, double p3, double p97, double axisMin, double axisMax) {
-    final span = p97 - p3;
-    if (span <= 0) return (axisMin + axisMax) / 2;
-    final t = ((v - p3) / span).clamp(0.0, 1.0);
-    return axisMin + t * (axisMax - axisMin);
-  }
-
-  LineChartBarData _whoBar(List<FlSpot> spots, Color color) {
+  LineChartBarData _curveBar(List<FlSpot> spots, Color color) {
     return LineChartBarData(
       spots: spots.isEmpty ? const [FlSpot(0, 0)] : spots,
       color: color.withValues(alpha: 0.55),
@@ -548,12 +875,21 @@ class _GrowthScreenState extends State<GrowthScreen> {
 
   Widget _measureCard(GrowthMeasurement m) {
     final l10n = context.l10n;
+    final evaluation = _payload?.evaluationFor(m.id);
+    final entries = evaluation == null
+        ? const <({String title, String message})>[]
+        : _entriesForEvaluation(l10n, evaluation);
+    final level = _evaluationLevel(evaluation);
+    final color = _alertColor(level);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
+        border: entries.isNotEmpty
+            ? Border.all(color: color.withValues(alpha: 0.45))
+            : null,
         boxShadow: [
           BoxShadow(
               color: AppColors.forest.withValues(alpha: 0.05),
@@ -561,50 +897,113 @@ class _GrowthScreenState extends State<GrowthScreen> {
               offset: const Offset(0, 4)),
         ],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: AppColors.sage.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Icon(Icons.monitor_weight_rounded, color: AppColors.sage),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(Formatters.date(m.measuredAt),
-                    style: const TextStyle(
-                        color: AppColors.textPrimary, fontWeight: FontWeight.w700, fontSize: 14.5)),
-                const SizedBox(height: 3),
-                Text(
-                  [
-                    if (m.weight != null) '${m.weight!.toStringAsFixed(2)} ${l10n.unitKg}',
-                    if (m.height != null) '${m.height!.toStringAsFixed(2)} ${l10n.unitCm}',
-                    if (m.headCircumference != null)
-                      '${l10n.kidHeadShort} ${m.headCircumference!.toStringAsFixed(2)} ${l10n.unitCm}',
-                    if (m.temperature != null)
-                      '${m.temperature!.toStringAsFixed(1)}°C',
-                    if (m.oxygenSaturation != null)
-                      'SpO₂ ${m.oxygenSaturation!.toStringAsFixed(0)}%',
-                    if (m.bloodPressure != null &&
-                        m.bloodPressure!.isNotEmpty)
-                      '${l10n.kidBloodPressureAbbr} ${m.bloodPressure}',
-                    if (m.bmi != null) '${l10n.kidBmi} ${m.bmi!.toStringAsFixed(1)}',
-                  ].join(' · '),
-                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: AppColors.sage.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
                 ),
-              ],
-            ),
+                child: const Icon(Icons.monitor_weight_rounded,
+                    color: AppColors.sage),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(Formatters.date(m.measuredAt),
+                        style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14.5)),
+                    const SizedBox(height: 3),
+                    Text(
+                      [
+                        if (m.weight != null)
+                          '${m.weight!.toStringAsFixed(2)} ${l10n.unitKg}',
+                        if (m.height != null)
+                          '${m.height!.toStringAsFixed(2)} ${l10n.unitCm}',
+                        if (m.headCircumference != null)
+                          '${l10n.kidHeadShort} ${m.headCircumference!.toStringAsFixed(2)} ${l10n.unitCm}',
+                        if (m.temperature != null)
+                          '${m.temperature!.toStringAsFixed(1)}°C',
+                        if (m.oxygenSaturation != null)
+                          'SpO₂ ${m.oxygenSaturation!.toStringAsFixed(0)}%',
+                        if (m.bloodPressure != null &&
+                            m.bloodPressure!.isNotEmpty)
+                          '${l10n.kidBloodPressureAbbr} ${m.bloodPressure}',
+                        if (m.bmi != null)
+                          '${l10n.kidBmi} ${m.bmi!.toStringAsFixed(1)}',
+                      ].join(' · '),
+                      style: const TextStyle(
+                          color: AppColors.textSecondary, fontSize: 12.5),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
+          if (entries.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: _alertTint(level),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final entry in entries)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.warning_amber_rounded,
+                              color: color, size: 16),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(entry.title,
+                                    style: TextStyle(
+                                        color: color,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 12)),
+                                const SizedBox(height: 2),
+                                Text(entry.message,
+                                    style: TextStyle(
+                                        color: color,
+                                        fontSize: 12,
+                                        height: 1.35)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
+}
+
+extension _RangeFirstLast on List<double> {
+  double? get firstOrNull => isEmpty ? null : first;
+  double? get lastOrNull => isEmpty ? null : last;
 }
 
 class _LegendDot extends StatelessWidget {

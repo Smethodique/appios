@@ -533,7 +533,7 @@ abstract class AppLocalizations {
   /// No description provided for @profileSubtitle.
   ///
   /// In fr, this message translates to:
-  /// **'Votre compte DrImane'**
+  /// **'Votre compte Dr. imane'**
   String get profileSubtitle;
 
   /// No description provided for @roleDoctor.
@@ -1928,6 +1928,60 @@ abstract class AppLocalizations {
   /// **'Fait'**
   String get kidScheduleDone;
 
+  /// No description provided for @kidVaccineNotDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non fait'**
+  String get kidVaccineNotDone;
+
+  /// No description provided for @kidVaccineState.
+  ///
+  /// In fr, this message translates to:
+  /// **'État du vaccin'**
+  String get kidVaccineState;
+
+  /// No description provided for @kidVaccineStateHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisis l\'état de ce vaccin'**
+  String get kidVaccineStateHint;
+
+  /// No description provided for @kidVaccineDoneHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vaccin administré'**
+  String get kidVaccineDoneHint;
+
+  /// No description provided for @kidVaccineNotDoneHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore fait'**
+  String get kidVaccineNotDoneHint;
+
+  /// No description provided for @kidVaccineStateSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'État du vaccin mis à jour'**
+  String get kidVaccineStateSaved;
+
+  /// No description provided for @kidTapVaccineState.
+  ///
+  /// In fr, this message translates to:
+  /// **'Appuie sur un vaccin pour changer son état.'**
+  String get kidTapVaccineState;
+
+  /// No description provided for @kidDueThisMonth.
+  ///
+  /// In fr, this message translates to:
+  /// **'À faire ce mois-ci'**
+  String get kidDueThisMonth;
+
+  /// No description provided for @kidNothingDueThisMonth.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun vaccin à faire ce mois-ci.'**
+  String get kidNothingDueThisMonth;
+
   /// No description provided for @kidScheduleOverdue.
   ///
   /// In fr, this message translates to:
@@ -2192,6 +2246,12 @@ abstract class AppLocalizations {
   /// **'Percentiles OMS (P3 · P50 · P97)'**
   String get kidWhoPercentiles;
 
+  /// No description provided for @kidP3P97Band.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bande P3–P97'**
+  String get kidP3P97Band;
+
   /// No description provided for @kidHeadShort.
   ///
   /// In fr, this message translates to:
@@ -2203,6 +2263,156 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'TA'**
   String get kidBloodPressureAbbr;
+
+  /// No description provided for @growthAlertTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Alerte de croissance'**
+  String get growthAlertTitle;
+
+  /// No description provided for @growthLevelCritical.
+  ///
+  /// In fr, this message translates to:
+  /// **'À vérifier rapidement'**
+  String get growthLevelCritical;
+
+  /// No description provided for @growthLevelRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avis médical conseillé'**
+  String get growthLevelRequired;
+
+  /// No description provided for @growthLevelWarning.
+  ///
+  /// In fr, this message translates to:
+  /// **'À surveiller'**
+  String get growthLevelWarning;
+
+  /// No description provided for @growthLevelAdvised.
+  ///
+  /// In fr, this message translates to:
+  /// **'Point de vigilance'**
+  String get growthLevelAdvised;
+
+  /// No description provided for @growthLevelNormal.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dans les normes'**
+  String get growthLevelNormal;
+
+  /// No description provided for @growthTriageHyperLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Taille nettement au-dessus des courbes'**
+  String get growthTriageHyperLabel;
+
+  /// No description provided for @growthTriageHyperMsg.
+  ///
+  /// In fr, this message translates to:
+  /// **'La taille de ton enfant dépasse nettement les courbes de référence. Pas d’inquiétude : montre cette mesure à ton médecin pour la confirmer.'**
+  String get growthTriageHyperMsg;
+
+  /// No description provided for @growthTriageStaturalNecessaryLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Taille en dessous des courbes'**
+  String get growthTriageStaturalNecessaryLabel;
+
+  /// No description provided for @growthTriageStaturalNecessaryMsg.
+  ///
+  /// In fr, this message translates to:
+  /// **'La taille de ton enfant est inférieure aux courbes de référence. Il est conseillé d’en parler à ton médecin.'**
+  String get growthTriageStaturalNecessaryMsg;
+
+  /// No description provided for @growthTriageWastingLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Poids en dessous des courbes'**
+  String get growthTriageWastingLabel;
+
+  /// No description provided for @growthTriageWastingMsg.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le poids de ton enfant est inférieur aux courbes de référence. Parles-en avec ton médecin.'**
+  String get growthTriageWastingMsg;
+
+  /// No description provided for @growthTriageOverweightLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'IMC au-dessus des courbes'**
+  String get growthTriageOverweightLabel;
+
+  /// No description provided for @growthTriageOverweightMsg.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’IMC de ton enfant est supérieur aux courbes de référence. À surveiller avec ton médecin.'**
+  String get growthTriageOverweightMsg;
+
+  /// No description provided for @growthTriageStaturalWatchLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Taille légèrement en dessous'**
+  String get growthTriageStaturalWatchLabel;
+
+  /// No description provided for @growthTriageStaturalWatchMsg.
+  ///
+  /// In fr, this message translates to:
+  /// **'La taille de ton enfant est un peu en dessous de la référence. Simple point à surveiller lors du prochain contrôle.'**
+  String get growthTriageStaturalWatchMsg;
+
+  /// No description provided for @growthTriageOutlierLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mesure à vérifier'**
+  String get growthTriageOutlierLabel;
+
+  /// No description provided for @growthTriageOutlierMsg.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette mesure semble inhabituelle. Vérifie la saisie (taille, poids) avant de la confirmer avec ton médecin.'**
+  String get growthTriageOutlierMsg;
+
+  /// No description provided for @growthPcCriticalLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Périmètre crânien à vérifier'**
+  String get growthPcCriticalLabel;
+
+  /// No description provided for @growthPcCriticalMsg.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le périmètre crânien de ton enfant s’écarte nettement de la référence. Pas d’inquiétude : montre cette mesure à ton médecin.'**
+  String get growthPcCriticalMsg;
+
+  /// No description provided for @growthPcWarningLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Périmètre crânien à surveiller'**
+  String get growthPcWarningLabel;
+
+  /// No description provided for @growthPcWarningMsg.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le périmètre crânien de ton enfant s’écarte de la référence. À vérifier avec ton médecin.'**
+  String get growthPcWarningMsg;
+
+  /// No description provided for @growthNotifBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'{name} : {message}'**
+  String growthNotifBody(String name, String message);
+
+  /// No description provided for @growthMeasureOfDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mesure du {date}'**
+  String growthMeasureOfDate(String date);
+
+  /// No description provided for @growthBandShiftMsg.
+  ///
+  /// In fr, this message translates to:
+  /// **'Écart inhabituel par rapport à la mesure précédente ({indicator}). À vérifier avec ton médecin.'**
+  String growthBandShiftMsg(String indicator);
 
   /// No description provided for @kidFilePreviewUnsupported.
   ///

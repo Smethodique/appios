@@ -629,7 +629,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('DrImane',
+                        Text('Dr. imane',
                             style: AppTypography.display(18,
                                 color: Colors.white, height: 1.1)),
                         Text(context.l10n.homeBrandTagline,

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/child_warning_l10n.dart';
 import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/presentation/widgets/primary_button.dart';
@@ -55,34 +56,34 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
 
   Future<void> _load() async {
     if (!mounted) return;
-    final l10n = context.l10n;
     setState(() {
       _loading = true;
       _error = null;
     });
-    try {
-      final results = await Future.wait([
-        ChildRepository.dossier(widget.child.id),
-        ChildRepository.growthDataDetailed(widget.child.id),
-      ]);
-      final growth = results[1] as ({
-        List<GrowthMeasurement> measurements,
-        List<String> warnings
-      });
+    // Mesures et alertes se chargent en arrière-plan : le dossier s'affiche
+    // dès que l'historique médical est prêt, sans attendre la croissance.
+    final growthFuture =
+        ChildRepository.growthDataDetailed(widget.child.id).then((growth) {
       if (!mounted) return;
       setState(() {
-        _history = results[0] as MedicalHistory;
         _measures = growth.measurements;
         _warnings = growth.warnings;
       });
+    }).catchError((_) {});
+    try {
+      final history = await ChildRepository.dossier(widget.child.id);
+      if (!mounted) return;
+      setState(() => _history = history);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted)
-        setState(() => _error = l10n.medDossierLoadError);
+      if (mounted) {
+        setState(() => _error = appL10n.medDossierLoadError);
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+    await growthFuture;
   }
 
   Future<void> _run(Future<void> Function() action, String message) async {
@@ -120,12 +121,10 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final history = _history;
-    final allWarnings = <String>[
+    final allWarnings = <String>{
       ...widget.child.dossierWarnings,
-      ..._warnings
-          .where((w) => w.startsWith('Poids'))
-          .map((w) => w.contains('au-dessus') ? 'Poids élevé' : 'Poids bas'),
-    ];
+      ..._warnings,
+    }.toList();
 
     return Scaffold(
       backgroundColor: cream,
@@ -1114,21 +1113,8 @@ class _DossierMedicalScreenState extends State<DossierMedicalScreen> {
   }
 
   /// Display text for the French warning flags sent by the server.
-  String _warningLabel(String warning) {
-    final l10n = context.l10n;
-    switch (warning) {
-      case 'Poids élevé':
-        return l10n.medWeightHigh;
-      case 'Poids bas':
-        return l10n.medWeightLow;
-      case 'Allergie sévère':
-        return l10n.medAllergySevere;
-      case 'Allergie déclarée':
-        return l10n.medAllergyDeclared;
-      default:
-        return warning;
-    }
-  }
+  String _warningLabel(String warning) =>
+      localizedChildWarning(context.l10n, warning);
 }
 
 class _ImageView extends StatelessWidget {

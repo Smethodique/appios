@@ -4,6 +4,7 @@ import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/i18n/locale_controller.dart';
 // Nassreddin — empty state + add sheet.
 import 'package:medcin_app/presentation/screens/children/vaccination_edit_sheet.dart';
+import 'package:medcin_app/presentation/screens/children/vaccine_state_sheet.dart';
 import 'package:medcin_app/presentation/widgets/empty_state.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
 import 'package:medcin_app/data/repositories/vaccination_repository.dart';
@@ -30,6 +31,9 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
   String? _error;
   DateTime _focusedDay = DateTime.now();
   DateTime? _selectedDay;
+  bool _overdueExpanded = false;
+  bool _doneExpanded = false;
+  bool _doctorRecordsExpanded = false;
 
   @override
   void initState() {
@@ -73,8 +77,10 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final due = _schedule.where((s) => !s.isDone).toList();
-    final done = _schedule.where((s) => s.isDone).toList();
+    final buckets = groupVaccineSchedule(_schedule);
+    final due = buckets.dueThisMonth;
+    final overdue = buckets.overdue;
+    final done = buckets.done;
     final isAr = LocaleController.instance.isArabic;
 
     return Scaffold(
@@ -179,15 +185,21 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
+                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 2),
                     child: Text(context.l10n.kidRecommendedVaccines,
                         style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
                             color: AppColors.sageText)),
                   ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+                    child: Text(context.l10n.kidTapVaccineState,
+                        style: const TextStyle(
+                            fontSize: 12, color: AppColors.textSecondary)),
+                  ),
                   // Nassreddin — empty state with the next step.
-                  if (due.isEmpty && done.isEmpty)
+                  if (buckets.isEmpty)
                     EmptyState(
                       icon: Icons.vaccines_rounded,
                       title: context.l10n.kidNoVaccines,
@@ -197,28 +209,74 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
                         final saved = await showVaccinationSheet(context, childId: widget.childId);
                         if (saved == true) _load();
                       },
+                    )
+                  else ...[
+                    _sectionHeader(
+                      title: context.l10n.kidDueThisMonth,
+                      count: due.length,
+                      color: AppColors.amber,
+                      icon: Icons.event_available_rounded,
                     ),
-                  ...due.map((s) => _scheduleCard(s)),
-                  if (due.isNotEmpty && done.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
-                      child: Text(context.l10n.kidAlreadyGiven,
+                    if (due.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 2, 20, 8),
+                        child: Text(
+                          context.l10n.kidNothingDueThisMonth,
                           style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.sageText)),
-                    ),
-                  ...done.map((s) => _scheduleCard(s)),
+                              color: AppColors.textSecondary, fontSize: 13),
+                        ),
+                      )
+                    else
+                      ...due.map((s) => _scheduleCard(
+                            s,
+                            displayLabel: context.l10n.kidScheduleDue,
+                          )),
+                    if (overdue.isNotEmpty) ...[
+                      _sectionHeader(
+                        title: context.l10n.kidScheduleOverdue,
+                        count: overdue.length,
+                        color: AppColors.danger,
+                        icon: Icons.warning_amber_rounded,
+                        expanded: _overdueExpanded,
+                        onTap: () => setState(
+                            () => _overdueExpanded = !_overdueExpanded),
+                      ),
+                      if (_overdueExpanded)
+                        ...overdue.map((s) => _scheduleCard(
+                              s,
+                              displayLabel: context.l10n.kidScheduleOverdue,
+                              forceOverdue: true,
+                            )),
+                    ],
+                    if (done.isNotEmpty) ...[
+                      _sectionHeader(
+                        title: context.l10n.kidAlreadyGiven,
+                        count: done.length,
+                        color: AppColors.sage,
+                        icon: Icons.check_circle_rounded,
+                        expanded: _doneExpanded,
+                        onTap: () =>
+                            setState(() => _doneExpanded = !_doneExpanded),
+                      ),
+                      if (_doneExpanded)
+                        ...done.map((s) => _scheduleCard(
+                              s,
+                              displayLabel: context.l10n.kidScheduleDone,
+                            )),
+                    ],
+                  ],
                   if (_vaccinations.isNotEmpty) ...[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
-                      child: Text(context.l10n.kidDoctorRecord,
-                          style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.sageText)),
+                    _sectionHeader(
+                      title: context.l10n.kidDoctorRecord,
+                      count: _vaccinations.length,
+                      color: AppColors.sageText,
+                      icon: Icons.description_rounded,
+                      expanded: _doctorRecordsExpanded,
+                      onTap: () => setState(() =>
+                          _doctorRecordsExpanded = !_doctorRecordsExpanded),
                     ),
-                    ..._vaccinations.map((v) => _vaccineCard(v)),
+                    if (_doctorRecordsExpanded)
+                      ..._vaccinations.map((v) => _vaccineCard(v)),
                   ],
                 ],
               ),
@@ -226,16 +284,78 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
     );
   }
 
-  Widget _scheduleCard(VaccineScheduleItem s) {
+  Widget _sectionHeader({
+    required String title,
+    required int count,
+    required Color color,
+    required IconData icon,
+    bool? expanded,
+    VoidCallback? onTap,
+  }) {
+    final row = Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppColors.sageText,
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              '$count',
+              style: TextStyle(
+                color: color,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          if (expanded != null) ...[
+            const SizedBox(width: 6),
+            Icon(
+              expanded
+                  ? Icons.expand_less_rounded
+                  : Icons.expand_more_rounded,
+              color: AppColors.textMuted,
+            ),
+          ],
+        ],
+      ),
+    );
+    if (onTap == null) return row;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(onTap: onTap, child: row),
+    );
+  }
+
+  Widget _scheduleCard(
+    VaccineScheduleItem s, {
+    String? displayLabel,
+    bool forceOverdue = false,
+  }) {
+    final isOverdue = forceOverdue || s.isOverdue;
     final color = s.isDone
         ? AppColors.sage
-        : (s.isOverdue
+        : (isOverdue
             ? AppColors.danger
             : (s.isDue ? AppColors.amber : AppColors.textSecondary));
     final dueAt = s.dueDate;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -246,51 +366,89 @@ class _VaccinationsScreenState extends State<VaccinationsScreen> {
               offset: const Offset(0, 4)),
         ],
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(
-              s.isDone ? Icons.check_circle_rounded : Icons.vaccines_rounded,
-              color: color,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('${s.vaccine} · ${s.dose}',
-                    style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15)),
-                const SizedBox(height: 2),
-                Text(
-                  dueAt != null
-                      ? context.l10n.kidAgeDueOn(s.age, Formatters.date(dueAt))
-                      : s.age,
-                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () async {
+            final saved = await showVaccineStateSheet(
+              context,
+              childId: widget.childId,
+              item: s,
+              vaccinations: _vaccinations,
+            );
+            if (saved == true) {
+              await _load();
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(context.l10n.kidVaccineStateSaved),
+                  backgroundColor: AppColors.forest,
                 ),
+              );
+            }
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    s.isDone
+                        ? Icons.check_circle_rounded
+                        : Icons.vaccines_rounded,
+                    color: color,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${s.vaccine} · ${s.dose}',
+                          style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15)),
+                      const SizedBox(height: 2),
+                      Text(
+                        dueAt != null
+                            ? context.l10n
+                                .kidAgeDueOn(s.age, Formatters.date(dueAt))
+                            : s.age,
+                        style: const TextStyle(
+                            color: AppColors.textSecondary, fontSize: 12.5),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(displayLabel ?? s.statusLabel,
+                      style: TextStyle(
+                          color: color,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700)),
+                ),
+                const SizedBox(width: 4),
+                const Icon(Icons.chevron_right_rounded,
+                    size: 18, color: AppColors.textMuted),
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(s.statusLabel,
-                style: TextStyle(
-                    color: color, fontSize: 11, fontWeight: FontWeight.w700)),
-          ),
-        ],
+        ),
       ),
     );
   }

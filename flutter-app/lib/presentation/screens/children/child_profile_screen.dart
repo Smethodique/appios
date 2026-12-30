@@ -4,6 +4,7 @@
 // unchanged from the original.
 
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/child_warning_l10n.dart';
 import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
@@ -86,8 +87,10 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
     return '$main · ${l10n.kidTotalDays(daysOld)}';
   }
 
-  Widget _warningChip(String label) {
-    final allergy = label.toLowerCase().contains('allergie');
+  Widget _warningChip(String warning) {
+    final l10n = context.l10n;
+    final allergy = isAllergyWarning(warning);
+    final label = localizedChildWarning(l10n, warning);
     final color = allergy ? AppColors.danger : AppColors.warning;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

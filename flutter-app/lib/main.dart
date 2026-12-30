@@ -86,7 +86,7 @@ class _FamilyHealthAppState extends State<FamilyHealthApp>
           child: ListenableBuilder(
             listenable: LocaleController.instance,
             builder: (context, _) => MaterialApp.router(
-              title: 'DrImane',
+              title: 'Dr. imane',
               debugShowCheckedModeBanner: false,
               // Nassreddin — the parent app is light; AppTheme.dark() stays
               // available for the doctor screens, which scope it themselves.

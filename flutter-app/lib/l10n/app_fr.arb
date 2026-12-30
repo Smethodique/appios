@@ -72,7 +72,7 @@
   "verifyDoneButton": "J'ai vérifié mon email",
   "backToLogin": "Retour à la connexion",
   "profileTitle": "Profil",
-  "profileSubtitle": "Votre compte DrImane",
+  "profileSubtitle": "Votre compte Dr. imane",
   "roleDoctor": "Médecin",
   "messagesTitle": "Messages",
   "unreadCount": "{count, plural, =1{1 non lu} other{{count} non lus}}",
@@ -544,6 +544,15 @@
   "kidVaxAdministered": "Administrée",
   "kidVaxMissed": "Manquée",
   "kidScheduleDone": "Fait",
+  "kidVaccineNotDone": "Non fait",
+  "kidVaccineState": "État du vaccin",
+  "kidVaccineStateHint": "Choisis l'état de ce vaccin",
+  "kidVaccineDoneHint": "Vaccin administré",
+  "kidVaccineNotDoneHint": "Pas encore fait",
+  "kidVaccineStateSaved": "État du vaccin mis à jour",
+  "kidTapVaccineState": "Appuie sur un vaccin pour changer son état.",
+  "kidDueThisMonth": "À faire ce mois-ci",
+  "kidNothingDueThisMonth": "Aucun vaccin à faire ce mois-ci.",
   "kidScheduleOverdue": "En retard",
   "kidScheduleDue": "À faire",
   "kidScheduleAtBirth": "À la naissance",
@@ -602,8 +611,58 @@
   },
   "kidChild": "Enfant",
   "kidWhoPercentiles": "Percentiles OMS (P3 · P50 · P97)",
+  "kidP3P97Band": "Bande P3–P97",
   "kidHeadShort": "PC",
   "kidBloodPressureAbbr": "TA",
+  "growthAlertTitle": "Alerte de croissance",
+  "growthLevelCritical": "À vérifier rapidement",
+  "growthLevelRequired": "Avis médical conseillé",
+  "growthLevelWarning": "À surveiller",
+  "growthLevelAdvised": "Point de vigilance",
+  "growthLevelNormal": "Dans les normes",
+  "growthTriageHyperLabel": "Taille nettement au-dessus des courbes",
+  "growthTriageHyperMsg": "La taille de ton enfant dépasse nettement les courbes de référence. Pas d’inquiétude : montre cette mesure à ton médecin pour la confirmer.",
+  "growthTriageStaturalNecessaryLabel": "Taille en dessous des courbes",
+  "growthTriageStaturalNecessaryMsg": "La taille de ton enfant est inférieure aux courbes de référence. Il est conseillé d’en parler à ton médecin.",
+  "growthTriageWastingLabel": "Poids en dessous des courbes",
+  "growthTriageWastingMsg": "Le poids de ton enfant est inférieur aux courbes de référence. Parles-en avec ton médecin.",
+  "growthTriageOverweightLabel": "IMC au-dessus des courbes",
+  "growthTriageOverweightMsg": "L’IMC de ton enfant est supérieur aux courbes de référence. À surveiller avec ton médecin.",
+  "growthTriageStaturalWatchLabel": "Taille légèrement en dessous",
+  "growthTriageStaturalWatchMsg": "La taille de ton enfant est un peu en dessous de la référence. Simple point à surveiller lors du prochain contrôle.",
+  "growthTriageOutlierLabel": "Mesure à vérifier",
+  "growthTriageOutlierMsg": "Cette mesure semble inhabituelle. Vérifie la saisie (taille, poids) avant de la confirmer avec ton médecin.",
+  "growthPcCriticalLabel": "Périmètre crânien à vérifier",
+  "growthPcCriticalMsg": "Le périmètre crânien de ton enfant s’écarte nettement de la référence. Pas d’inquiétude : montre cette mesure à ton médecin.",
+  "growthPcWarningLabel": "Périmètre crânien à surveiller",
+  "growthPcWarningMsg": "Le périmètre crânien de ton enfant s’écarte de la référence. À vérifier avec ton médecin.",
+  "growthNotifBody": "{name} : {message}",
+  "@growthNotifBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "growthMeasureOfDate": "Mesure du {date}",
+  "@growthMeasureOfDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "growthBandShiftMsg": "Écart inhabituel par rapport à la mesure précédente ({indicator}). À vérifier avec ton médecin.",
+  "@growthBandShiftMsg": {
+    "placeholders": {
+      "indicator": {
+        "type": "String"
+      }
+    }
+  },
   "kidFilePreviewUnsupported": "Ce type de fichier ne peut pas être prévisualisé.",
   "kidErrorDetail": "Erreur: {error}",
   "@kidErrorDetail": {

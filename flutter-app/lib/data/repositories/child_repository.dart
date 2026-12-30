@@ -2,6 +2,7 @@ import 'package:medcin_app/config/api_config.dart';
 import 'package:medcin_app/core/network/api_service.dart';
 import 'package:medcin_app/domain/models/child.dart';
 import 'package:medcin_app/domain/models/growth_measurement.dart';
+import 'package:medcin_app/domain/models/growth_payload.dart';
 import 'package:medcin_app/domain/models/medical_history.dart';
 
 class ChildRepository {
@@ -20,11 +21,25 @@ class ChildRepository {
         .toList();
   }
 
-  /// Full growth payload, including the latest WHO warnings.
+  /// Full growth payload: measurements, warnings, series, curves, views,
+  /// triage, pc_alert and disclaimer. Optional `view` (0-36m, 0-5y, 5-16y,
+  /// 0-16y) selects the reference-curve range.
+  static Future<GrowthPayload> growthDataFull(
+    int childId, {
+    String? view,
+  }) async {
+    final query = view != null ? '?view=$view' : '';
+    final data = await ApiService.get(
+        '${ApiConfig.childrenEndpoint}/$childId/growth-data$query');
+    return GrowthPayload.fromJson(data is Map ? data.cast<String, dynamic>() : {});
+  }
+
+  /// Lightweight growth payload (measurements + latest WHO warnings) used by
+  /// the medical dossier: skips curves/series/evaluations to load fast.
   static Future<({List<GrowthMeasurement> measurements, List<String> warnings})>
       growthDataDetailed(int childId) async {
     final data = await ApiService.get(
-        '${ApiConfig.childrenEndpoint}/$childId/growth-data');
+        '${ApiConfig.childrenEndpoint}/$childId/growth-data?lite=1');
     final map =
         data is Map ? data.cast<String, dynamic>() : <String, dynamic>{};
     return (

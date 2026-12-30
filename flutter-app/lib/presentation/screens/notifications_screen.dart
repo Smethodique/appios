@@ -3,7 +3,10 @@
 // an icon bubble coloured by type, unread rows highlighted. Loading and
 // mark-as-read logic are unchanged.
 
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:medcin_app/core/i18n/growth_alert_l10n.dart';
 import 'package:medcin_app/core/i18n/l10n_ext.dart';
 import 'package:medcin_app/core/theme/app_theme.dart';
 import 'package:medcin_app/core/theme/app_tokens.dart';
@@ -20,6 +23,7 @@ class AppNotification {
   final String body;
   final bool read;
   final String createdAt;
+  final Map<String, dynamic> data;
 
   AppNotification({
     required this.id,
@@ -28,6 +32,7 @@ class AppNotification {
     required this.body,
     required this.read,
     required this.createdAt,
+    this.data = const {},
   });
 
   factory AppNotification.fromJson(Map<String, dynamic> json) {
@@ -38,7 +43,23 @@ class AppNotification {
       body: json['body'] ?? '',
       read: json['read_at'] != null,
       createdAt: json['created_at'] ?? '',
+      data: _parseData(json['data']),
     );
+  }
+
+  static Map<String, dynamic> _parseData(dynamic raw) {
+    if (raw is Map) {
+      return raw.map((k, v) => MapEntry(k.toString(), v));
+    }
+    if (raw is String && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) {
+          return decoded.map((k, v) => MapEntry(k.toString(), v));
+        }
+      } catch (_) {}
+    }
+    return const {};
   }
 }
 
@@ -86,6 +107,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   IconData _icon(String type) {
     if (type.contains('vaccine')) return Icons.vaccines;
     if (type.contains('appointment')) return Icons.event;
+    if (type.contains('growth')) return Icons.show_chart_rounded;
     if (type.contains('live')) return Icons.live_tv;
     if (type.contains('subscription')) return Icons.card_membership;
     return Icons.notifications;
@@ -95,6 +117,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Gradient _gradient(String type) {
     if (type.contains('vaccine')) return AppGradients.sage;
     if (type.contains('appointment')) return AppGradients.amber;
+    if (type.contains('growth')) return AppGradients.sage;
     if (type.contains('live')) return AppGradients.tan;
     if (type.contains('subscription')) return AppGradients.amber;
     return AppGradients.sage;
@@ -163,10 +186,24 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Widget _row(AppNotification n) {
+    var title = n.title;
+    var body = n.body;
+    if (n.type.contains('growth') && n.data.isNotEmpty) {
+      final localized = localizedGrowthNotification(
+        context.l10n,
+        data: n.data,
+        fallbackTitle: n.title,
+        fallbackBody: n.body,
+      );
+      if (localized != null) {
+        title = localized.title;
+        body = localized.body;
+      }
+    }
     return BubbleTile(
       leading: IconBubble(icon: _icon(n.type), gradient: _gradient(n.type), iconColor: _iconColor(n.type)),
-      title: n.title,
-      subtitle: n.body.isEmpty ? n.createdAt : n.body,
+      title: title,
+      subtitle: body.isEmpty ? n.createdAt : body,
       highlighted: !n.read,
       trailing: n.read
           ? null

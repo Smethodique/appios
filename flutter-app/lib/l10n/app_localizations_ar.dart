@@ -236,7 +236,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profileTitle => 'حسابي';
 
   @override
-  String get profileSubtitle => 'حسابك في DrImane';
+  String get profileSubtitle => 'حسابك في Dr. imane';
 
   @override
   String get roleDoctor => 'طبيبة';
@@ -1047,6 +1047,33 @@ class AppLocalizationsAr extends AppLocalizations {
   String get kidScheduleDone => 'تم';
 
   @override
+  String get kidVaccineNotDone => 'لم يُؤخذ';
+
+  @override
+  String get kidVaccineState => 'حالة اللقاح';
+
+  @override
+  String get kidVaccineStateHint => 'اختر حالة هذا اللقاح';
+
+  @override
+  String get kidVaccineDoneHint => 'تم أخذ اللقاح';
+
+  @override
+  String get kidVaccineNotDoneHint => 'لم يُؤخذ بعد';
+
+  @override
+  String get kidVaccineStateSaved => 'تم تحديث حالة اللقاح';
+
+  @override
+  String get kidTapVaccineState => 'اضغط على لقاح لتغيير حالته.';
+
+  @override
+  String get kidDueThisMonth => 'حان موعده هذا الشهر';
+
+  @override
+  String get kidNothingDueThisMonth => 'لا يوجد لقاح مطلوب هذا الشهر.';
+
+  @override
   String get kidScheduleOverdue => 'متأخر';
 
   @override
@@ -1202,10 +1229,102 @@ class AppLocalizationsAr extends AppLocalizations {
       'المنحنيات المئوية لمنظمة الصحة العالمية (P3 · P50 · P97)';
 
   @override
+  String get kidP3P97Band => 'النطاق P3–P97';
+
+  @override
   String get kidHeadShort => 'محيط الرأس';
 
   @override
   String get kidBloodPressureAbbr => 'الضغط';
+
+  @override
+  String get growthAlertTitle => 'تنبيه النمو';
+
+  @override
+  String get growthLevelCritical => 'يُنصح بالمراجعة قريبًا';
+
+  @override
+  String get growthLevelRequired => 'يُنصح باستشارة الطبيب';
+
+  @override
+  String get growthLevelWarning => 'للمتابعة';
+
+  @override
+  String get growthLevelAdvised => 'نقطة انتباه';
+
+  @override
+  String get growthLevelNormal => 'في المعدل الطبيعي';
+
+  @override
+  String get growthTriageHyperLabel => 'الطول أعلى بكثير من المنحنيات';
+
+  @override
+  String get growthTriageHyperMsg =>
+      'طول طفلك يتجاوز بكثير المنحنيات المرجعية. لا داعي للقلق، لكن يُستحسن عرض هذا القياس على الطبيب لتأكيده.';
+
+  @override
+  String get growthTriageStaturalNecessaryLabel => 'الطول أقل من المنحنيات';
+
+  @override
+  String get growthTriageStaturalNecessaryMsg =>
+      'طول طفلك أقل من المنحنيات المرجعية. يُستحسن التحدث مع الطبيب حول ذلك.';
+
+  @override
+  String get growthTriageWastingLabel => 'الوزن أقل من المنحنيات';
+
+  @override
+  String get growthTriageWastingMsg =>
+      'وزن طفلك أقل من المنحنيات المرجعية. يُستحسن مناقشة ذلك مع الطبيب.';
+
+  @override
+  String get growthTriageOverweightLabel => 'مؤشر كتلة الجسم أعلى من المنحنيات';
+
+  @override
+  String get growthTriageOverweightMsg =>
+      'مؤشر كتلة جسم طفلك أعلى من المنحنيات المرجعية. يُستحسن متابعته مع الطبيب.';
+
+  @override
+  String get growthTriageStaturalWatchLabel => 'الطول أقل بقليل من المرجع';
+
+  @override
+  String get growthTriageStaturalWatchMsg =>
+      'طول طفلك أقل بقليل من المرجع. نقطة بسيطة للمتابعة في القياس القادم.';
+
+  @override
+  String get growthTriageOutlierLabel => 'القياس يحتاج إلى تحقق';
+
+  @override
+  String get growthTriageOutlierMsg =>
+      'يبدو هذا القياس غير معتاد. يُستحسن التحقق من القيم المدخلة (الطول، الوزن) قبل تأكيده مع الطبيب.';
+
+  @override
+  String get growthPcCriticalLabel => 'محيط الرأس يحتاج إلى مراجعة';
+
+  @override
+  String get growthPcCriticalMsg =>
+      'محيط رأس طفلك يبتعد بشكل ملحوظ عن المرجع. لا داعي للقلق، لكن يُستحسن عرض هذا القياس على الطبيب.';
+
+  @override
+  String get growthPcWarningLabel => 'محيط الرأس يستدعي المتابعة';
+
+  @override
+  String get growthPcWarningMsg =>
+      'محيط رأس طفلك يبتعد عن المرجع. يُستحسن التحقق مع الطبيب.';
+
+  @override
+  String growthNotifBody(String name, String message) {
+    return '$name: $message';
+  }
+
+  @override
+  String growthMeasureOfDate(String date) {
+    return 'قياس بتاريخ $date';
+  }
+
+  @override
+  String growthBandShiftMsg(String indicator) {
+    return 'تغيّر غير معتاد مقارنة بالقياس السابق ($indicator). يُستحسن التحقق مع الطبيب.';
+  }
 
   @override
   String get kidFilePreviewUnsupported =>

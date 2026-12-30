@@ -243,7 +243,7 @@ class _SupportFooter extends StatelessWidget {
   static const String _email = 'contact@drimaneelmakhloufi.com';
 
   Future<void> _mail() async {
-    final uri = Uri(scheme: 'mailto', path: _email, queryParameters: {'subject': 'DrImane – question'});
+    final uri = Uri(scheme: 'mailto', path: _email, queryParameters: {'subject': 'Dr. imane – question'});
     await launchUrl(uri);
   }
 

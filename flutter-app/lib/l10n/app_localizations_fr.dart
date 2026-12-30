@@ -239,7 +239,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get profileTitle => 'Profil';
 
   @override
-  String get profileSubtitle => 'Votre compte DrImane';
+  String get profileSubtitle => 'Votre compte Dr. imane';
 
   @override
   String get roleDoctor => 'Médecin';
@@ -1044,6 +1044,34 @@ class AppLocalizationsFr extends AppLocalizations {
   String get kidScheduleDone => 'Fait';
 
   @override
+  String get kidVaccineNotDone => 'Non fait';
+
+  @override
+  String get kidVaccineState => 'État du vaccin';
+
+  @override
+  String get kidVaccineStateHint => 'Choisis l\'état de ce vaccin';
+
+  @override
+  String get kidVaccineDoneHint => 'Vaccin administré';
+
+  @override
+  String get kidVaccineNotDoneHint => 'Pas encore fait';
+
+  @override
+  String get kidVaccineStateSaved => 'État du vaccin mis à jour';
+
+  @override
+  String get kidTapVaccineState =>
+      'Appuie sur un vaccin pour changer son état.';
+
+  @override
+  String get kidDueThisMonth => 'À faire ce mois-ci';
+
+  @override
+  String get kidNothingDueThisMonth => 'Aucun vaccin à faire ce mois-ci.';
+
+  @override
   String get kidScheduleOverdue => 'En retard';
 
   @override
@@ -1193,10 +1221,103 @@ class AppLocalizationsFr extends AppLocalizations {
   String get kidWhoPercentiles => 'Percentiles OMS (P3 · P50 · P97)';
 
   @override
+  String get kidP3P97Band => 'Bande P3–P97';
+
+  @override
   String get kidHeadShort => 'PC';
 
   @override
   String get kidBloodPressureAbbr => 'TA';
+
+  @override
+  String get growthAlertTitle => 'Alerte de croissance';
+
+  @override
+  String get growthLevelCritical => 'À vérifier rapidement';
+
+  @override
+  String get growthLevelRequired => 'Avis médical conseillé';
+
+  @override
+  String get growthLevelWarning => 'À surveiller';
+
+  @override
+  String get growthLevelAdvised => 'Point de vigilance';
+
+  @override
+  String get growthLevelNormal => 'Dans les normes';
+
+  @override
+  String get growthTriageHyperLabel => 'Taille nettement au-dessus des courbes';
+
+  @override
+  String get growthTriageHyperMsg =>
+      'La taille de ton enfant dépasse nettement les courbes de référence. Pas d’inquiétude : montre cette mesure à ton médecin pour la confirmer.';
+
+  @override
+  String get growthTriageStaturalNecessaryLabel =>
+      'Taille en dessous des courbes';
+
+  @override
+  String get growthTriageStaturalNecessaryMsg =>
+      'La taille de ton enfant est inférieure aux courbes de référence. Il est conseillé d’en parler à ton médecin.';
+
+  @override
+  String get growthTriageWastingLabel => 'Poids en dessous des courbes';
+
+  @override
+  String get growthTriageWastingMsg =>
+      'Le poids de ton enfant est inférieur aux courbes de référence. Parles-en avec ton médecin.';
+
+  @override
+  String get growthTriageOverweightLabel => 'IMC au-dessus des courbes';
+
+  @override
+  String get growthTriageOverweightMsg =>
+      'L’IMC de ton enfant est supérieur aux courbes de référence. À surveiller avec ton médecin.';
+
+  @override
+  String get growthTriageStaturalWatchLabel => 'Taille légèrement en dessous';
+
+  @override
+  String get growthTriageStaturalWatchMsg =>
+      'La taille de ton enfant est un peu en dessous de la référence. Simple point à surveiller lors du prochain contrôle.';
+
+  @override
+  String get growthTriageOutlierLabel => 'Mesure à vérifier';
+
+  @override
+  String get growthTriageOutlierMsg =>
+      'Cette mesure semble inhabituelle. Vérifie la saisie (taille, poids) avant de la confirmer avec ton médecin.';
+
+  @override
+  String get growthPcCriticalLabel => 'Périmètre crânien à vérifier';
+
+  @override
+  String get growthPcCriticalMsg =>
+      'Le périmètre crânien de ton enfant s’écarte nettement de la référence. Pas d’inquiétude : montre cette mesure à ton médecin.';
+
+  @override
+  String get growthPcWarningLabel => 'Périmètre crânien à surveiller';
+
+  @override
+  String get growthPcWarningMsg =>
+      'Le périmètre crânien de ton enfant s’écarte de la référence. À vérifier avec ton médecin.';
+
+  @override
+  String growthNotifBody(String name, String message) {
+    return '$name : $message';
+  }
+
+  @override
+  String growthMeasureOfDate(String date) {
+    return 'Mesure du $date';
+  }
+
+  @override
+  String growthBandShiftMsg(String indicator) {
+    return 'Écart inhabituel par rapport à la mesure précédente ($indicator). À vérifier avec ton médecin.';
+  }
 
   @override
   String get kidFilePreviewUnsupported =>
